@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://cause-challenging-preserve-director.trycloudflare.com/api/:path*"
+    },
+    {
+      "source": "/outputs/:path*",
+      "destination": "https://cause-challenging-preserve-director.trycloudflare.com/outputs/:path*"
+    }
+  ]
+}
