@@ -66,7 +66,7 @@ test("DocumentNav renders active document metadata, disabled auditing state, and
       name: "passbook_scan_front.png",
       size: 2097152,
       mimeType: "image/png",
-      fileType: "image"
+      fileType: "png"
     }
   ];
 
@@ -87,7 +87,8 @@ test("DocumentNav renders active document metadata, disabled auditing state, and
   assert.match(normalMarkup, />PDF</);
   assert.match(normalMarkup, />1\.5 KB</);
   assert.match(normalMarkup, /passbook_scan_front\.png/);
-  assert.match(normalMarkup, />IMAGE</);
+  assert.match(normalMarkup, /🖼️/);
+  assert.match(normalMarkup, />PNG</);
   assert.match(normalMarkup, />2\.00 MB</);
   assert.match(normalMarkup, /class="document-card active"[^>]*aria-current="true"/);
 
