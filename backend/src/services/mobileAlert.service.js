@@ -5,9 +5,11 @@ let mobileConfig = {
   enabled: true,
   ntfyTopic: process.env.NTFY_TOPIC || 'wardens-eye-blankheads-2026',
   ntfyServer: process.env.NTFY_SERVER || 'https://ntfy.sh',
+  publicPhoneUrl: process.env.PUBLIC_PHONE_URL || '',
   webhookUrl: process.env.MOBILE_WEBHOOK_URL || '',
   notifyOnViolation: true,
   notifyOnEmergency: true,
+  lastDelivery: null,
 };
 
 // Cooldown map per topic+category so rapid camera frames don't spam 30 pushes/sec
@@ -16,7 +18,13 @@ const lastSentMap = new Map();
 const getLanIp = () => {
   try {
     const nets = os.networkInterfaces();
-    for (const name of Object.keys(nets)) {
+    const names = Object.keys(nets);
+    const preferred = [
+      ...names.filter((n) => /wi-?fi|wireless|wlan/i.test(n)),
+      ...names.filter((n) => !/wi-?fi|wireless|wlan|vethernet|wsl|docker|loopback/i.test(n)),
+      ...names,
+    ];
+    for (const name of preferred) {
       for (const net of nets[name] || []) {
         if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254.')) {
           return net.address;
@@ -27,11 +35,20 @@ const getLanIp = () => {
   return '127.0.0.1';
 };
 
-const getMobileAlertConfig = () => ({
-  ...mobileConfig,
-  lanDashboardUrl: `http://${getLanIp()}:${process.env.PORT || 5000}/#notifications`,
-  ntfySubscribeUrl: `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${mobileConfig.ntfyTopic}`,
-});
+const getMobileAlertConfig = () => {
+  const lanBase = `http://${getLanIp()}:${process.env.PORT || 5000}`;
+  const lanPhoneUrl = `${lanBase}/phone.html?topic=${encodeURIComponent(mobileConfig.ntfyTopic)}`;
+  const activePhoneUrl = mobileConfig.publicPhoneUrl
+    ? `${mobileConfig.publicPhoneUrl.replace(/\/$/, '')}/phone.html?topic=${encodeURIComponent(mobileConfig.ntfyTopic)}`
+    : lanPhoneUrl;
+  return {
+    ...mobileConfig,
+    lanDashboardUrl: `${lanBase}/#notifications`,
+    lanPhoneUrl,
+    phoneReceiverUrl: activePhoneUrl,
+    ntfySubscribeUrl: `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${mobileConfig.ntfyTopic}`,
+  };
+};
 
 const updateMobileAlertConfig = (patch = {}) => {
   if (typeof patch.enabled === 'boolean') mobileConfig.enabled = patch.enabled;
@@ -40,6 +57,9 @@ const updateMobileAlertConfig = (patch = {}) => {
       .trim()
       .replace(/[^a-zA-Z0-9_-]/g, '-')
       .slice(0, 64);
+  }
+  if (typeof patch.publicPhoneUrl === 'string') {
+    mobileConfig.publicPhoneUrl = patch.publicPhoneUrl.trim();
   }
   if (typeof patch.webhookUrl === 'string') {
     mobileConfig.webhookUrl = patch.webhookUrl.trim();
@@ -124,14 +144,23 @@ const sendPhoneAlert = async ({
   const targetUrl = `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${encodeURIComponent(mobileConfig.ntfyTopic)}`;
   const cleanTitle = String(title || "Warden's Eye Safety Alert").replace(/[^\x20-\x7E]/g, '').trim();
   const priority = isEmergency ? 'max' : 'high';
-  const lanUrl = `http://${getLanIp()}:${process.env.PORT || 5000}/#notifications`;
+  const cfgSnap = getMobileAlertConfig();
 
   const ntfyRes = await postHttpsText(targetUrl, message, {
     Title: cleanTitle || "Warden's Eye Alert",
     Priority: priority,
     Tags: tags,
-    Click: lanUrl,
+    Click: cfgSnap.phoneReceiverUrl,
   });
+
+  mobileConfig.lastDelivery = {
+    sentAt: new Date().toISOString(),
+    ok: ntfyRes.ok,
+    statusCode: ntfyRes.statusCode || null,
+    priority,
+    topic: mobileConfig.ntfyTopic,
+    error: ntfyRes.error || null,
+  };
 
   if (mobileConfig.webhookUrl && mobileConfig.webhookUrl.startsWith('https://')) {
     postHttpsText(

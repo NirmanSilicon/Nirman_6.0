@@ -80,6 +80,10 @@ class BackendAPIClient:
 
         self.reliability_pipeline = (
             FalseDetectionReductionPipeline(
+                t_low=0.30,
+                t_high=0.42,
+                violation_min_frames=3,
+                safe_recovery_frames=3,
                 camera_code=self.camera_code,
                 model_version=self.model_version,
             )
@@ -87,15 +91,17 @@ class BackendAPIClient:
             else None
         )
 
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self._queue: "queue.Queue[Dict[str, Any]]" = queue.Queue(maxsize=100)
         self._last_sent_state: Optional[str] = None
+        self._last_sent_det_state: Optional[str] = None
         self._last_sent_time: float = 0.0
         self._last_heartbeat_time: float = 0.0
         self._connected: bool = False
 
-        # Minimum interval (seconds) between identical state transmissions
-        self._min_repeat_interval_sec = 10.0
-        self._heartbeat_interval_sec = 25.0
+        # Minimum interval (seconds) between repeated VIOLATION state transmissions
+        self._min_repeat_interval_sec = 15.0
+        self._heartbeat_interval_sec = 30.0
 
         self._worker_thread = threading.Thread(
             target=self._worker_loop, daemon=True
@@ -167,7 +173,7 @@ class BackendAPIClient:
             return
 
         payload = self.build_canonical_payload(
-            ppe_results, fire_results, frame=None, single_image_mode=False
+            ppe_results, fire_results, frame=frame, single_image_mode=False
         )
 
         det_state = payload["detectionState"]
@@ -176,12 +182,19 @@ class BackendAPIClient:
         state_signature = f"{det_state}:{safety_level}:F{int(fire_detected)}:S{int(smoke_detected)}:HV{head_vis}:M[{missing_sig}]"
 
         state_changed = state_signature != self._last_sent_state
-        time_elapsed = (now - self._last_sent_time) >= self._min_repeat_interval_sec
+        # Only repeat VIOLATION periodically (every 15s); send SAFE on transition (e.g. compliance recovery)
+        # and avoid spamming UNCERTAIN/SAFE frames to Cloud MongoDB when nothing changed.
+        if det_state == "UNCERTAIN" and self._last_sent_det_state == "UNCERTAIN":
+            return
+        if det_state == "SAFE" and self._last_sent_det_state == "SAFE" and (now - self._last_sent_time) < 45.0:
+            return
+        time_elapsed = det_state == "VIOLATION" and (now - self._last_sent_time) >= self._min_repeat_interval_sec
 
         if not state_changed and not time_elapsed:
             return
 
         self._last_sent_state = state_signature
+        self._last_sent_det_state = det_state
         self._last_sent_time = now
 
         self._enqueue("POST", f"{self.api_base_url}/detections", payload)
@@ -319,10 +332,16 @@ class BackendAPIClient:
         }
 
     def _enqueue(self, method: str, url: str, payload: Dict[str, Any]):
+        if self._queue.full():
+            try:
+                self._queue.get_nowait()
+                self._queue.task_done()
+            except queue.Empty:
+                pass
         try:
             self._queue.put_nowait({"method": method, "url": url, "payload": payload})
         except queue.Full:
-            log.warning("Backend API queue full; dropping oldest event.")
+            pass
 
     def _worker_loop(self):
         while True:
@@ -338,7 +357,7 @@ class BackendAPIClient:
                         "X-ML-Service-Key": self.ml_service_key,
                     },
                 )
-                with urllib.request.urlopen(req, timeout=3.0) as resp:
+                with self._opener.open(req, timeout=10.0) as resp:
                     self._connected = 200 <= resp.status < 300
             except urllib.error.HTTPError as http_err:
                 self._connected = False

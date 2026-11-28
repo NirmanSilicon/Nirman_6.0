@@ -1183,13 +1183,15 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
  const unreadCount=notifs.filter(n=>!readIds[n.notificationId]).length;
  const activeTopic=mobileCfg?.ntfyTopic||topicInput||"wardens-eye-blankheads-2026";
  const ntfyWebUrl=`https://ntfy.sh/${activeTopic}`;
- const lanUrl=mobileCfg?.lanDashboardUrl||`http://10.68.3.231:5000/#notifications`;
+ const phoneReceiverUrl=mobileCfg?.phoneReceiverUrl||`${location.origin}/phone.html?topic=${encodeURIComponent(activeTopic)}`;
+ const lastDel=mobileCfg?.lastDelivery;
  return <div className="grid" style={{gap:16}}>
   <div className="card" style={{display:"flex",flexWrap:"wrap",gap:14,alignItems:"center",justifyContent:"space-between",borderLeft:"4px solid var(--red)"}}>
    <div>
     <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
      <span className={"pill "+(socketLive?"live":"")} style={{margin:0}}><span className={"dot "+(socketLive?"":"r")}/>{socketLive?"Socket.IO Real-Time Connected":"Live Polling Active"}</span>
-     <span className="bd g">Phone Push Channel: {activeTopic}</span>
+     <span className="bd g">Phone Channel: {activeTopic}</span>
+     {lastDel&&<span className={"bd "+(lastDel.ok?"g":"r")}>Last Push: {lastDel.ok?`Delivered (HTTP ${lastDel.statusCode})`:`Error (${lastDel.error})`}</span>}
      <span className="bd">{unreadCount} Unread</span>
     </div>
     <p style={{margin:"6px 0 0",fontSize:14,color:"var(--mut)"}}>
@@ -1198,7 +1200,7 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
     {statusMsg&&<div className="bd g" style={{marginTop:8,padding:"6px 10px"}}>{statusMsg}</div>}
    </div>
    <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-    <button className={"btn "+(armedPhone?"grn":"")} onClick={armPhoneReceiver}>{armedPhone?"📱 Phone Siren ARMED":"📱 Arm Phone Loud Siren"}</button>
+    <button className={"btn "+(armedPhone?"grn":"")} onClick={armPhoneReceiver}>{armedPhone?"📱 Browser Siren ARMED":"📱 Arm Browser Siren"}</button>
     <button className={"btn "+(soundOn?"grn":"")} onClick={toggleSound}>{soundOn?"🔊 Sound ON":"🔇 Sound Muted"}</button>
     <button className="btn" disabled={busy} onClick={()=>triggerTest("VIOLATION")}>⚠️ Test Violation to Phone</button>
     <button className="btn red" disabled={busy} onClick={()=>triggerTest("FIRE")}>🔥 Test FIRE Siren to Phone</button>
@@ -1206,30 +1208,32 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
   </div>
 
   <div className="grid g2">
-   <div className="card" style={{borderLeft:"4px solid var(--grn)"}}>
-    <div className="row"><h3>📱 Method 1: Instant Phone Push App (Works Even When Phone Is Locked!)</h3><span className="bd g">4G / 5G / Wi-Fi</span></div>
-    <p style={{margin:"6px 0 10px",fontSize:14}}>
-     1. Install the free <b>ntfy</b> app on your phone (Play Store / App Store — zero account needed) or open <a href={ntfyWebUrl} target="_blank" rel="noreferrer" style={{color:"var(--red)",fontWeight:700}}>{ntfyWebUrl}</a> on your phone.<br/>
-     2. Tap <b>"+"</b> in the app and subscribe to topic: <code><b>{activeTopic}</b></code><br/>
-     3. Done! <b>PPE Violations</b> push a high-priority banner, and <b>Fire Detections</b> trigger <b>Max-Priority Urgent Alarm Sound &amp; Vibration</b> on your phone!
-    </p>
-    <form onSubmit={saveTopic} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-     <input className="in" style={{flex:1,minWidth:200}} value={topicInput} onChange={e=>setTopicInput(e.target.value)} placeholder="Custom phone topic name"/>
-     <button className="btn grn" disabled={busy}>Save Topic</button>
-     <a className="btn" href={ntfyWebUrl} target="_blank" rel="noreferrer">Open Topic Feed ↗</a>
-    </form>
+   <div className="card" style={{borderLeft:"4px solid var(--grn)",display:"flex",gap:14,alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
+    <div style={{flex:"1 1 250px"}}>
+     <div className="row"><h3>📲 Step 1 (Zero App Install): Scan QR on Your Phone!</h3><span className="bd g">4G / 5G / Wi-Fi</span></div>
+     <p style={{margin:"6px 0 10px",fontSize:14}}>
+      1. Scan this QR code with your phone camera (or open <a href={phoneReceiverUrl} target="_blank" rel="noreferrer" style={{color:"var(--red)",fontWeight:700,wordBreak:"break-all"}}>{phoneReceiverUrl}</a> on your phone).<br/>
+      2. Tap the big green <b>"ACTIVATE PHONE ALERTS &amp; SIREN"</b> button once.<br/>
+      3. Stand in front of the webcam without a helmet or click <b>"🔥 Test FIRE Siren to Phone"</b> — your phone immediately rings, vibrates &amp; speaks!
+     </p>
+     <a className="btn grn" href={phoneReceiverUrl} target="_blank" rel="noreferrer">Open Phone Receiver Preview ↗</a>
+    </div>
+    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(phoneReceiverUrl)}`} alt="Scan QR with Phone Camera" width="132" height="132" style={{borderRadius:10,border:"2px solid var(--grn)",background:"#fff",padding:5}}/>
    </div>
 
-   <div className="card" style={{borderLeft:"4px solid var(--amb)",display:"flex",gap:14,alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
-    <div style={{flex:"1 1 240px"}}>
-     <h3>🔊 Method 2: Direct Wi-Fi Phone Live Siren &amp; Voice</h3>
-     <p style={{margin:"6px 0 10px",fontSize:14}}>
-      On the same Wi-Fi, open <code><b>{lanUrl}</b></code> in Chrome/Safari on your phone (or scan QR) and tap <b>"📱 Arm Phone Loud Siren"</b>.<br/>
-      When Fire is detected, your phone blasts a <b>continuous dual-tone fire siren + spoken evacuation voice + vibration</b>!
-     </p>
-     <button type="button" className="btn" onClick={enablePush}>🔔 Also Enable Browser Push</button>
-    </div>
-    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=116x116&data=${encodeURIComponent(ntfyWebUrl)}`} alt="Scan for Phone Push" width="116" height="116" style={{borderRadius:8,border:"1px solid var(--line)",background:"#fff",padding:4}}/>
+   <div className="card" style={{borderLeft:"4px solid var(--amb)"}}>
+    <div className="row"><h3>🔔 Lock-Screen App Push (`ntfy` App)</h3><span className="bd">Works When Locked</span></div>
+    <p style={{margin:"6px 0 10px",fontSize:14}}>
+     Want push alerts even when your phone screen is turned off?<br/>
+     1. Install the free <b>ntfy</b> app from Play Store / App Store.<br/>
+     2. Tap <b>"+"</b> and subscribe to exact topic: <code><b>{activeTopic}</b></code><br/>
+     3. Allow notification permission — Fire triggers <b>Priority 5 Max Alarm</b>!
+    </p>
+    <form onSubmit={saveTopic} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+     <input className="in" style={{flex:1,minWidth:180}} value={topicInput} onChange={e=>setTopicInput(e.target.value)} placeholder="Custom phone topic name"/>
+     <button className="btn" disabled={busy}>Save Topic</button>
+     <a className="btn" href={ntfyWebUrl} target="_blank" rel="noreferrer">ntfy Feed ↗</a>
+    </form>
    </div>
   </div>
   <div className="bar" style={{justifyContent:"space-between"}}>

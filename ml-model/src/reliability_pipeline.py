@@ -278,14 +278,29 @@ class FalseDetectionReductionPipeline:
             head_visible, head_box, vis_reason = self.check_head_region_visibility(
                 p_box, frame_shape
             )
-            if not head_visible:
-                any_head_invisible = True
 
             # Determine per-worker missing items and confidence
             helmet_found = bool(worker.get("helmet_found", False))
             missing_helmet = bool(worker.get("missing_helmet", not helmet_found))
             helmet_det = worker.get("helmet_detection")
             no_helmet_det = worker.get("no_helmet_detection")
+
+            # On close-up webcams, person_box often starts at y1<=5 even when the PPE model
+            # explicitly localized a clear bare-head or helmet bounding box (>=22px).
+            explicit_head = helmet_det or no_helmet_det
+            if (
+                not head_visible
+                and vis_reason == "HEAD_CLIPPED_TOP_EDGE"
+                and explicit_head
+                and "box" in explicit_head
+            ):
+                hx1, hy1, hx2, hy2 = explicit_head["box"]
+                if (hx2 - hx1) >= 22 and (hy2 - hy1) >= 22:
+                    head_visible = True
+                    vis_reason = "EXPLICIT_HEAD_BOX_VISIBLE"
+
+            if not head_visible:
+                any_head_invisible = True
 
             item_conf = p_conf
             if helmet_det and "conf" in helmet_det:
@@ -380,7 +395,17 @@ class FalseDetectionReductionPipeline:
 
         # Overall frame decision
         overall_conf = round(max(0.01, min(1.0, min(all_confidences) if all_confidences else 0.85)), 4)
-        head_region_visible = not any_head_invisible if worker_evaluations else True
+        has_confirmed_violation = (
+            fire_detected
+            or smoke_detected
+            or any(w["verifiedState"] == "VIOLATION" for w in worker_evaluations)
+            or len(confirmed_missing_ppe) > 0
+        )
+        head_region_visible = (
+            True
+            if has_confirmed_violation
+            else (not any_head_invisible if worker_evaluations else True)
+        )
 
         if fire_detected or smoke_detected:
             overall_state = "VIOLATION"

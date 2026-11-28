@@ -200,8 +200,12 @@ const submitDetection = async (req, res, next) => {
       evidenceFileHash,
     } = req.body;
 
-    // 1. Validate camera exists and is not in MAINTENANCE mode
-    const camera = await Camera.findOne({ cameraCode });
+    // 1 & 2. Validate camera & idempotencyKey in parallel for fast MongoDB Atlas turnaround
+    const [camera, existingDetection] = await Promise.all([
+      Camera.findOne({ cameraCode }),
+      idempotencyKey ? PpeDetection.findOne({ idempotencyKey }).select('_id').lean() : Promise.resolve(null),
+    ]);
+
     if (!camera) {
       return next(
         new AppError(`Registered camera '${cameraCode}' not found.`, 404, 'CAMERA_NOT_FOUND')
@@ -218,32 +222,37 @@ const submitDetection = async (req, res, next) => {
       );
     }
 
-    // 2. Check idempotencyKey to prevent duplicate retry processing
-    if (idempotencyKey) {
-      const existingDetection = await PpeDetection.findOne({ idempotencyKey });
-      if (existingDetection) {
-        return next(
-          new AppError(
-            `Duplicate detection idempotencyKey '${idempotencyKey}' already processed.`,
-            409,
-            'DUPLICATE_IDEMPOTENCY_KEY'
-          )
-        );
-      }
+    if (existingDetection) {
+      return next(
+        new AppError(
+          `Duplicate detection idempotencyKey '${idempotencyKey}' already processed.`,
+          409,
+          'DUPLICATE_IDEMPOTENCY_KEY'
+        )
+      );
     }
 
-    // 3. Update camera status to ONLINE & refresh lastHeartbeat (handles automatic reconnection)
-    camera.status = 'ONLINE';
-    camera.lastHeartbeat = new Date();
-    camera.reconnectAttempts = 0;
-    camera.lastStreamError = null;
-    await camera.save();
+    // 3. Refresh camera ONLINE heartbeat asynchronously without blocking detection persistence
+    Camera.updateOne(
+      { _id: camera._id },
+      {
+        $set: {
+          status: 'ONLINE',
+          lastHeartbeat: new Date(),
+          reconnectAttempts: 0,
+          lastStreamError: null,
+        },
+      }
+    ).catch(() => {});
 
     // 4. Resolve canonical 3-state enum and mock status
     let { detectionState, safetyStatus } = resolveStates(rawDetectionState, rawSafetyStatus);
+    const hasCriticalClass = (detections || []).some((d) =>
+      ['fire', 'flame', 'smoke', 'person_fall'].includes(String(d.classLabel || '').toLowerCase())
+    );
 
-    // If headRegionVisible is explicitly false on a helmet check, force UNCERTAIN to prevent false positive escalation
-    if (headRegionVisible === false && detectionState === 'VIOLATION') {
+    // If headRegionVisible is explicitly false on a helmet-only check, force UNCERTAIN to prevent false positive escalation
+    if (headRegionVisible === false && detectionState === 'VIOLATION' && !hasCriticalClass) {
       detectionState = 'UNCERTAIN';
       safetyStatus = 'REVIEW_REQUIRED';
     }
@@ -311,6 +320,27 @@ const submitDetection = async (req, res, next) => {
         await activeIncident.save();
         cooldownMerged = true;
         incidentId = activeIncident.incidentId;
+
+        // Re-emit real-time phone & dashboard alerts (throttled by mobileAlert cooldownMs)
+        // so repeated live violations or fire detections still alert the phone without creating duplicate DB incidents.
+        if (isEmergency) {
+          const zoneDoc = await Zone.findById(camera.zoneId).select('zoneCode zoneName').lean();
+          eventBus.emit('emergency:critical', {
+            incidentId: activeIncident.incidentId,
+            zoneId: camera.zoneId.toString(),
+            zoneLabel: zoneDoc ? `${zoneDoc.zoneName} (${zoneDoc.zoneCode})` : 'Workplace Zone',
+            incidentType,
+            deviceOrCameraCode: camera.cameraCode,
+          });
+        } else {
+          eventBus.emit('warning:started', {
+            incidentId: activeIncident.incidentId,
+            zoneId: camera.zoneId.toString(),
+            cameraCode: camera.cameraCode,
+            incidentType,
+            graceExpiresAt: activeIncident.graceExpiresAt,
+          });
+        }
       } else {
         const now = new Date();
         const mockPrefix = isMockDetection ? '[MOCK TEST DETECTION] ' : '';
