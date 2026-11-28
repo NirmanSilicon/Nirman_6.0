@@ -139,6 +139,7 @@ export function MetricCard({
   accentColor,
   icon,
   trend,
+  href,
 }: {
   label: string;
   value: React.ReactNode;
@@ -148,6 +149,7 @@ export function MetricCard({
   accentColor?: string;
   icon?: React.ReactNode;
   trend?: string;
+  href?: string;
 }) {
   const barColor =
     accentColor ??
@@ -163,20 +165,24 @@ export function MetricCard({
               ? "var(--status-info)"
               : "var(--accent-primary)");
 
-  return (
-    <div className="glass-panel relative flex h-full flex-col justify-between overflow-hidden rounded-[14px] px-5 py-4 transition-transform duration-200 hover:-translate-y-0.5">
+  const content = (
+    <div
+      className={`glass-panel relative flex h-full flex-col justify-between overflow-hidden rounded-[14px] px-5 py-4 transition-all duration-200 ${
+        href ? "cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:border-[var(--accent-primary)]/40 group" : "hover:-translate-y-0.5"
+      }`}
+    >
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[2px] opacity-80"
+        className="absolute inset-x-0 top-0 h-[2px] opacity-80 transition-opacity group-hover:opacity-100"
         style={{ backgroundColor: barColor }}
       />
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">
           {label}
         </p>
         {icon ? (
           <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] transition-transform group-hover:scale-105"
             style={{ color: barColor }}
           >
             {icon}
@@ -191,9 +197,26 @@ export function MetricCard({
           <span className="text-xs font-medium text-[var(--text-secondary)]">{trend}</span>
         ) : null}
       </div>
-      {hint ? <p className="mt-2.5 text-xs text-[var(--text-muted)]">{hint}</p> : null}
+      <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--text-muted)]">
+        {hint ? <span>{hint}</span> : <span />}
+        {href ? (
+          <span className="text-[11px] font-medium text-[var(--accent-primary)] opacity-0 group-hover:opacity-100 transition-opacity">
+            View records →
+          </span>
+        ) : null}
+      </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block h-full no-underline">
+        {content}
+      </Link>
+    );
+  }
+
+  return content;
 }
 
 export function DataTable({

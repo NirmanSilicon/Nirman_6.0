@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/useApi";
 import {
@@ -38,11 +39,27 @@ const TYPE_FILTERS = [
   ["manual_road_hazard", "Manual road hazard"],
 ];
 
-export default function IncidentsPage() {
+function IncidentsContent() {
   const { has } = useSession();
-  const [reviewStatus, setReviewStatus] = useState("");
-  const [incidentType, setIncidentType] = useState("");
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get("review_status") ?? "";
+  const initialType = searchParams.get("incident_type") ?? "";
+
+  const [reviewStatus, setReviewStatus] = useState(initialStatus);
+  const [incidentType, setIncidentType] = useState(initialType);
   const [cameraId, setCameraId] = useState("");
+
+  useEffect(() => {
+    const statusParam = searchParams.get("review_status");
+    if (statusParam !== null) {
+      setReviewStatus(statusParam);
+    }
+    const typeParam = searchParams.get("incident_type");
+    if (typeParam !== null) {
+      setIncidentType(typeParam);
+    }
+  }, [searchParams]);
+
   const cameras = useApi<Camera[]>("/api/v1/cameras?limit=100");
 
   const path = useMemo(() => {
@@ -166,5 +183,13 @@ export default function IncidentsPage() {
         )}
       </Card>
     </>
+  );
+}
+
+export default function IncidentsPage() {
+  return (
+    <Suspense fallback={<LoadingRows tone="command" label="Loading incidents queue…" />}>
+      <IncidentsContent />
+    </Suspense>
   );
 }

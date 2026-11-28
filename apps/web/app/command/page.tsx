@@ -158,6 +158,7 @@ export default function CommandOverviewPage() {
           hint="Awaiting human review"
           emphasis="warn"
           icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />}
+          href="/command/incidents?review_status=pending"
         />
         <MetricCard
           label="Human Confirmed"
@@ -165,6 +166,7 @@ export default function CommandOverviewPage() {
           hint="Reviewed and accepted"
           emphasis="success"
           icon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+          href="/command/incidents?review_status=confirmed"
         />
         <MetricCard
           label="Historical Accident Records"
@@ -172,6 +174,7 @@ export default function CommandOverviewPage() {
           hint="Imported records"
           emphasis="hotspot"
           icon={<Archive className="h-4 w-4" aria-hidden="true" />}
+          href="/admin/analytics"
         />
         <MetricCard
           label="Cameras Online"
@@ -179,6 +182,7 @@ export default function CommandOverviewPage() {
           hint="Reporting online"
           emphasis="info"
           icon={<CameraIcon className="h-4 w-4" aria-hidden="true" />}
+          href="/command/cameras"
         />
       </div>
 
