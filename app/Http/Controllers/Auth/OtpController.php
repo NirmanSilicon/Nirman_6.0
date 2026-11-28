@@ -133,11 +133,24 @@ class OtpController extends Controller
         }
 
         $user = User::find($pending['user_id']);
-        if ($user) {
-            $user->google2fa_secret = $this->google2FAService->generateSecretKey(16);
-            $user->google2fa_enabled = false;
-            $user->save();
+        if (!$user) {
+            return redirect()->route('login');
         }
+
+        // An enrolled key can only be reset by an administrator.
+        if ($user->google2fa_enabled) {
+            ActivityLog::record($user->id, 'google2fa_reset_blocked', null, [
+                'ip' => $request->ip(),
+                'role' => $user->role,
+            ]);
+
+            return redirect()->route('auth.otp.show')->withErrors([
+                'otp' => 'Your authenticator is already set up. Ask the administrator to reset it.',
+            ]);
+        }
+
+        $user->google2fa_secret = $this->google2FAService->generateSecretKey(16);
+        $user->save();
 
         return redirect()->route('auth.otp.show')->with('status', 'A new Google Authenticator key and QR code have been generated.');
     }

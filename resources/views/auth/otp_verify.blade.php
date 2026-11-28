@@ -79,6 +79,7 @@
     </div>
 </form>
 
+@if($isFirstSetup)
 <form method="POST" action="{{ route('auth.otp.resend') }}" class="text-center pt-2 border-top" style="border-color: var(--border-grey) !important;">
     @csrf
     <div class="d-flex justify-content-between align-items-center" style="font-size: 12px;">
@@ -88,6 +89,7 @@
         </button>
     </div>
 </form>
+@endif
 
 <div class="text-center mt-3 pt-2" style="font-size: 12px;">
     <a href="{{ $role === 'admin' ? route('admin.login') : route('login') }}" class="text-decoration-none text-muted">
