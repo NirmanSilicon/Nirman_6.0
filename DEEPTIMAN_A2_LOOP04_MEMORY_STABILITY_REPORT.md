@@ -25,7 +25,7 @@
   - Baseline RSS: `65.859 MB`
   - 10-Cycle RSS: `[65.809, 65.812, 65.809, 65.812, 65.809, 65.812, 65.809, 65.812, 65.809, 65.812]` MB
   - Final RSS: `65.812 MB` (**`-0.047 MB`** net growth)
-- **Root-Cause & Code Findings:** `deskew.py` already closes `thumb`, `rot_pil`, and `bin_pil` in `try/finally` blocks, and `test_memory_stability_across_repeated_deskew_ingestion` closes each distinct `d_img`. Zero Python or native Pillow/NumPy heap leak was found; **no production code modification was required**.
+- **Root-Cause & Code Findings:** `deskew.py` already closes `thumb`, `rot_pil`, and `bin_pil` in `try/finally` blocks, and `test_memory_stability_across_repeated_deskew_ingestion` closes each distinct `d_img`. No leak-indicative RSS growth was observed in the tested workload. This observation does not rule out leaks under workloads or execution paths outside this test's coverage. **No production code modification was required**.
 
 ---
 
