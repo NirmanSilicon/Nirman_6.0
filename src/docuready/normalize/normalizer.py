@@ -50,6 +50,9 @@ def normalize_indic_numerals(s: Any) -> str:
     return str(s).translate(_INDIC_DIGIT_TRANS)
 
 
+normalize_indic_digits = normalize_indic_numerals
+
+
 # ----------------- NAME NORMALIZATION & COMPARISON -----------------
 HONORIFICS_PATTERN = r'\b(MR|MS|MRS|SHRI|SMT|DR|MISS|MD|MOHD|SRI|SMTI)\b'
 INDIC_HONORIFICS = {"श्री", "श्रीमती", "सुश्री", "डॉ", "ଶ୍ରୀ", "ଶ୍ରୀମତୀ"}
