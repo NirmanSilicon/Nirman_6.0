@@ -1,6 +1,6 @@
 import express from 'express';
 import path from 'path';
-import dotenv from 'dotenv';
+import * as dotenv from 'dotenv';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   INITIAL_DESTINATIONS,
