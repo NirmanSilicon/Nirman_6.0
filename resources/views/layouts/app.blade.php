@@ -88,6 +88,21 @@
             </div>
         @endif
 
+        @if($errors->any())
+            <div class="alert-sci alert-sci-error mb-3 alert-dismissible fade show" role="alert">
+                @if($errors->count() === 1)
+                    {{ $errors->first() }}
+                @else
+                    <ul class="mb-0 ps-3">
+                        @foreach($errors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="font-size: 10px;"></button>
+            </div>
+        @endif
+
         @yield('content')
     </main>
 
