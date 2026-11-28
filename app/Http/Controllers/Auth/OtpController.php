@@ -101,7 +101,6 @@ class OtpController extends Controller
             $user->save();
         }
 
-        // Complete authentication
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->forget('pending_auth');

@@ -243,7 +243,6 @@ document.addEventListener('DOMContentLoaded', function() {
         updateTransform();
     });
 
-    // Mouse Pan Controls
     stage.addEventListener('mousedown', function(e) {
         if (e.button === 0) { // left click
             isPanning = true;
@@ -267,7 +266,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     stage.style.cursor = 'grab';
 
-    // Scroll wheel zoom
     stage.addEventListener('wheel', function(e) {
         e.preventDefault();
         if (e.deltaY < 0) {
@@ -278,7 +276,6 @@ document.addEventListener('DOMContentLoaded', function() {
         updateTransform();
     }, { passive: false });
 
-    // Fullscreen toggle
     fullscreenBtn.addEventListener('click', function() {
         if (!document.fullscreenElement) {
             stage.requestFullscreen().catch(err => alert("Fullscreen error: " + err.message));
@@ -287,7 +284,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Toggle Original vs Edited
     if (showOriginalBtn && showEditedBtn) {
         const originalFilename = "{{ $image->filename }}";
         const editedFilename = "{{ $image->edited_filename ?? $image->filename }}";

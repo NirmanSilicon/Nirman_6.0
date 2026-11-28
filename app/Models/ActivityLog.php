@@ -40,7 +40,6 @@ class ActivityLog extends Model
      */
     public static function record(?int $userId, string $action, ?string $caseId = null, array $metadata = []): self
     {
-        // Sanitize any accidentally passed sensitive keys
         $cleanMetadata = array_diff_key($metadata, array_flip([
             'password', 'password_confirmation', 'otp', 'special_key', 'special_key_hash', 'token'
         ]));

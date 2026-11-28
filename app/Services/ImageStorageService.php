@@ -38,13 +38,11 @@ class ImageStorageService
     {
         $this->ensureDayDirectory($case->case_id, $dayNumber);
 
-        // Determine capture time
         $captureTime = $manualCaptureTime ? trim($manualCaptureTime) : date('H:i:s');
         if (strlen($captureTime) === 5) {
             $captureTime .= ':00'; // ensure HH:mm:ss format
         }
 
-        // Format 24-hour timestamp filename: 09-00-00.ext
         $timeParts = explode(':', $captureTime);
         $hour = sprintf("%02d", intval($timeParts[0] ?? date('H')));
         $minute = sprintf("%02d", intval($timeParts[1] ?? date('i')));
@@ -60,7 +58,6 @@ class ImageStorageService
         $relativeDir = "private/embryos/{$case->case_id}/Day_{$dayNumber}";
         $storagePath = "{$relativeDir}/{$filename}";
 
-        // Prevent collision if multiple images captured at exact same second
         $counter = 1;
         while ($this->getPrivateDisk()->exists($storagePath)) {
             $filename = "{$baseName}_{$counter}.{$extension}";
@@ -68,10 +65,8 @@ class ImageStorageService
             $counter++;
         }
 
-        // Store original raw image file without lossy recompression
         $this->getPrivateDisk()->putFileAs($relativeDir, $file, $filename);
 
-        // Extract dimensions if available via getimagesize
         $realPath = $this->getPrivateDisk()->path($storagePath);
         $width = null;
         $height = null;
@@ -105,18 +100,15 @@ class ImageStorageService
         $dayDir = "private/embryos/{$case->case_id}/Day_{$image->day_number}";
         $this->ensureDayDirectory($case->case_id, $image->day_number);
 
-        // 1. Save vector JSON: e.g. 09-00-00.json
         $nameWithoutExt = pathinfo($image->filename, PATHINFO_FILENAME);
         $jsonFilename = "{$nameWithoutExt}.json";
         $jsonStoragePath = "{$dayDir}/{$jsonFilename}";
         $this->getPrivateDisk()->put($jsonStoragePath, $canvasJson);
 
-        // 2. Save flattened edited image: e.g. 09-00-00_E.png
         $editedFilename = "{$nameWithoutExt}_E.png";
         $editedStoragePath = "{$dayDir}/{$editedFilename}";
 
         if ($flattenedBase64Image) {
-            // Strip data:image/...;base64,
             $base64Data = preg_replace('/^data:image\/\w+;base64,/', '', $flattenedBase64Image);
             $decodedData = base64_decode($base64Data);
             if ($decodedData !== false) {
@@ -152,7 +144,6 @@ class ImageStorageService
             throw new \RuntimeException("Cannot initialize ZIP archive at {$zipFilePath}");
         }
 
-        // Add Case_Metadata.json
         $metadata = [
             'case_id' => $case->case_id,
             'embryo_number' => $case->embryo_number,
@@ -184,7 +175,6 @@ class ImageStorageService
 
         $zip->addFromString('Case_Metadata.json', json_encode($metadata, JSON_PRETTY_PRINT));
 
-        // Add day folders and images
         for ($d = 1; $d <= $case->total_days; $d++) {
             $zip->addEmptyDir("Day_{$d}");
         }
@@ -193,19 +183,16 @@ class ImageStorageService
         foreach ($images as $img) {
             $dayFolder = "Day_{$img->day_number}";
 
-            // Original file
             if ($this->getPrivateDisk()->exists($img->storage_path)) {
                 $absPath = $this->getPrivateDisk()->path($img->storage_path);
                 $zip->addFile($absPath, "{$dayFolder}/{$img->filename}");
             }
 
-            // Edited file if present
             if ($img->has_edit && $img->edited_storage_path && $this->getPrivateDisk()->exists($img->edited_storage_path)) {
                 $absEditedPath = $this->getPrivateDisk()->path($img->edited_storage_path);
                 $zip->addFile($absEditedPath, "{$dayFolder}/{$img->edited_filename}");
             }
 
-            // Annotation JSON if present
             if ($img->annotation_json_path && $this->getPrivateDisk()->exists($img->annotation_json_path)) {
                 $absJsonPath = $this->getPrivateDisk()->path($img->annotation_json_path);
                 $jsonBasename = basename($img->annotation_json_path);
@@ -241,7 +228,6 @@ class ImageStorageService
             throw new \RuntimeException("Cannot initialize master batch ZIP archive at {$zipFilePath}");
         }
 
-        // Summary manifest
         $manifest = [
             'batch_export_timestamp' => now()->toIso8601String(),
             'total_cases' => count($cases),

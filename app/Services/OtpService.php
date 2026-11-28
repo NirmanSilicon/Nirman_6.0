@@ -24,7 +24,6 @@ class OtpService
      */
     public function generateAndSend(string $email, string $purpose = 'login', ?User $user = null): array
     {
-        // Check resend cooldown
         $recentOtp = OtpVerification::where('email', $email)
             ->where('purpose', $purpose)
             ->where('created_at', '>', now()->subSeconds(self::RESEND_COOLDOWN_SECONDS))
@@ -40,13 +39,11 @@ class OtpService
             ];
         }
 
-        // Invalidate any previous unverified OTPs for this email and purpose
         OtpVerification::where('email', $email)
             ->where('purpose', $purpose)
             ->whereNull('verified_at')
             ->delete();
 
-        // Generate 6-digit cryptographic code
         $code = sprintf("%06d", random_int(100000, 999999));
 
         $record = OtpVerification::create([
@@ -60,7 +57,6 @@ class OtpService
             'ip_address' => request()->ip(),
         ]);
 
-        // Send Email
         try {
             Mail::to($email)->send(new OtpVerificationMail($code, $purpose, self::EXPIRY_MINUTES));
         } catch (\Throwable $e) {
@@ -118,7 +114,6 @@ class OtpService
             ];
         }
 
-        // Increment attempt
         $record->increment('attempts');
 
         if (!$record->verifyCode($code)) {
@@ -130,7 +125,6 @@ class OtpService
             ];
         }
 
-        // Mark as verified
         $record->update([
             'verified_at' => now(),
         ]);
