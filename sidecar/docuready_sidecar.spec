@@ -42,6 +42,9 @@ hidden_imports = [
 ] + collect_submodules("docuready")
 
 datas = collect_data_files("pymupdf")
+packs_dir = repo_root / "packs"
+if packs_dir.is_dir():
+    datas.append((str(packs_dir), "packs"))
 
 a = Analysis(
     [os.path.join(SPECPATH, "docuready_sidecar.py")],

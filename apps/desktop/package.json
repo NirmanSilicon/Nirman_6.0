@@ -12,6 +12,7 @@
     "package": "electron-forge package",
     "make": "electron-forge make",
     "lint:types": "tsc --noEmit",
+    "test:fast": "node --experimental-strip-types --test --test-concurrency=1 tests/binary_retrieval.test.ts tests/coordinates.test.ts tests/diagnostics.test.ts tests/evidence.test.ts tests/finding_panel.test.ts tests/parity.test.ts tests/security.test.ts tests/sidecar.test.ts tests/workflow_lifecycle.test.ts tests/workspace.test.ts",
     "test": "node --experimental-strip-types --test --test-concurrency=1 tests/**/*.test.ts"
   },
   "devDependencies": {

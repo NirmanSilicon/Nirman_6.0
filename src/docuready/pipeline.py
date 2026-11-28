@@ -5,6 +5,7 @@ Connects file ingestion, field extraction, validation, and document replacement.
 
 from __future__ import annotations
 import os
+import sys
 import time
 import warnings
 from datetime import date, datetime
@@ -22,7 +23,16 @@ from docuready.report.redact import get_safe_logger
 Tuple_Audit = Tuple[AuditResult, Dict[DocumentType, ExtractedDocument]]
 logger = get_safe_logger("docuready.pipeline")
 
-_DEFAULT_PACK_DIR = Path(__file__).resolve().parents[2] / "packs" / "generic.demo"
+
+def _resolve_default_pack_dir() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_pack = Path(sys._MEIPASS) / "packs" / "generic.demo"
+        if meipass_pack.is_dir():
+            return meipass_pack
+    return Path(__file__).resolve().parents[2] / "packs" / "generic.demo"
+
+
+_DEFAULT_PACK_DIR = _resolve_default_pack_dir()
 
 
 class AuditPipeline:

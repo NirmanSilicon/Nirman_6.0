@@ -1,0 +1,127 @@
+name: Deeptiman Fast Engineering CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - Deeptiman
+    paths:
+      - "apps/desktop/**"
+      - "sidecar/**"
+      - "src/**"
+      - "tests/**"
+      - "packs/**"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - ".github/workflows/deeptiman-fast-ci.yml"
+  push:
+    branches:
+      - Deeptiman
+    paths:
+      - "apps/desktop/**"
+      - "sidecar/**"
+      - "src/**"
+      - "tests/**"
+      - "packs/**"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - ".github/workflows/deeptiman-fast-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deeptiman-fast-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-engineering-ci:
+    name: Fast Python & Desktop Checks
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.17.0"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install and configure Tesseract OCR with language packs
+        shell: pwsh
+        run: |
+          choco install tesseract --yes --no-progress
+          $tesseractRoot = "C:\Program Files\Tesseract-OCR"
+          if (-not (Test-Path "$tesseractRoot\tesseract.exe")) {
+            throw "Tesseract installation failed: $tesseractRoot\tesseract.exe not found."
+          }
+
+          "$tesseractRoot" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:PATH = "$tesseractRoot;$env:PATH"
+
+          $tessdataDir = "$tesseractRoot\tessdata"
+          if (-not (Test-Path $tessdataDir)) {
+            New-Item -ItemType Directory -Path $tessdataDir -Force | Out-Null
+          }
+
+          $pinnedBaseUrl = "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0"
+          $langPacks = @(
+            @{ Name = "ori.traineddata"; Sha256 = "36f3135e61d501a3acfad41f5fe60b8e791274fff4c5375c969fdcca980cdbac" },
+            @{ Name = "hin.traineddata"; Sha256 = "4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825" }
+          )
+
+          foreach ($pack in $langPacks) {
+            $dest = Join-Path $tessdataDir $pack.Name
+            if (-not (Test-Path $dest)) {
+              Invoke-WebRequest -Uri "$pinnedBaseUrl/$($pack.Name)" -OutFile $dest
+            }
+            $hash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $pack.Sha256.ToLowerInvariant()) {
+              throw "Hash mismatch for $($pack.Name)! Expected $($pack.Sha256), got $hash"
+            }
+          }
+
+      - name: Install Python engine
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[all]"
+
+      - name: Run Python Tier 1 regression suite
+        shell: pwsh
+        run: |
+          python -m pytest -p no:cacheprovider -q --tb=short `
+            tests/test_package_contract.py `
+            tests/test_normalizer.py `
+            tests/test_a4_pack_default_pipeline.py `
+            tests/test_a5_document_slots.py `
+            tests/test_a6_applicant_workflow.py `
+            tests/test_slot_validation.py `
+            tests/test_pack_engine.py `
+            tests/test_pack_loader.py `
+            tests/test_desktop_sidecar_protocol.py `
+            tests/test_loop08_desktop_workflow_integrity.py `
+            tests/test_redaction_safe_logging.py `
+            tests/test_safety_layer.py `
+            tests/test_decision_safety.py
+
+      - name: Install desktop dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Type-check desktop
+        working-directory: apps/desktop
+        run: npm run lint:types
+
+      - name: Run fast desktop test suite
+        working-directory: apps/desktop
+        run: npm run test:fast

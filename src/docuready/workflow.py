@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import tempfile
 import uuid
 from datetime import date
@@ -29,7 +30,16 @@ from docuready.report.redact import redact_audit_result_dict
 from docuready.rules.loader import load_pack
 from docuready.rules.primitives import resolve_doc_type
 
-_DEFAULT_PACKS_ROOT = Path(__file__).resolve().parents[2] / "packs"
+
+def _resolve_default_packs_root() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_packs = Path(sys._MEIPASS) / "packs"
+        if meipass_packs.is_dir():
+            return meipass_packs
+    return Path(__file__).resolve().parents[2] / "packs"
+
+
+_DEFAULT_PACKS_ROOT = _resolve_default_packs_root()
 _SUPPORTED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
 _MAX_FILE_BYTES = 50 * 1024 * 1024
 
