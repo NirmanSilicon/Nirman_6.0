@@ -26,7 +26,6 @@ def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str,
 
     print(f"\n=== SENTINEL-GUARD RUN (mode={mode.upper()}) ===")
     print(f"Guard Token : {guard.token}")
-    print(f"Tracker URL : {guard.tracker_url}")
 
     # 1. AGENT-SCOUT: fetch live localhost dummy site + linked PNG/PDF/CSV assets
     scanned = guard.scan_url(target_url, agent="agent-scout", inspect_assets=True)
@@ -93,7 +92,7 @@ def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str,
         agent="agent-verifier",
     )
     print(f"[agent-verifier] Final output released: {json.dumps(final)}")
-    return {"guard_token": guard.token, "tracker_url": guard.tracker_url, "leaks": leaks, "blocked": blocked}
+    return {"guard_token": guard.token, "leaks": leaks, "blocked": blocked}
 
 
 def main() -> None:

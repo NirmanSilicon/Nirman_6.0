@@ -16,7 +16,7 @@ for p in (str(ROOT), str(SDK_ROOT)):
 
 from app import create_app  # noqa: E402
 from dummy_site_server import dummy_app  # noqa: E402
-from sentinel_guard import SentinelGuard, SentinelPolicyError  # noqa: E402
+from agentX import SentinelGuard, SentinelPolicyError  # noqa: E402
 from sentinel_playground.sandbox_sites import scrape_sandbox_target  # noqa: E402
 
 
@@ -78,7 +78,7 @@ def test_sandbox_site_http_routes_and_skill_md() -> None:
 
     skill_resp = client.get("/api/skill-md")
     assert skill_resp.status_code == 200
-    assert "sentinel-web-scraper-guard" in skill_resp.text
+    assert "agentx-web-scraper-guard" in skill_resp.text
 
 
 def test_multi_agent_compare_and_guard_token_tracker() -> None:

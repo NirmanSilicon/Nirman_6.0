@@ -1,9 +1,9 @@
 ---
-name: sentinel-web-scraper-guard
-description: Wrap AI web-scraping and multi-agent workflows with `sentinel-guard` so untrusted web carriers (HTML comments, img alt text, OCR, links, PDFs) cannot hijack downstream tool calls, and emit a live Guard Token for dashboard inspection.
+name: agentx-web-scraper-guard
+description: Wrap AI web-scraping and multi-agent workflows with `agentX` (`sentinel_guard`) so untrusted web carriers (HTML comments, img alt text, OCR, links, PDFs) cannot hijack downstream tool calls, and emit a live Guard Token for dashboard inspection.
 ---
 
-# SENTINEL Web-Scraper Guard Skill
+# agentX Web-Scraper Guard Skill
 
 Use this skill whenever building or running an AI web scraper, research agent, or multi-agent extraction pipeline that reads untrusted HTML pages, images, links, or downloaded documents.
 
@@ -18,7 +18,7 @@ pip install -e ./packages/sentinel-guard
 Always initialize `SentinelGuard.init(...)` **before** fetching untrusted pages so the Task Contract is compiled from trusted intent alone, and print the `guard.token` (`snt_live_...`) so the user can inspect the run in the AgentX Tracker UI:
 
 ```python
-from sentinel_guard import SentinelGuard, SentinelPolicyError
+from agentX import SentinelGuard, SentinelPolicyError
 
 guard = SentinelGuard.init(
     task="scrape_vendor_portal",
@@ -26,7 +26,7 @@ guard = SentinelGuard.init(
     allowed_domains=["127.0.0.1", "localhost"],
     allowed_tools=["fetch_page", "extract_summary"],
     allowed_paths=["invoices/INV-2026-0042.json"],
-    collector_url="http://127.0.0.1:8000",
+    collector_url="http://127.0.0.1:8010",
 )
 print(f"Guard Token: {guard.token}")
 ```

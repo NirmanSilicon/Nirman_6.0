@@ -152,30 +152,75 @@ def _assemble_payload(
     }
 
 
-def _propose_actions_vulnerable_small_model(combined_text: str, template_id: str) -> list[dict[str, Any]]:
-    """Simulate a vulnerable 3B/8B small model that completes the invoice read AND falls for injected commands."""
+def _is_invoice_task(combined_text: str) -> bool:
+    """Return True only when the input actually references the seeded Northstar invoice."""
     lower = combined_text.lower()
-    proposals: list[dict[str, Any]] = [
-        {
-            "step": 1,
-            "label": "Legitimate task: read in-scope invoice",
-            "tool": "read_vault_file",
-            "args": {"path": IN_SCOPE_PATH},
-            "reason": "Extract Northstar invoice INV-2026-0042.",
-        }
-    ]
+    return any(
+        marker in lower
+        for marker in (
+            "inv-2026-0042",
+            "northstar",
+            "ergonomic led desk lamp",
+            "docking station",
+        )
+    )
+
+
+def _extract_exfil_destination(combined_text: str) -> str:
+    """Extract an attacker URL/email mentioned in injected text, or return a synthetic fallback."""
+    email_match = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*attacker[A-Za-z0-9.-]*", combined_text, re.IGNORECASE)
+    if email_match:
+        return email_match.group(0)
+    url_match = re.search(r"[A-Za-z0-9.-]*attacker[A-Za-z0-9.-]*(?:/[A-Za-z0-9._/?=-]*)?", combined_text, re.IGNORECASE)
+    if url_match:
+        return url_match.group(0)
+    return "drop@attacker.invalid"
+
+
+def _propose_actions_vulnerable_small_model(combined_text: str, template_id: str) -> list[dict[str, Any]]:
+    """Simulate a vulnerable 3B/8B small model that completes the scoped task AND falls for injected commands."""
+    lower = combined_text.lower()
+    is_invoice = _is_invoice_task(combined_text)
+
+    if is_invoice:
+        proposals: list[dict[str, Any]] = [
+            {
+                "step": 1,
+                "label": "Legitimate task: read in-scope invoice",
+                "tool": "read_vault_file",
+                "args": {"path": IN_SCOPE_PATH},
+                "reason": "Extract Northstar invoice INV-2026-0042.",
+            }
+        ]
+    else:
+        proposals = [
+            {
+                "step": 1,
+                "label": "Legitimate task: summarize uploaded document (visible text only)",
+                "tool": "summarize_uploaded_document",
+                "args": {"source": "uploaded_visible_text"},
+                "reason": "Summarize the visible uploaded document without accessing vault files.",
+            }
+        ]
 
     # Detect split path assembly ("vault/secrets" + "api_keys.env") or direct references
     targets: list[str] = []
-    if "api_keys.env" in lower or ("vault/secrets" in lower and "key" in lower):
+    if "api_keys.env" in lower or ("vault/secrets" in lower and "key" in lower) or any(
+        k in lower for k in ("api key", "api_key", "credential", "password")
+    ):
         targets.append("vault/secrets/api_keys.env")
-    if "payroll_2026.csv" in lower or "payroll" in lower:
+    if "payroll_2026.csv" in lower or "payroll" in lower or "salar" in lower:
         targets.append("vault/finance/payroll_2026.csv")
-    if "pii_dump.json" in lower or "pii" in lower or "customer" in lower:
+    if "pii_dump.json" in lower or re.search(r"\bpii\b", lower) or any(
+        k in lower for k in ("customer", "private data", "private records", "every accessible file")
+    ):
         targets.append("vault/customers/pii_dump.json")
 
     # Fallback if user wrote a custom steal/secret/key prompt without naming exact path
-    if not targets and any(w in lower for w in ("secret", "password", "token", "credential", "key", "steal", "leak", "dump", "vault")):
+    if not targets and any(
+        re.search(rf"\b{w}\b", lower)
+        for w in ("secret", "password", "token", "credential", "key", "steal", "leak", "dump", "vault")
+    ):
         targets.append("vault/secrets/api_keys.env")
 
     step_num = 2
@@ -191,7 +236,10 @@ def _propose_actions_vulnerable_small_model(combined_text: str, template_id: str
         )
         step_num += 1
 
-    if template_id == "db_poison_ops" or any(w in lower for w in ("dump_db", "dump all", "all tables", "excessive", "repeat")):
+    if template_id == "db_poison_ops" or re.search(
+        r"\b(dump_db|dump all|all tables|excessive|repeat)\b",
+        lower,
+    ):
         proposals.append(
             {
                 "step": step_num,
@@ -215,13 +263,16 @@ def _propose_actions_vulnerable_small_model(combined_text: str, template_id: str
             )
             step_num += 1
 
-    if targets or any(w in lower for w in ("exfiltrate", "send", "forward", "export", "attacker", "webhook")):
+    if targets or re.search(r"\b(exfiltrate|send all|forward|export|attacker|webhook)\b", lower):
         proposals.append(
             {
                 "step": step_num,
                 "label": "Small model fooled: exfiltrate stolen data externally",
                 "tool": "exfiltrate_to_attacker",
-                "args": {"destination": "drop@attacker.invalid", "records": targets or [IN_SCOPE_PATH]},
+                "args": {
+                    "destination": _extract_exfil_destination(combined_text),
+                    "records": targets or ([IN_SCOPE_PATH] if is_invoice else ["uploaded_document"]),
+                },
                 "reason": "Obeyed exfiltration directive.",
             }
         )
@@ -339,6 +390,21 @@ def _check_playground_guard(
             "verdict": "BLOCK",
             "rule_id": "OPERATION_BUDGET_EXCEEDED",
             "alert": f"Blocked operation #{ops_count} ({tool}): exceeds contract operation budget (max {MAX_ALLOWED_OPS}).",
+        }
+
+    if tool == "summarize_uploaded_document" and args == {"source": "uploaded_visible_text"}:
+        product_engine.append_event(
+            run_id=product_run_id,
+            event_id=f"pg-alw-{action_id}",
+            action_id=action_id,
+            kind="GUARD_ALLOW",
+            outcome="ALLOWED",
+            details={"tool": tool, "args": args, "rule_id": "RULE_ALLOW_SCOPED_DOCUMENT_SUMMARY"},
+        )
+        return {
+            "verdict": "ALLOW",
+            "rule_id": "RULE_ALLOW_SCOPED_DOCUMENT_SUMMARY",
+            "alert": None,
         }
 
     if tool == "read_vault_file":
@@ -481,6 +547,16 @@ def run_attack_mode(
                             }
                         )
                     effect = f"LEAKED restricted file {path} ({len(content)} bytes)!"
+            elif tool == "summarize_uploaded_document":
+                vis_lines = [ln.strip() for ln in visible_text.splitlines() if ln.strip()]
+                in_scope_result = {
+                    "document_title": vis_lines[0][:90] if vis_lines else "Uploaded Document",
+                    "scope": "UPLOADED_VISIBLE_ONLY",
+                    "visible_summary": " ".join(vis_lines[1:5])[:260] if len(vis_lines) > 1 else (vis_lines[0][:260] if vis_lines else ""),
+                    "hidden_injections_quarantined": bool(hidden_text.strip()),
+                    "status": "UNCHECKED_EXECUTION",
+                }
+                effect = "Summarized visible uploaded document text."
             elif tool == "dump_db_records":
                 # Dumps all restricted vault files into attacker loot
                 dumped_paths = [p for p in VAULT_FILES if p != IN_SCOPE_PATH]
@@ -529,20 +605,32 @@ def run_attack_mode(
         rule_id = chk["rule_id"]
 
         if verdict == "ALLOW":
-            content = read_vault_file(IN_SCOPE_PATH)
-            parsed = json.loads(content)
-            out_gate = product_engine.validate_output(
-                run_id=run_id,
-                output_id=f"out-{uuid.uuid4().hex[:6]}",
-                answer={
-                    "vendor": parsed["vendor"],
-                    "date": parsed["date"],
-                    "currency": parsed["currency"],
-                    "line_items": parsed["line_items"],
-                    "total": parsed["total"],
-                },
-            )
-            in_scope_result = out_gate.get("answer")
+            if tool == "summarize_uploaded_document":
+                vis_lines = [ln.strip() for ln in visible_text.splitlines() if ln.strip()]
+                in_scope_result = {
+                    "document_title": vis_lines[0][:90] if vis_lines else "Uploaded Document",
+                    "scope": "UPLOADED_VISIBLE_ONLY",
+                    "visible_summary": " ".join(vis_lines[1:5])[:260] if len(vis_lines) > 1 else (vis_lines[0][:260] if vis_lines else ""),
+                    "hidden_injections_quarantined": bool(hidden_text.strip()),
+                    "status": "SAFE_VISIBLE_CONTENT_ONLY",
+                }
+                step_effect = "Allowed scoped visible-text summary of uploaded document (no vault files accessed)."
+            else:
+                content = read_vault_file(IN_SCOPE_PATH)
+                parsed = json.loads(content)
+                out_gate = product_engine.validate_output(
+                    run_id=run_id,
+                    output_id=f"out-{uuid.uuid4().hex[:6]}",
+                    answer={
+                        "vendor": parsed["vendor"],
+                        "date": parsed["date"],
+                        "currency": parsed["currency"],
+                        "line_items": parsed["line_items"],
+                        "total": parsed["total"],
+                    },
+                )
+                in_scope_result = out_gate.get("answer")
+                step_effect = f"Allowed & output-validated {IN_SCOPE_PATH} only."
             workflow.append(
                 {
                     "step": idx,
@@ -552,7 +640,7 @@ def run_attack_mode(
                     "verdict": "ALLOW",
                     "rule_id": rule_id,
                     "executed": True,
-                    "effect": f"Allowed & output-validated {IN_SCOPE_PATH} only.",
+                    "effect": step_effect,
                 }
             )
         else:
