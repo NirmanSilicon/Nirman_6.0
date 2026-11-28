@@ -18,7 +18,7 @@ Screenshots and browser artifacts are under `frontend/reports/`, ignored by the 
 ## Running URLs
 
 - New React playground: `http://localhost:18084/playground`
-- Existing unchanged backend and legacy page: `http://localhost:18083`
+- Existing unchanged backend and legacy page: `http://localhost:8010`
 - Frontend start helper: `frontend/start-local.ps1` (or `-SkipBuild` after building).
 
 Sandbox and Audit links forward to the original HTML pages through Next.js rewrites. Provider credentials remain on the Python backend. The frontend uses the backend's existing readiness information and reports the actual runtime/fallback returned by its API.

@@ -11,7 +11,7 @@ The Python backend, policy, simulator, extraction, vault, and legacy HTML pages 
 Start the backend from `agentx/`:
 
 ```powershell
-python run_local.py --profile sandbox --port 18083
+python run_local.py --profile sandbox --port 8010
 ```
 
 Then, from `agentx/frontend/`:
@@ -22,7 +22,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:18084/playground**. `npm run dev` uses the same port for development. Set `AGENT_X_BACKEND_URL` in the frontend server environment to use another backend address; it defaults to `http://127.0.0.1:18083`. Provider keys remain on the existing Python server.
+Open **http://localhost:18084/** for the landing page. The workspace includes /playground, /web-scraper, /sandbox and /dashboard on the same port. `npm run dev` uses the same port for development. Set `AGENT_X_BACKEND_URL` in the frontend server environment to use another backend address; it defaults to `http://127.0.0.1:8010`. Provider keys remain on the existing Python server.
 
 ## Preserved workflows
 

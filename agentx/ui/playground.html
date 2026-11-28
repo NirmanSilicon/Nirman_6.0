@@ -513,13 +513,38 @@
       .card-head, .action-row, .cta-pair { flex-wrap: wrap; }
       .mono { overflow-wrap: anywhere; }
     }
+
+    .paper-band {
+      background: linear-gradient(to bottom, transparent, white) top / 100% 460px no-repeat,
+        radial-gradient(ellipse at 72% 28%, #fbd6c5 0%, transparent 55%),
+        radial-gradient(ellipse at 26% 22%, #eee8f3 0%, transparent 56%),
+        linear-gradient(115deg, #f2f5f8, #fcf0df);
+      background-size: 100% 460px;
+      background-repeat: no-repeat;
+      background-color: white;
+    }
+    .peach-card, .peach-strip { background: linear-gradient(108deg, #fff4e8 0%, #fbe1d1 58%, #f9d3be 100%); }
+
+    .workspace-links .return-link {
+      display: inline-flex; align-items: center; gap: 6px; background: #fff9;
+      border: 1px solid #17191c25; color: #17191c;
+    }
+    .workspace-tabs { display: inline-flex; padding: 4px; gap: 3px; border: 1px solid #17191c12; background: #fff9; border-radius: 22px; }
+    .workspace-tabs .tab-btn { border: 0; border-radius: 18px; padding: 8px 14px; background: transparent; }
+    .workspace-tabs .tab-btn.active { background: #17191c; color: white; }
+    #view-lab .card-head { align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+    #view-lab .card-head h2 { font: 400 clamp(23px, 2.2vw, 31px)/1.2 var(--font-signifier); margin: 0; }
+    @media (max-width: 650px) {
+      .workspace-tabs .tab-btn { padding: 8px 10px; }
+      .workspace-tabs { width: fit-content; }
+    }
   </style>
 </head>
 <body>
   <main>
     <section class="paper-band">
       <div class="container">
-        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a href="/sandbox">Sandbox</a><a href="/dashboard">Audit</a></div></nav>
+        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a class="return-link" href="/playground"><span aria-hidden="true">&larr;</span> Back to Playground</a><a href="/sandbox">Sandbox</a><a href="/dashboard">Audit</a></div></nav>
         <div class="tabs workspace-tabs" role="tablist" aria-label="Workspace Views">
               <button type="button" class="tab-btn active" data-main-tab="lab">Web Scraper Lab</button>
               <button type="button" class="tab-btn" data-main-tab="tracker">Agent Token Tracker</button>
@@ -538,7 +563,7 @@
           <div class="workbench-grid">
             <article class="floating-card">
               <div class="card-head">
-                <h2 id="lab-heading">Controlled target &amp; attack surface</h2>
+                <h2 id="lab-heading">Scraper input</h2>
                 <div class="tabs" role="tablist">
                   <button type="button" class="tab-btn active" data-sub-tab="sites">Sandboxed Sites</button>
                   <button type="button" class="tab-btn" data-sub-tab="edit">Text / Prompt</button>

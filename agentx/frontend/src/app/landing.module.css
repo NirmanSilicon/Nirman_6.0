@@ -84,3 +84,5 @@
 .explore a {grid-template-columns:1fr auto;gap:8px}
 .explore a p {grid-row:2;grid-column:1/-1}
 }
+
+.explore {background:linear-gradient(108deg, #fff4e8 0%, #fbe1d1 58%, #f9d3be 100%)}
