@@ -114,29 +114,75 @@ def _classifier():
         net = timm.create_model(ck["model_name"], pretrained=False, num_classes=len(ck["classes"]))
         net.load_state_dict(ck["state_dict"], strict=True)
         net.eval()
-        _clf = {"net": net, "classes": ck["classes"], "thr": ck["thresholds"], "img": int(ck["img"]), "name": ck["model_name"], "torch": torch}
+        fc_w = net.get_classifier().weight.detach().float().clone()  # keep fp32 weights for the activation maps
+        net = net.to(memory_format=torch.channels_last)
+        torch.set_num_threads(int(os.getenv("TORCH_THREADS", str(min(4, os.cpu_count() or 2)))))
+        if os.getenv("QUANTIZE", "1") == "1":  # int8 Linear layers: smaller and faster on CPU, same outputs to ~1e-2
+            net = torch.ao.quantization.quantize_dynamic(net, {torch.nn.Linear}, dtype=torch.qint8)
+        _clf = {"net": net, "classes": ck["classes"], "thr": ck["thresholds"], "img": int(ck["img"]), "fc_w": fc_w, "name": ck["model_name"], "torch": torch}
     return _clf
 
 
+def _regions(cam, grid: int, classes: list[str], presence: list[dict], max_boxes: int = 3) -> list[dict]:
+    """Class-activation overlays: where in the photo each detected component type is strongest.
+    cam: (n_classes, h, w) numpy, already ReLU'd. Boxes are [x, y, w, h] in percent of the image."""
+    import numpy as np
+    out = []
+    for pr in presence[:8]:
+        m = cam[classes.index(pr["class"])].copy()
+        if m.max() <= 0:
+            continue
+        m /= m.max()
+        h, w = m.shape
+        boxes = []
+        for _ in range(max_boxes):
+            pk = np.unravel_index(int(m.argmax()), m.shape)
+            if m[pk] < 0.55:
+                break
+            seen, stack, cells = {pk}, [pk], []
+            while stack:
+                y, x = stack.pop(); cells.append((y, x))
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and (ny, nx) not in seen and m[ny, nx] >= 0.5 * m[pk]:
+                        seen.add((ny, nx)); stack.append((ny, nx))
+            ys, xs = [c[0] for c in cells], [c[1] for c in cells]
+            x0, y0 = max(0, min(xs) - 0.25), max(0, min(ys) - 0.25)
+            x1, y1 = min(w, max(xs) + 1.25), min(h, max(ys) + 1.25)
+            boxes.append([round(float(100 * x0 / w), 1), round(float(100 * y0 / h), 1), round(float(100 * (x1 - x0) / w), 1), round(float(100 * (y1 - y0) / h), 1)])
+            for y, x in cells:
+                m[max(0, y - 1):y + 2, max(0, x - 1):x + 2] = 0
+        if boxes:
+            out.append({"class": pr["class"], "confidence": pr["confidence"], "boxes": boxes})
+    return out
+
+
 def classifier_predict(img: Image.Image) -> dict:
-    """Multi-label component *presence* model (timm ConvNeXt). It says which part types appear, not where or how many.
+    """Multi-label component *presence* model (timm ConvNeXt). It says which part types appear.
+    Three views (as-is, mirrored both ways) are averaged, as in evaluation, in one batch.
+    Overlays come from class activation maps (feature map x classifier weights), so they point at the strongest area per type.
     confidence = margin above the class's tuned threshold, mapped to 0.5..1 (probabilities are not calibrated)."""
     import numpy as np
     c = _classifier(); torch = c["torch"]
-    x = np.asarray(img.convert("RGB").resize((c["img"], c["img"]), Image.BICUBIC), dtype=np.float32) / 255.0
+    x = np.asarray(img.convert("RGB").resize((c["img"], c["img"]), Image.BILINEAR), dtype=np.float32) / 255.0
     x = (x - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    t = torch.from_numpy(x).permute(2, 0, 1).unsqueeze(0)
+    batch = torch.cat([t, t.flip(3), t.flip(2)]).contiguous(memory_format=torch.channels_last)
     with torch.inference_mode():
-        prob = torch.sigmoid(c["net"](torch.from_numpy(x).permute(2, 0, 1).unsqueeze(0)))[0].tolist()
+        feats = c["net"].forward_features(batch)
+        prob = torch.sigmoid(c["net"].forward_head(feats)).mean(0).tolist()
+        cam = torch.relu(torch.einsum("ck,khw->chw", c["fc_w"], feats[0].float())).numpy()
     presence = []
-    for name, p, t in zip(c["classes"], prob, c["thr"]):
-        if p >= t:
-            presence.append({"class": name, "probability": round(p, 4), "threshold": round(t, 3),
-                             "confidence": round(0.5 + 0.5 * (p - t) / max(1e-6, 1 - t), 3)})
+    for name, p, th in zip(c["classes"], prob, c["thr"]):
+        if p >= th:
+            presence.append({"class": name, "probability": round(p, 4), "threshold": round(th, 3),
+                             "confidence": round(0.5 + 0.5 * (p - th) / max(1e-6, 1 - th), 3)})
     presence.sort(key=lambda d: -d["confidence"])
     top = [d["confidence"] for d in presence[:3]]
     # Heuristic gate: the model has no "not a PCB" class, so require several component types.
     conf = round(sum(top) / len(top), 3) if len(presence) >= 3 else 0.4
     return {"board": {"type": "GENERIC_PCB", "confidence": conf}, "detections": [], "presence": presence,
+            "regions": _regions(cam, feats.shape[-1], c["classes"], presence),
             "model": {"name": c["name"], "version": os.getenv("MODEL_VERSION", "ouroboros_pcb_classifier"), "mode": "classifier", "kind": "presence"}}
 
 
@@ -148,6 +194,16 @@ def _metrics():
         return {k: round(float(rows[k]["TEST"]), 3) for k in ("mAP", "micro_F1", "micro_precision", "micro_recall", "macro_F1") if k in rows}
     except Exception:
         return None
+
+
+@app.on_event("startup")
+def warmup():
+    """Load the weights and run one pass at boot so the first real scan is fast."""
+    if MODE == "pcb_classifier":
+        try:
+            classifier_predict(Image.new("RGB", (640, 480), (90, 110, 90)))
+        except Exception as e:
+            print("warmup skipped:", e)
 
 
 @app.get("/healthz")
@@ -168,7 +224,9 @@ def info():
 def predict(image: UploadFile = File(...)):
     raw = image.file.read()
     try:
-        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        img = Image.open(io.BytesIO(raw))
+        img.draft("RGB", (1100, 1100))  # JPEG: decode at reduced size when the photo is large
+        img = img.convert("RGB")
     except Exception:
         raise HTTPException(400, "Not a valid image")
     out = mock_predict(img, raw) if MODE == "mock" else classifier_predict(img) if MODE == "pcb_classifier" else yolo_predict(img)

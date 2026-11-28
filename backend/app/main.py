@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .db import SessionLocal, engine, init_db
-from .routers import journey, misc, scan
+from .routers import journey, misc, ob, scan
 from .seed import seed
 from .services import storage
 
@@ -33,6 +33,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_list, allow
 app.include_router(scan.router)
 app.include_router(misc.router)
 app.include_router(journey.router)
+app.include_router(ob.router)
 
 
 @app.get("/healthz", tags=["meta"])

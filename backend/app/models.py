@@ -138,3 +138,22 @@ class Dropoff(Base):
     recycler_id: Mapped[int] = mapped_column(ForeignKey("recyclers.id", ondelete="CASCADE"))
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ObUser(Base):
+    """Email/password account for the web app; its scans and points are stored as one JSON state."""
+    __tablename__ = "ob_users"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    name: Mapped[str] = mapped_column(String(60))
+    email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    salt: Mapped[str] = mapped_column(String(64))
+    pw_hash: Mapped[str] = mapped_column(String(160))
+    state: Mapped[dict] = mapped_column(JSONB, default=lambda: {"scans": [], "events": []})
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ObSession(Base):
+    __tablename__ = "ob_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("ob_users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

@@ -14,8 +14,8 @@ The web app and API ship as **one image** (`Dockerfile`): the PWA is built at im
 
 | Path | What |
 |---|---|
-| `web/` | React + Vite + Tailwind + i18next PWA (camera guide, offline queue, history, map, share) |
-| `backend/` | FastAPI: `/v1/scan`, `/v1/scan/{id}[/report|/image]`, `/v1/scans`, `/v1/recyclers`, `/v1/prices`, OTP auth |
+| `web/` | React 18 + Vite PWA (OuroBoros v2 UI by Pratyush Sahoo): camera, live metal prices, results with overlays, impact, map, EN/हिंदी |
+| `backend/` | FastAPI: `/api/*` (accounts, board read), `/v1/*` (scans, recyclers, prices, OTP auth) |
 | `inference/` | Model-agnostic service with a fixed contract; **no models are trained in this repo** |
 | `models/` | Drop trained weights here (see `models/README.md`) |
 
@@ -27,7 +27,7 @@ docker compose up -d --build
 open http://localhost:8080          # API docs: /docs
 ```
 
-`INFERENCE_MODE=mock` (default) returns clearly flagged demo detections so the whole pipeline works before models exist; the UI shows a demo banner. To integrate real models, place `detector.pt` in `models/` and run `INFERENCE_MODE=yolo INSTALL_ML=1 docker compose up -d --build`.
+`INFERENCE_MODE=auto` (default) uses `models/ouroboros_pcb_classifier.pt` when present (ConvNeXt-Tiny presence model: int8-quantised, 3-view averaging, class-activation overlays) and falls back to `mock` without weights. The web app calls `POST /api/analyze`; the model picks the board profile, confidence and part positions.
 
 Frontend dev: `cd web && npm i && npm run dev` (proxies `/v1` to `localhost:8000`). Backend tests: `cd backend && pip install -r requirements-dev.txt && pytest`.
 
