@@ -34,6 +34,7 @@ export default function VideosPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
 
   if (!has("video:read")) return <PermissionNotice tone="command" permission="video:read" />;
 
@@ -94,6 +95,26 @@ export default function VideosPage() {
     }
   }
 
+  async function play(videoId: string) {
+    setError(null);
+    const tab = window.open("about:blank", "_blank");
+    try {
+      setOpening(videoId);
+      const result = await api.get<{ url: string }>(`/api/v1/videos/${videoId}/playback-url`);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = result.url;
+      } else {
+        window.open(result.url, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      tab?.close();
+      setError(err instanceof ApiError ? err.message : "Playback could not be opened.");
+    } finally {
+      setOpening(null);
+    }
+  }
+
   const busy = stage !== "idle" && stage !== "done";
   const stageLabel: Record<UploadStage, string> = {
     idle: "Upload and process",
@@ -123,7 +144,7 @@ export default function VideosPage() {
             tone="command"
           />
           <form onSubmit={upload} className="grid gap-4 px-5 py-4 sm:grid-cols-2">
-            <Field label="Video file" tone="command" htmlFor="file" hint="Demo clip: datasets/sample_videos/demo_intersection_synthetic.mp4">
+            <Field label="Video file" tone="command" htmlFor="file" hint="Seeded sample library: SAMPLE ACCIDENTS corpus (see datasets/sample_accidents/README.md)">
               <Input tone="command" id="file" name="file" type="file" accept="video/mp4,video/quicktime,video/x-matroska" required />
             </Field>
             <Field label="Camera (optional)" tone="command" htmlFor="camera_id">
@@ -177,15 +198,27 @@ export default function VideosPage() {
                     {video.validation_error ?? "—"}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {video.status === "failed" && has("video:process") ? (
-                      <button
-                        type="button"
-                        onClick={() => void retry(video.id)}
-                        className="text-xs font-medium text-[var(--accent-primary)] hover:underline"
-                      >
-                        Reprocess
-                      </button>
-                    ) : null}
+                    <div className="flex items-center justify-end gap-3">
+                      {video.status !== "pending_upload" ? (
+                        <button
+                          type="button"
+                          onClick={() => void play(video.id)}
+                          disabled={opening === video.id}
+                          className="text-xs font-medium text-[var(--accent-primary)] hover:underline disabled:opacity-60"
+                        >
+                          {opening === video.id ? "Opening…" : "Play"}
+                        </button>
+                      ) : null}
+                      {video.status === "failed" && has("video:process") ? (
+                        <button
+                          type="button"
+                          onClick={() => void retry(video.id)}
+                          className="text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                        >
+                          Reprocess
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </Row>
               ))}

@@ -2,7 +2,10 @@ FROM node:22-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY apps/web/package.json apps/web/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# next is pinned to 15.1.7 while @clerk/nextjs resolves to 6.x, whose peer range
+# starts at next 15.2.3. The app is built and typechecked against this exact
+# lockfile, so install it as-is instead of failing on the peer-range warning.
+RUN npm ci --no-audit --no-fund --legacy-peer-deps
 
 FROM node:22-alpine AS build
 WORKDIR /app

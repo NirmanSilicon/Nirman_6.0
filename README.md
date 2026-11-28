@@ -318,17 +318,24 @@ python scripts/seed_database.py
 # 6. Generate synthetic demo CCTV footage (no internet downloads required)
 python scripts/generate_demo_clip.py
 
-# 7. Start FastAPI Backend (Terminal 1)
+# 7. Load the SAMPLE ACCIDENTS corpus into the demo tenant (429 simulated clips on disk;
+#    25 are registered by default). Extract first if you have not:
+#    unzip -q -n "datasets/sample_accidents/SAMPLE ACCIDENTS VIDEOS.zip" -d datasets/sample_accidents
+docker compose run --rm --no-deps \
+  -v ./datasets:/app/datasets:ro -v ./scripts:/app/scripts:ro \
+  api python /app/scripts/seed_sample_accident_videos.py
+
+# 8. Start FastAPI Backend (Terminal 1)
 cd apps/api
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
-# 8. Start Background AI Worker (Terminal 2)
+# 9. Start Background AI Worker (Terminal 2)
 # Using lightweight polling worker:
 python -m ai_engine.workers.polling_worker --loop
 # Or using Celery with Redis:
 # JOB_RUNNER=celery python -m ai_engine.workers.celery_app worker --pool=solo
 
-# 9. Start Next.js Frontend (Terminal 3)
+# 10. Start Next.js Frontend (Terminal 3)
 cd apps/web
 npm install
 npm run dev
@@ -361,10 +368,11 @@ Experience the complete lifecycle from video surveillance ingestion to independe
 1. **Sign In as Police Operations:**
    - Navigate to [http://localhost:3000/login](http://localhost:3000/login)
    - Authenticate with `ops@demo.roadguard.ai` → Lands on the **Command Center**.
-2. **Upload Traffic Footage:**
+2. **Review Seeded Traffic Footage:**
    - Go to **Command Center → Videos & Jobs**.
-   - Select `datasets/sample_videos/demo_intersection_synthetic.mp4`.
-   - The application acquires a short-lived presigned URL and streams directly to MinIO storage.
+   - The simulated **SAMPLE ACCIDENTS** corpus is already registered: 25 clips (5 per category — head-on, t-bone, rear-end, sideswipe, single). Press **Play** on any row to stream it from private storage through a short-lived signed URL.
+   - **Command Center → Incidents** lists each clip as an imported `collision_candidate` with the footage attached. The category is a dataset label, not a platform detection, and every record is marked for human review.
+   - To ingest your own clip, choose a file in the upload card; the API signs a private upload and the worker processes it in the background.
 3. **Background AI Processing:**
    - The worker claims the job, executes detection and tracking, and generates a `near_miss_candidate` event complete with an annotated keyframe and an isolated video evidence clip.
 4. **Human Review & Confirmation:**

@@ -40,8 +40,44 @@ and the public IDD mirrors.
   known vehicle interactions. Every artefact derived from it is labelled
   `SYNTHETIC_SCENE_DETECTOR` / DEMO, and it is what the automated smoke test uses.
 - `datasets/sample_accidents/demo_accidents.csv` is a **fixture**, not statistics.
+- `datasets/sample_accidents/videos/` holds the operator-supplied **simulated**
+  SAMPLE ACCIDENTS corpus (429 CARLA collision clips, ~2.0 GB, untracked). It is
+  registered in the demo tenant by `scripts/seed_sample_accident_videos.py`; its
+  category labels are dataset folder names, not platform detections. See
+  `datasets/sample_accidents/README.md`.
 
 Neither is real-world validation. No accuracy metric for this project exists.
+
+## Operator-supplied SAMPLE ACCIDENTS corpus
+
+A demo library of simulated collisions so judges can see real footage flowing
+through ingestion, review and evidence playback without anyone's real CCTV.
+
+| Category | Clips | Imported severity |
+| --- | ---: | --- |
+| head-on | 119 | high |
+| t-bone | 71 | high |
+| rear-end | 144 | medium |
+| sideswipe | 83 | medium |
+| single (loss of control) | 12 | low |
+
+```bash
+unzip -q -n "datasets/sample_accidents/SAMPLE ACCIDENTS VIDEOS.zip" \
+  -d datasets/sample_accidents
+
+docker compose run --rm --no-deps \
+  -v ./datasets:/app/datasets:ro -v ./scripts:/app/scripts:ro \
+  api python /app/scripts/seed_sample_accident_videos.py
+```
+
+The seeder writes the clips to private object storage and creates one
+`videos` row, one imported `collision_candidate` incident
+(`source_kind = imported`, no model score, `review_status = pending`) and one
+`source_video` evidence artefact per clip. Re-running is idempotent. The
+category label, severity and event time are explicitly flagged in the row's
+`limitations`: the platform did **not** detect these collisions, and the event
+time is the import time. Use `--dry-run`, `--per-category N` or `--all` to
+control how many clips are registered.
 
 ## What to provide
 

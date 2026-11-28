@@ -38,6 +38,10 @@ datasets/sample_videos/*.mp4
 datasets/sample_videos/*.json
 !datasets/sample_videos/.gitkeep
 
+# Operator-supplied SAMPLE ACCIDENTS corpus: ~2 GB archive, extracted clips, no git.
+datasets/sample_accidents/*.zip
+datasets/sample_accidents/videos/
+
 # Model weights
 *.pt
 *.onnx

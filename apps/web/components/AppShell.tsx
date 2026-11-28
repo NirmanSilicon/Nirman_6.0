@@ -33,6 +33,7 @@ import { useRealtime } from "@/lib/realtime";
 import { DemoBanner, type Tone } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LiquidBackdrop } from "@/components/LiquidBackdrop";
+import { LocationPickerModal } from "@/components/LocationPickerModal";
 import { formatDateTime } from "@/lib/format";
 
 interface NavItem {
@@ -278,12 +279,7 @@ export function AppShell({
                     <span className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]">
                       {org.name}
                     </span>
-                    {cityLabel ? (
-                      <span className="hidden items-center gap-1 text-xs text-[var(--text-secondary)] md:inline-flex">
-                        <MapPin className="h-3 w-3 text-[var(--accent-copper)]" aria-hidden="true" />
-                        {cityLabel}
-                      </span>
-                    ) : null}
+                    <LocationPickerModal />
                   </div>
                 ) : null}
               </div>

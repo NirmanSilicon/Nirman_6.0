@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { SessionProvider } from "@/lib/session";
 import { ThemeProvider } from "@/lib/theme";
+import { LocationProvider } from "@/lib/location";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent-primary)]">
         <ThemeProvider>
-          <SessionProvider>{children}</SessionProvider>
+          <SessionProvider>
+            <LocationProvider>{children}</LocationProvider>
+          </SessionProvider>
         </ThemeProvider>
       </body>
     </html>

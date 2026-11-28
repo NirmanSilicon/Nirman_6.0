@@ -19,7 +19,7 @@ export interface MapPoint {
   confidence?: number | null;
 }
 
-export type TileProviderChoice = "auto" | "carto" | "osm";
+export type TileProviderChoice = "auto" | "carto" | "osm" | "esri";
 
 export const LAYER_COLOURS: Record<string, string> = {
   historical_accident: "#A12936",
@@ -29,6 +29,8 @@ export const LAYER_COLOURS: Record<string, string> = {
   asset: "#6D3C67",
   hotspot: "#6D3C67",
   event: "#8F2637",
+  user_location: "#0284c7",
+  nearby_asset: "#059669",
 };
 
 interface TileConfig {
@@ -42,7 +44,33 @@ function resolveTileConfig(theme: "light" | "dark", choice: TileProviderChoice):
   const envUrl = process.env.NEXT_PUBLIC_MAP_TILE_URL;
   const envAttr = process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION;
 
-  // Use custom licensed URL if explicitly overridden away from raw OSM default
+  // Explicit choice
+  if (choice === "carto") {
+    if (theme === "dark") {
+      return {
+        url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        subdomains: "abcd",
+        providerLabel: "CARTO Graphite",
+      };
+    }
+    return {
+      url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+      subdomains: "abcd",
+      providerLabel: "CARTO Porcelain",
+    };
+  }
+
+  if (choice === "esri") {
+    return {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      attribution: "Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012",
+      providerLabel: "Esri World Street Map",
+    };
+  }
+
+  // Use custom licensed URL if explicitly set away from raw OSM default
   if (
     choice === "auto" &&
     envUrl &&
@@ -55,29 +83,11 @@ function resolveTileConfig(theme: "light" | "dark", choice: TileProviderChoice):
     };
   }
 
-  if (choice === "osm") {
-    return {
-      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      attribution: "&copy; OpenStreetMap contributors",
-      providerLabel: "OpenStreetMap Standard",
-    };
-  }
-
-  // Default & CARTO: Porcelain light_all & Graphite dark_all (no 403 block, matches themes)
-  if (theme === "dark") {
-    return {
-      url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-      subdomains: "abcd",
-      providerLabel: "CARTO Graphite",
-    };
-  }
-
+  // OpenStreetMap Standard - Clean, universal, no "API KEY REQUIRED" watermark
   return {
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-    subdomains: "abcd",
-    providerLabel: "CARTO Porcelain",
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> contributors",
+    providerLabel: "OpenStreetMap Standard",
   };
 }
 

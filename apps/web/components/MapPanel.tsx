@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Crosshair,
@@ -11,6 +11,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  Navigation,
   Plus,
   RefreshCw,
   X,
@@ -20,6 +21,7 @@ import { Card, CardHeader, LoadingRows, StatusBadge, type Tone } from "@/compone
 import { formatCoordinates, formatDateTime, humanise } from "@/lib/format";
 import { api } from "@/lib/api";
 import type { NearbyAsset } from "@/lib/types";
+import { useLocation } from "@/lib/location";
 
 const MapInner = dynamic(() => import("@/components/MapInner"), {
   ssr: false,
@@ -31,6 +33,8 @@ const MapInner = dynamic(() => import("@/components/MapInner"), {
 });
 
 const LEGEND: Array<{ key: string; label: string; color: string }> = [
+  { key: "user_location", label: "Selected Location", color: "#0284c7" },
+  { key: "nearby_asset", label: "Nearby Asset", color: "#059669" },
   { key: "pending_candidate", label: "Pending AI candidate", color: "var(--status-warn)" },
   { key: "confirmed_observation", label: "Human-confirmed", color: "var(--status-success)" },
   { key: "historical_accident", label: "Historical accident", color: "var(--status-danger)" },
@@ -59,13 +63,14 @@ export function MapPanel({
   loading?: boolean;
   showFilters?: boolean;
 }) {
+  const { currentLocation, detectAutoLocation, isDetecting } = useLocation();
   const [nearbyAssets, setNearbyAssets] = useState<NearbyAsset[]>([]);
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [nearbySearchParams, setNearbySearchParams] = useState<{
     radius: number;
     limit: number;
-  }>({ radius: 500, limit: 10 });
+  }>({ radius: 5000, limit: 20 });
 
   // Map state
   const [dateRange, setDateRange] = useState<DateRangeOption>("all");
@@ -80,79 +85,42 @@ export function MapPanel({
   const [tileStatus, setTileStatus] = useState({
     loading: false,
     errorCount: 0,
-    provider: "CARTO",
+    provider: "OpenStreetMap",
   });
 
   const findNearby = useCallback(async () => {
-    if (!navigator.geolocation) {
-      setNearbyError("Geolocation is not supported by your browser");
-      return;
-    }
-
     setNearbyLoading(true);
     setNearbyError(null);
 
     try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        });
-      });
-
-      const { latitude, longitude } = position.coords;
+      const targetLat = currentLocation.latitude;
+      const targetLng = currentLocation.longitude;
 
       const assets = await api.assetsNearby<NearbyAsset[]>(
-        latitude,
-        longitude,
+        targetLat,
+        targetLng,
         nearbySearchParams.radius,
         nearbySearchParams.limit
       );
 
       setNearbyAssets(assets || []);
       setNearbyError(null);
-
-      // Also add the user's current location as a point
-      const userLocationPoint: MapPoint = {
-        id: "user-location",
-        latitude,
-        longitude,
-        label: "Your Location",
-        detail: `Accuracy: ${position.coords.accuracy.toFixed(0)}m`,
-        layer: "user_location",
-        timestamp: new Date().toISOString(),
-      };
-
-      // The user location will be added to the points array via a callback or state
-      // We'll handle this by adding it to the points array temporarily
-      // For now, we'll just center the map on the user's location
       setResetTick((t) => t + 1);
-
     } catch (err) {
-      if (err instanceof GeolocationPositionError) {
-        switch (err.code) {
-          case err.PERMISSION_DENIED:
-            setNearbyError("Location access was denied. Please enable location access in your browser settings.");
-            break;
-          case err.POSITION_UNAVAILABLE:
-            setNearbyError("Location information is unavailable.");
-            break;
-          case err.TIMEOUT:
-            setNearbyError("Location request timed out. Please try again.");
-            break;
-          default:
-            setNearbyError("An unknown error occurred while getting your location.");
-        }
-      } else if (err instanceof Error) {
+      if (err instanceof Error) {
         setNearbyError(err.message);
       } else {
-        setNearbyError("An unknown error occurred");
+        setNearbyError("Failed to fetch nearby assets");
       }
     } finally {
       setNearbyLoading(false);
     }
-  }, [nearbySearchParams.radius, nearbySearchParams.limit]);
+  }, [currentLocation.latitude, currentLocation.longitude, nearbySearchParams.radius, nearbySearchParams.limit]);
+
+  // Automatically fetch nearby assets when selected city/location changes
+  useEffect(() => {
+    void findNearby();
+  }, [findNearby]);
 
   const handleTileStatusChange = useCallback(
     (status: { loading: boolean; errorCount: number; provider: string }) => {
@@ -187,23 +155,33 @@ export function MapPanel({
     });
   }, [points, layerFilter, dateRange]);
 
-  // Combine nearby assets with filtered points for display
+  // Combine nearby assets and detected current location with filtered points
   const displayPoints = useMemo(() => {
-    const nearbyPoints: MapPoint[] = nearbyAssets.map((asset) => ({
-      id: asset.asset_id,
-      latitude: asset.distance_meters !== null 
-        ? 0 // We don't have lat/lon from the nearby API, we'll skip for now
-        : 0,
-      longitude: 0,
-      label: `${asset.asset_code} - ${asset.name}`,
-      detail: `${asset.asset_type} · ${asset.distance_meters?.toFixed(0) ?? "??"}m away · ${humanise(asset.condition_status)}`,
-      layer: "nearby_asset",
+    const currentLocationPoint: MapPoint = {
+      id: "current-location-marker",
+      latitude: currentLocation.latitude,
+      longitude: currentLocation.longitude,
+      label: `Selected Location: ${currentLocation.name}`,
+      detail: `${currentLocation.state ? `${currentLocation.state} · ` : ""}Coordinates: ${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)}`,
+      layer: "user_location",
       timestamp: new Date().toISOString(),
-      severity: asset.condition_status,
-    })).filter(p => p.latitude !== 0 || p.longitude !== 0);
+    };
 
-    return [...filteredPoints, ...nearbyPoints];
-  }, [filteredPoints, nearbyAssets]);
+    const nearbyPoints: MapPoint[] = nearbyAssets
+      .filter((asset) => asset.location)
+      .map((asset) => ({
+        id: asset.asset_id,
+        latitude: asset.location!.latitude,
+        longitude: asset.location!.longitude,
+        label: `${asset.asset_code} · ${asset.name}`,
+        detail: `${asset.asset_type} · ${asset.distance_meters ? `${asset.distance_meters.toFixed(0)}m away` : ""} · ${humanise(asset.condition_status)}`,
+        layer: "nearby_asset",
+        timestamp: new Date().toISOString(),
+        severity: asset.condition_status,
+      }));
+
+    return [currentLocationPoint, ...nearbyPoints, ...filteredPoints];
+  }, [currentLocation, nearbyAssets, filteredPoints]);
 
   const mapHeight = fullscreen ? "calc(100vh - 200px)" : `${height}px`;
 
@@ -214,10 +192,26 @@ export function MapPanel({
     >
       <CardHeader
         title={title}
-        description={cityLabel ? `${cityLabel} · ${description}` : description}
+        description={
+          currentLocation
+            ? `${currentLocation.name}${currentLocation.state ? `, ${currentLocation.state}` : ""} · ${description}`
+            : cityLabel
+              ? `${cityLabel} · ${description}`
+              : description
+        }
         tone={tone}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void findNearby()}
+              disabled={nearbyLoading || isDetecting}
+              className="inline-flex items-center gap-1.5 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)] transition hover:bg-[var(--accent-soft)] disabled:opacity-50"
+              title="Refresh nearby infrastructure assets based on active location"
+            >
+              <Navigation className={`h-3 w-3 ${nearbyLoading || isDetecting ? "animate-spin" : ""}`} />
+              {nearbyLoading ? "Locating…" : "Scan Nearby"}
+            </button>
             {showFilters ? (
               <>
                 <select
@@ -297,10 +291,10 @@ export function MapPanel({
       <div style={{ height: mapHeight }} className="relative w-full overflow-hidden bg-[var(--map-bg)]">
         {loading ? (
           <LoadingRows tone={tone} label="Loading geospatial coordinates…" />
-        ) : filteredPoints.length ? (
+        ) : displayPoints.length ? (
           <>
             <MapInner
-              points={filteredPoints}
+              points={displayPoints}
               selectedPointId={selectedPoint?.id ?? null}
               onSelectPoint={setSelectedPoint}
               clustering={clustering}
