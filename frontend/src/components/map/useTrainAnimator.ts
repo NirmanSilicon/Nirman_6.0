@@ -70,6 +70,7 @@ function upsertAnimatedTrain(
       currentLat: snappedLat,
       currentLon: snappedLon,
       speedKmph: train.speed_kmph ?? 0,
+      priorityRank: train.priority_rank ?? 3,
       trainNo: train.train_no,
       trainName: train.train_name,
       delayMins: train.current_delay_mins ?? 0,
@@ -103,6 +104,7 @@ function upsertAnimatedTrain(
   }
 
   existing.speedKmph = train.speed_kmph ?? 0;
+  existing.priorityRank = train.priority_rank ?? existing.priorityRank;
   existing.delayMins = train.current_delay_mins ?? 0;
   existing.currentStation = train.current_station;
   existing.nextStation = train.next_station;
@@ -139,14 +141,13 @@ export function useTrainAnimator(
   useEffect(() => {
     const now = performance.now();
     const allTrains = snapshotTrains || [];
-    const trackCoords =
-      activeCorridorId === 'SER_HWH_KGP' ? SMOOTH_HWH_KGP_TRACK_COORDS : SMOOTH_TRACK_COORDS;
+    const activeTrack = getActiveTrackCoords(activeCorridorId);
     let changed = pruneRemovedTrains(trainStateMap.current, allTrains);
     const allowSnapshotUpdate = !wsClient.isLiveConnected();
 
     for (const t of allTrains) {
       if (
-        upsertAnimatedTrain(trainStateMap.current, t, now, trackCoords, {
+        upsertAnimatedTrain(trainStateMap.current, t, now, activeTrack, {
           updateExisting: allowSnapshotUpdate,
           onlyResetEpochIfMoved: true,
         })
@@ -155,58 +156,8 @@ export function useTrainAnimator(
       }
     }
 
-    const activeTrack = getActiveTrackCoords(activeCorridorId);
-    for (const t of allTrains) {
-      if (t.lat == null || t.lon == null) continue;
-      const [snappedLon, snappedLat] = snapPointToTrack(t.lon, t.lat, activeTrack);
-      const existing = trainStateMap.current.get(t.train_no);
-
-      if (!existing) {
-        trainStateMap.current.set(t.train_no, {
-          fromLat: snappedLat,
-          fromLon: snappedLon,
-          toLat: snappedLat,
-          toLon: snappedLon,
-          startEpoch: now,
-          durationMs: 1500,
-          currentLat: snappedLat,
-          currentLon: snappedLon,
-          speedKmph: t.speed_kmph ?? 0,
-          priorityRank: t.priority_rank ?? 3,
-          trainNo: t.train_no,
-          trainName: t.train_name,
-          delayMins: t.current_delay_mins ?? 0,
-          currentStation: t.current_station,
-          nextStation: t.next_station,
-          status: t.status,
-        });
-        needsRenderRef.current = true;
-      } else if (!wsClient.isLiveConnected()) {
-        // Sync store/HTTP updates when WebSocket is disconnected
-        const moved = Math.hypot(existing.toLat - snappedLat, existing.toLon - snappedLon);
-        if (moved > 1e-6) {
-          if (moved > 0.15) {
-            existing.currentLat = snappedLat;
-            existing.currentLon = snappedLon;
-            existing.fromLat = snappedLat;
-            existing.fromLon = snappedLon;
-          } else {
-            existing.fromLat = existing.currentLat;
-            existing.fromLon = existing.currentLon;
-          }
-          existing.toLat = snappedLat;
-          existing.toLon = snappedLon;
-          existing.startEpoch = now;
-          existing.durationMs = 1500;
-        }
-        existing.speedKmph = t.speed_kmph ?? 0;
-        existing.priorityRank = t.priority_rank ?? existing.priorityRank;
-        existing.delayMins = t.current_delay_mins ?? 0;
-        existing.currentStation = t.current_station;
-        existing.nextStation = t.next_station;
-        existing.status = t.status;
-        needsRenderRef.current = true;
-      }
+    if (changed) {
+      needsRenderRef.current = true;
     }
   }, [snapshotTrains, activeCorridorId]);
 
@@ -214,10 +165,6 @@ export function useTrainAnimator(
   useEffect(() => {
     const unsubscribe = wsClient.subscribeCoords((trains: TrainKinematicState[]) => {
       const now = performance.now();
-      const trackCoords =
-        activeCorridorIdRef.current === 'SER_HWH_KGP'
-          ? SMOOTH_HWH_KGP_TRACK_COORDS
-          : SMOOTH_TRACK_COORDS;
       pruneRemovedTrains(trainStateMap.current, trains);
 
       const activeTrack = getActiveTrackCoords(useRailStore.getState().activeCorridorId);

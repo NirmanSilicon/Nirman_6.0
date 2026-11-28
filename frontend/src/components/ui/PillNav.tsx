@@ -120,7 +120,7 @@ export interface PillNavItem {
   ariaLabel?: string;
 }
 
-export interface PillNavProps {
+interface PillNavProps {
   logo?: string | ReactNode;
   logoLabel?: string;
   logoAlt?: string;

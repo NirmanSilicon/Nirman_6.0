@@ -18,44 +18,16 @@ import {
   Sliders,
   AlertTriangle,
   RotateCcw,
-  Database,
   CheckCircle2,
   Plus,
   Train,
 } from 'lucide-react';
-
-const CAUSE_OPTIONS_ECOR = [
-  { id: 'FREIGHT_BLOCKADE', label: 'Goods / Coal Rake Ahead (+20m block drag)' },
-  { id: 'MONSOON_RAIN', label: 'Heavy Monsoon Rain (28 mm/hr + 25% slack loss)' },
-  { id: 'TSR_MAINTENANCE', label: 'Track Maintenance / 30 km/h TSR (+14m)' },
-  { id: 'SIGNAL_CONGESTION', label: 'Slow Preceding Train / Double-Yellow (+12m)' },
-  { id: 'PLATFORM_HOLD', label: 'Terminal Platform / Yard Throat Hold (+10m)' },
-  { id: 'KUR_BRANCH_HOLD', label: 'Khurda Road Branch Throat Hold (+15m)' },
-  { id: 'OHE_BRAKE_FAULT', label: 'OHE Traction Trip / Brake-Binding (+25m)' },
-];
-
-const CAUSE_OPTIONS_KOLKATA = [
-  { id: 'FREIGHT_BLOCKADE', label: 'Goods / Coal Rake Ahead (+20m block drag)' },
-  { id: 'MONSOON_RAIN', label: 'Heavy Monsoon Rain (28 mm/hr + 25% slack loss)' },
-  { id: 'TSR_MAINTENANCE', label: 'Track Maintenance / 30 km/h TSR (+14m)' },
-  { id: 'SIGNAL_CONGESTION', label: 'Santragachi Approach Restrictive Signals (+12m)' },
-  { id: 'PLATFORM_HOLD', label: 'Howrah / Kharagpur Platform Throat Hold (+10m)' },
-  { id: 'SRC_BRANCH_HOLD', label: 'Santragachi Junction Yard Throat Hold (+15m)' },
-  { id: 'OHE_BRAKE_FAULT', label: 'OHE Traction Trip / Brake-Binding (+25m)' },
-];
-
-const CORRIDOR_DEMO_TRAINS = {
-  SER_HWH_KGP: [
-    { no: '12821', name: 'Steel DN' },
-    { no: '22895', name: 'Vande Bharat DN' },
-    { no: '12822', name: 'Steel UP' },
-  ],
-  ECoR_BHC_PURI: [
-    { no: '12821', name: 'Dhauli DN' },
-    { no: '22895', name: 'Vande Bharat DN' },
-    { no: '18410', name: 'Jagannath UP' },
-  ],
-} as const;
+import {
+  CAUSE_OPTIONS_ECOR,
+  CAUSE_OPTIONS_KOLKATA,
+  CORRIDOR_DEMO_TRAINS,
+} from './demoDrawerConstants';
+import { DemoDiagnosticsCard } from './DemoDiagnosticsCard';
 
 export const DemoDrawer: React.FC = () => {
   const {
@@ -360,11 +332,10 @@ export const DemoDrawer: React.FC = () => {
                     setSelectedTrain(t.no);
                     triggerRefresh();
                   }}
-                  className={`py-2 px-2.5 rounded-lg font-bold text-xs border transition-all text-left flex flex-col gap-0.5 cursor-pointer ${
-                    selectedTrain === t.no
+                  className={`py-2 px-2.5 rounded-lg font-bold text-xs border transition-all text-left flex flex-col gap-0.5 cursor-pointer ${selectedTrain === t.no
                       ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
                       : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F1F5F9]'
-                  }`}
+                    }`}
                 >
                   <span className="font-mono text-xs">{t.no}</span>
                   <span className="text-[11px] truncate opacity-80">{t.name}</span>
@@ -501,15 +472,14 @@ export const DemoDrawer: React.FC = () => {
                         {g.rake_id} ({g.block_id})
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded font-bold ${
-                          g.status_phase === 'PREDICTED_DELAY_ADDED'
+                        className={`px-1.5 py-0.5 rounded font-bold ${g.status_phase === 'PREDICTED_DELAY_ADDED'
                             ? 'bg-amber-100 text-amber-900'
                             : g.status_phase === 'SLOWDOWN_ANALYZING'
-                            ? 'bg-blue-100 text-blue-900'
-                            : g.status_phase === 'CLEARED_TO_LOOP'
-                            ? 'bg-emerald-100 text-emerald-900'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                              ? 'bg-blue-100 text-blue-900'
+                              : g.status_phase === 'CLEARED_TO_LOOP'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {g.status_phase === 'HIDDEN_ON_TRACK' && 'Hidden • 0m Delay'}
                         {g.status_phase === 'SLOWDOWN_ANALYZING' && 'Slowed • AI Analyzing'}
@@ -641,47 +611,7 @@ export const DemoDrawer: React.FC = () => {
           </div>
 
           {/* 4. Architecture Live Diagnostics */}
-          <div className="bg-[#FAF9F6] p-3.5 rounded-xl border border-[#E5E7EB] space-y-2">
-            <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
-              <Database className="w-4 h-4 text-blue-600" />
-              <span>Full-Stack Architecture Diagnostics</span>
-            </span>
-
-            <div className="space-y-1 text-xs font-mono">
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">Active Corridor:</span>
-                <span className="text-emerald-700 font-bold">
-                  {isKolkata ? 'Howrah–Kharagpur (SER 115 km)' : 'Bhadrak–Puri (ECoR 206 km)'}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">Backend REST API:</span>
-                <span className="text-emerald-700 font-bold">FastAPI 0.115 (Port 8000)</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">WebSocket Stream:</span>
-                <span className="text-emerald-700 font-bold">/ws/corridor (1.5s Ticks)</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">Vector Basemap:</span>
-                <span className="text-emerald-700 font-bold">Mapbox Light + OSM Fallback</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">Map Renderer:</span>
-                <span className="text-emerald-700 font-bold">MapLibre GL 60 FPS WebGL</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-[#64748B]">ML Quantile Engine:</span>
-                <span className="text-emerald-700 font-bold">LightGBM CQR Non-Crossing</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-[#64748B]">Highway Routing:</span>
-                <span className="text-emerald-700 font-bold">
-                  {isKolkata ? 'Kona Expressway & NH-16 Calibrated' : 'NH-16 Real-Time Calibrated'}
-                </span>
-              </div>
-            </div>
-          </div>
+          <DemoDiagnosticsCard isKolkata={isKolkata} />
         </div>
 
         {/* Drawer Footer */}

@@ -113,7 +113,7 @@ function Check() {
   );
 }
 
-export interface StepProps {
+interface StepProps {
   children?: ReactNode;
   title?: ReactNode;
   description?: ReactNode;
@@ -124,7 +124,7 @@ export function Step({ children }: StepProps) {
   return <div className="stepper__step">{children}</div>;
 }
 
-export interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   children?: ReactNode;
   step?: number;
   initialStep?: number;

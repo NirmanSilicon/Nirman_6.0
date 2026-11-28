@@ -12,6 +12,7 @@ from app.engine.freight_shadow import (
     evaluate_freight_probability,
 )
 from app.ingestion.base import CorridorDataProvider
+from app.ingestion.demo_scenarios import build_scenario_config, resolve_overtake_config
 from app.models.schemas import FreightInferenceResult, TrainKinematicState
 
 logger = logging.getLogger("railpulse.demo_provider")
@@ -48,376 +49,11 @@ class DemoSimulationProvider(CorridorDataProvider):
         self.topology = LocalTopologyFallback.load_topology(corridor_id=self.corridor_id)
         self.stations = self.topology["stations"]
 
-        if scenario_mode and scenario_name in ("SANTRAGACHI_CASCADE", "SRC_CASCADE"):
-            # Santragachi Junction Disruption & Kona Expressway Road Rescue:
-            # 12821 Steel Express holds at Santragachi Junction (7 km from Howrah) with DN_SRC_ULB freight blockade,
-            # while 22895 approaches on mainline, triggering Kona Expressway / Vidyasagar Setu road rescue (18 min drive)
-            self._trains = {
-                "12821": {
-                    "name": "Steel Express",
-                    "direction": "DN",
-                    "priority_rank": 2,
-                    "chainage_km": 7.0,
-                    "speed_kmph": 0.0,
-                    "delay_mins": 25.0,
-                    "status": "AT_STATION_HALT",
-                    "current_station": "SRC",
-                    "next_station": "ULB",
-                },
-                "22895": {
-                    "name": "Howrah–Ranchi Vande Bharat Express",
-                    "direction": "DN",
-                    "priority_rank": 1,
-                    "chainage_km": 0.0,
-                    "speed_kmph": 90.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_HIGH_SPEED",
-                    "current_station": None,
-                    "next_station": "SRC",
-                },
-                "12822": {
-                    "name": "Steel Express",
-                    "direction": "UP",
-                    "priority_rank": 2,
-                    "chainage_km": 58.0,
-                    "speed_kmph": 110.0,
-                    "delay_mins": 3.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BZN",
-                },
-                "68001": {
-                    "name": "Howrah–Kharagpur MEMU",
-                    "direction": "DN",
-                    "priority_rank": 4,
-                    "chainage_km": 24.0,
-                    "speed_kmph": 70.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "ULB",
-                },
-            }
-            self._injected_freights = {"DN_SRC_ULB": 20.0}
-            self.rain_mm_hr = 0.0
-            self.weather_condition = "CLEAR"
-        elif scenario_mode and (
-            scenario_name in ("KOLKATA_CASCADE", "KGP_CASCADE", "SER_CASCADE")
-            or (
-                self.corridor_id == "SER_HWH_KGP"
-                and scenario_name not in ("OVERTAKE_ONLY", "KHURDA_CASCADE", "KUR_CASCADE", "DHAULI_CASCADE")
-            )
-        ):
-            # Kolkata Trunk Line Disruption & Loop Overtake Scenario:
-            # 12821 Steel Express holds at Mecheda Junction (58 km) loop line with DN_MCA_PKU freight drag,
-            # while 22895 Howrah–Ranchi Vande Bharat closes at 130 km/h on mainline,
-            # triggering Kona Expressway / NH-16 road rescue back to Howrah or ahead to Kharagpur
-            self._trains = {
-                "12821": {
-                    "name": "Steel Express",
-                    "direction": "DN",
-                    "priority_rank": 2,
-                    "chainage_km": 58.0,
-                    "speed_kmph": 0.0,
-                    "delay_mins": 24.0,
-                    "status": "AT_STATION_HALT",
-                    "current_station": "MCA",
-                    "next_station": "PKU",
-                },
-                "22895": {
-                    "name": "Howrah–Ranchi Vande Bharat Express",
-                    "direction": "DN",
-                    "priority_rank": 1,
-                    "chainage_km": 32.0,
-                    "speed_kmph": 160.0,
-                    "delay_mins": 2.0,
-                    "status": "RUNNING_HIGH_SPEED",
-                    "current_station": None,
-                    "next_station": "MCA",
-                },
-                "12822": {
-                    "name": "Steel Express",
-                    "direction": "UP",
-                    "priority_rank": 2,
-                    "chainage_km": 91.0,
-                    "speed_kmph": 95.0,
-                    "delay_mins": 4.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "PKU",
-                },
-                "68001": {
-                    "name": "Howrah–Kharagpur MEMU",
-                    "direction": "DN",
-                    "priority_rank": 4,
-                    "chainage_km": 68.0,
-                    "speed_kmph": 70.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "PKU",
-                },
-            }
-            self._injected_freights = {"DN_MCA_PKU": 20.0}
-            self.rain_mm_hr = 0.0
-            self.weather_condition = "CLEAR"
-        elif scenario_mode and scenario_name == "OVERTAKE_ONLY":
-            # Smooth Bhubaneswar Loop-Line Overtake: 12821 slows into BBS (143 km) and waits for fast 22895
-            self._trains = {
-                "12821": {
-                    "name": "Dhauli Express",
-                    "direction": "DN",
-                    "priority_rank": 2,
-                    "chainage_km": 136.0,  # Approaching Bhubaneswar (143 km) to enter loop hold
-                    "speed_kmph": 60.0,
-                    "delay_mins": 16.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-                "22895": {
-                    "name": "Howrah-Puri Vande Bharat Express",
-                    "direction": "DN",
-                    "priority_rank": 1,
-                    "chainage_km": 115.0,  # At Cuttack, closing fast at 160 km/h
-                    "speed_kmph": 160.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_HIGH_SPEED",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-                "18410": {
-                    "name": "Sri Jagannath Express",
-                    "direction": "UP",
-                    "priority_rank": 3,
-                    "chainage_km": 155.0,
-                    "speed_kmph": 90.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-                "58001": {
-                    "name": "Bhadrak-Puri Passenger",
-                    "direction": "DN",
-                    "priority_rank": 4,
-                    "chainage_km": 122.0,
-                    "speed_kmph": 70.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BRAG",
-                },
-            }
-            self._injected_freights = {}
-            self.rain_mm_hr = 0.0
-            self.weather_condition = "CLEAR"
-        elif scenario_mode and scenario_name in ("KHURDA_CASCADE", "KUR_CASCADE"):
-            # Khurda Road Junction Disruption & Loop Overtake Scenario:
-            # 12821 holds at Khurda Road Junction (162 km) with DN_KUR_PURI freight blockade,
-            # while 22895 closes on mainline, triggering NH-16/NH-316 early junction rescue
-            self._trains = {
-                "12821": {
-                    "name": "Dhauli Express",
-                    "direction": "DN",
-                    "priority_rank": 2,
-                    "chainage_km": 162.0,  # At Khurda Road Junction entering loop hold
-                    "speed_kmph": 0.0,
-                    "delay_mins": 26.0,
-                    "status": "AT_STATION_HALT",
-                    "current_station": "KUR",
-                    "next_station": "PURI",
-                },
-                "22895": {
-                    "name": "Howrah-Puri Vande Bharat Express",
-                    "direction": "DN",
-                    "priority_rank": 1,
-                    "chainage_km": 143.0,  # Passing Bhubaneswar closing fast on mainline
-                    "speed_kmph": 160.0,
-                    "delay_mins": 2.0,
-                    "status": "RUNNING_HIGH_SPEED",
-                    "current_station": None,
-                    "next_station": "KUR",
-                },
-                "18410": {
-                    "name": "Sri Jagannath Express",
-                    "direction": "UP",
-                    "priority_rank": 3,
-                    "chainage_km": 180.0,  # Approaching Khurda Road from Puri
-                    "speed_kmph": 90.0,
-                    "delay_mins": 5.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "KUR",
-                },
-                "58001": {
-                    "name": "Bhadrak-Puri Passenger",
-                    "direction": "DN",
-                    "priority_rank": 4,
-                    "chainage_km": 170.0,
-                    "speed_kmph": 70.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "PURI",
-                },
-            }
-            self._injected_freights = {"DN_KUR_PURI": 20.0}
-            self.rain_mm_hr = 0.0
-            self.weather_condition = "CLEAR"
-        elif scenario_mode:
-            # Disrupted SIH26028 cascade preset
-            self._trains = {
-                "12821": {
-                    "name": "Dhauli Express",
-                    "direction": "DN",
-                    "priority_rank": 2,
-                    "chainage_km": 115.0,  # Departing Cuttack into DN_CTC_BRAG freight block
-                    "speed_kmph": 29.0,
-                    "delay_mins": 28.0,
-                    "status": "CRAWLING_FREIGHT_DRAG",
-                    "current_station": None,
-                    "next_station": "BRAG",
-                },
-                "22895": {
-                    "name": "Howrah-Puri Vande Bharat Express",
-                    "direction": "DN",
-                    "priority_rank": 1,
-                    "chainage_km": 46.0,
-                    "speed_kmph": 160.0,
-                    "delay_mins": 2.0,
-                    "status": "RUNNING_HIGH_SPEED",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-                "18410": {
-                    "name": "Sri Jagannath Express",
-                    "direction": "UP",
-                    "priority_rank": 3,
-                    "chainage_km": 155.0,
-                    "speed_kmph": 90.0,
-                    "delay_mins": 5.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-                "58001": {
-                    "name": "Bhadrak-Puri Passenger",
-                    "direction": "DN",
-                    "priority_rank": 4,
-                    "chainage_km": 132.0,
-                    "speed_kmph": 70.0,
-                    "delay_mins": 0.0,
-                    "status": "RUNNING_NORMAL",
-                    "current_station": None,
-                    "next_station": "BBS",
-                },
-            }
-            self._injected_freights = {"DN_CTC_BRAG": 20.0}
-            self.rain_mm_hr = 2.0
-            self.weather_condition = "OVERCAST"
-        else:
-            # Clean "Where Is My Train" baseline: distinct cruise speeds per train class
-            if self.corridor_id == "SER_HWH_KGP":
-                self._trains = {
-                    "12821": {
-                        "name": "Steel Express",
-                        "direction": "DN",
-                        "priority_rank": 2,
-                        "chainage_km": 58.0,
-                        "speed_kmph": 95.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "PKU",
-                    },
-                    "22895": {
-                        "name": "Howrah–Ranchi Vande Bharat Express",
-                        "direction": "DN",
-                        "priority_rank": 1,
-                        "chainage_km": 5.0,
-                        "speed_kmph": 160.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_HIGH_SPEED",
-                        "current_station": None,
-                        "next_station": "SRC",
-                    },
-                    "12822": {
-                        "name": "Steel Express",
-                        "direction": "UP",
-                        "priority_rank": 2,
-                        "chainage_km": 95.0,
-                        "speed_kmph": 95.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "BCK",
-                    },
-                    "68001": {
-                        "name": "Howrah–Kharagpur MEMU",
-                        "direction": "DN",
-                        "priority_rank": 4,
-                        "chainage_km": 68.0,
-                        "speed_kmph": 70.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "PKU",
-                    },
-                }
-                self._injected_freights = {}
-                self.rain_mm_hr = 0.0
-                self.weather_condition = "CLEAR"
-            else:
-                self._trains = {
-                    "12821": {
-                        "name": "Dhauli Express",
-                        "direction": "DN",
-                        "priority_rank": 2,
-                        "chainage_km": 115.0,  # Departing Cuttack on time
-                        "speed_kmph": 95.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "BRAG",
-                    },
-                    "22895": {
-                        "name": "Howrah-Puri Vande Bharat Express",
-                        "direction": "DN",
-                        "priority_rank": 1,
-                        "chainage_km": 60.0,
-                        "speed_kmph": 160.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_HIGH_SPEED",
-                        "current_station": None,
-                        "next_station": "BBS",
-                    },
-                    "18410": {
-                        "name": "Sri Jagannath Express",
-                        "direction": "UP",
-                        "priority_rank": 3,
-                        "chainage_km": 155.0,
-                        "speed_kmph": 90.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "BBS",
-                    },
-                    "58001": {
-                        "name": "Bhadrak-Puri Passenger",
-                        "direction": "DN",
-                        "priority_rank": 4,
-                        "chainage_km": 122.0,
-                        "speed_kmph": 70.0,
-                        "delay_mins": 0.0,
-                        "status": "RUNNING_NORMAL",
-                        "current_station": None,
-                        "next_station": "BRAG",
-                    },
-                }
-                self._injected_freights = {}
-                self.rain_mm_hr = 0.0
-                self.weather_condition = "CLEAR"
+        cfg = build_scenario_config(self.corridor_id, scenario_mode, scenario_name)
+        self._trains = cfg["trains"]
+        self._injected_freights = cfg["injected_freights"]
+        self.rain_mm_hr = cfg["rain_mm_hr"]
+        self.weather_condition = cfg["weather_condition"]
 
         self._baseline_delays: dict[str, float] = {
             t_no: float(t["delay_mins"]) for t_no, t in self._trains.items()
@@ -433,41 +69,12 @@ class DemoSimulationProvider(CorridorDataProvider):
         self._detected_freight_meta: dict[str, dict[str, Any]] = {}
         self._random_freight_blocks: set[str] = set()
         self._auto_random_freight: bool = False
-        is_santragachi_cascade = bool(scenario_mode and scenario_name in ("SANTRAGACHI_CASCADE", "SRC_CASCADE"))
-        is_kolkata_cascade = bool(
-            scenario_mode
-            and not is_santragachi_cascade
-            and (
-                scenario_name in ("KOLKATA_CASCADE", "KGP_CASCADE", "SER_CASCADE")
-                or (
-                    self.corridor_id == "SER_HWH_KGP"
-                    and scenario_name not in ("OVERTAKE_ONLY", "KHURDA_CASCADE", "KUR_CASCADE", "DHAULI_CASCADE")
-                )
-            )
-        )
-        is_dhauli_cascade = bool(scenario_mode and scenario_name == "DHAULI_CASCADE")
-        is_khurda_cascade = bool(scenario_mode and scenario_name in ("KHURDA_CASCADE", "KUR_CASCADE"))
-        self._hold_until_overtaken: bool = bool(scenario_mode)
-        if is_santragachi_cascade:
-            self._overtake_target_km = 7.0
-            self._overtake_target_code = "SRC"
-            self._overtake_min_hold_secs = 720.0
-        elif is_kolkata_cascade:
-            self._overtake_target_km = 58.0
-            self._overtake_target_code = "MCA"
-            self._overtake_min_hold_secs = 720.0
-        elif is_khurda_cascade:
-            self._overtake_target_km = 162.0
-            self._overtake_target_code = "KUR"
-            self._overtake_min_hold_secs = 720.0
-        elif is_dhauli_cascade:
-            self._overtake_target_km = 128.0
-            self._overtake_target_code = "BRAG"
-            self._overtake_min_hold_secs = 960.0
-        else:
-            self._overtake_target_km = 143.0
-            self._overtake_target_code = "BBS"
-            self._overtake_min_hold_secs = 0.0
+        (
+            self._hold_until_overtaken,
+            self._overtake_target_km,
+            self._overtake_target_code,
+            self._overtake_min_hold_secs,
+        ) = resolve_overtake_config(self.corridor_id, scenario_mode, scenario_name)
 
         self._initial_scenario_mode = scenario_mode
         self._initial_scenario_name = scenario_name
@@ -523,41 +130,16 @@ class DemoSimulationProvider(CorridorDataProvider):
         self._injected_freights = copy.deepcopy(self._initial_injected_freights)
         if self._auto_random_freight and not self._initial_scenario_mode:
             self.spawn_random_goods_train(target_train_no="12821", auto_respawn=True)
-        is_santragachi_cascade = bool(self._initial_scenario_mode and self._initial_scenario_name in ("SANTRAGACHI_CASCADE", "SRC_CASCADE"))
-        is_kolkata_cascade = bool(
-            self._initial_scenario_mode
-            and not is_santragachi_cascade
-            and (
-                self._initial_scenario_name in ("KOLKATA_CASCADE", "KGP_CASCADE", "SER_CASCADE")
-                or (
-                    self.corridor_id == "SER_HWH_KGP"
-                    and self._initial_scenario_name not in ("OVERTAKE_ONLY", "KHURDA_CASCADE", "KUR_CASCADE", "DHAULI_CASCADE")
-                )
-            )
+        (
+            self._hold_until_overtaken,
+            self._overtake_target_km,
+            self._overtake_target_code,
+            self._overtake_min_hold_secs,
+        ) = resolve_overtake_config(
+            self.corridor_id,
+            bool(self._initial_scenario_mode),
+            str(self._initial_scenario_name),
         )
-        is_dhauli_cascade = bool(self._initial_scenario_mode and self._initial_scenario_name == "DHAULI_CASCADE")
-        is_khurda_cascade = bool(self._initial_scenario_mode and self._initial_scenario_name in ("KHURDA_CASCADE", "KUR_CASCADE"))
-        self._hold_until_overtaken = bool(self._initial_scenario_mode)
-        if is_santragachi_cascade:
-            self._overtake_target_km = 7.0
-            self._overtake_target_code = "SRC"
-            self._overtake_min_hold_secs = 720.0
-        elif is_kolkata_cascade:
-            self._overtake_target_km = 58.0
-            self._overtake_target_code = "MCA"
-            self._overtake_min_hold_secs = 720.0
-        elif is_khurda_cascade:
-            self._overtake_target_km = 162.0
-            self._overtake_target_code = "KUR"
-            self._overtake_min_hold_secs = 720.0
-        elif is_dhauli_cascade:
-            self._overtake_target_km = 128.0
-            self._overtake_target_code = "BRAG"
-            self._overtake_min_hold_secs = 960.0
-        else:
-            self._overtake_target_km = 143.0
-            self._overtake_target_code = "BBS"
-            self._overtake_min_hold_secs = 0.0
 
     def _commercial_dwell_secs(self, train_no: str, stn: dict[str, Any]) -> float:
         master = self._trains_master.get(train_no)

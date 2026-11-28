@@ -147,7 +147,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
   const popupTimeoutRef = useRef<number | null>(null);
   const skipNextCameraEffectRef = useRef(false);
   const [mobileSelection, setMobileSelection] = useState<MobileMapSelection | null>(null);
-  const [mapReadyTick, setMapReadyTick] = useState(0);
+  const [mapLoadedTick, setMapLoadedTick] = useState(0);
 
   const clearPopupTimeout = useCallback(() => {
     if (popupTimeoutRef.current) {
@@ -543,7 +543,6 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
             highwayBadge.label,
             highwayBadge.coords
           );
-          setMapReadyTick((t) => t + 1);
 
           // Train click handler
           map.on('click', 'trains-point', (e) => {
@@ -771,7 +770,6 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       selectedDelayId?.includes('BLOCK')
     );
     const shouldShowFreight = Boolean(activeFreightShadow);
-    const visibility = shouldShowFreight ? 'visible' : 'none';
 
     if (!shouldShowFreight) {
       if (isFreightSelected) {
@@ -782,11 +780,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       }
     }
 
-    ['freight-hazard-casing', 'freight-hazard-core', 'freight-badge-layer'].forEach((layerId) => {
-      if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, 'visibility', visibility);
-      }
-    });
+    setLayersVisibility(map, FREIGHT_HAZARD_LAYER_IDS, shouldShowFreight);
 
     const hazardSource = map.getSource('freight-hazard-source') as any;
     if (hazardSource && typeof hazardSource.setData === 'function') {
@@ -826,7 +820,6 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
     activeMapView,
     activeFreightShadow,
     activeFreightGeom,
-    mapReadyTick,
   ]);
 
   // Smooth camera view pan/zoom updates (only when preset view, corridor, or active bailout hub changes)
