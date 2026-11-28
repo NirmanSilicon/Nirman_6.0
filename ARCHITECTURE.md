@@ -132,6 +132,14 @@ A legacy all-in-one POST (`name` + `email` + `special_key` with no `step`) skips
 
 - Special keys, passwords and OTP codes are bcrypt-hashed. The TOTP secret is stored in plaintext and hidden from serialization.
 - `ActivityLog::record` strips sensitive keys from metadata.
+- `SecurityHeaders` middleware (appended to the `web` group in `bootstrap/app.php`) sets these headers on every response:
+  - `X-Frame-Options: SAMEORIGIN`
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: same-origin`
+  - a restrictive `Permissions-Policy`
+
+  It also sets `Cache-Control: no-store, private` whenever a user is signed in.
+- `public/robots.txt` disallows all crawling.
 - **Fixed:** the QR code and secret used to be shown to any `pending_auth` session, and `otp-resend` could re-enroll an account without proof of possession. Both now apply only before first enrolment.
 - **Known weaknesses:**
   1. Debug mode prints the live TOTP code on screen (turn `APP_DEBUG` off in production).
@@ -245,7 +253,7 @@ POST /images/42/annotations (JSON, X-CSRF-TOKEN)
 - image delete, delete-day, and path rewriting after deleting a middle day
 - admin 2FA reset, images backup contents, validation error display, and branded 404/403 pages
 
-23 tests and 162 assertions in total.
+24 tests and 170 assertions in total, including the security headers.
 
 ## 10. Operations
 

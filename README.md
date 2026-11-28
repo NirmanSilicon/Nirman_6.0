@@ -82,6 +82,8 @@ Strict scientific palette conforming to medical imaging systems:
 - Special Keys are cryptographically hashed (`special_key_hash`) and never stored in plaintext.
 - The authenticator QR code and key are shown only during first-time setup. After that, only an Administrator can reset a user's authenticator.
 - Login, authenticator and password-reset attempts are rate limited per IP to block code guessing.
+- Every page sends security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`). Signed-in pages are marked `no-store`, so patient data isn't kept in the browser cache after logout.
+- `robots.txt` blocks search engines from indexing the app.
 - Administrators can activate, deactivate, suspend accounts, regenerate keys, revoke keys or reset 2FA at any moment.
 
 ### 3. Embryo Case Lifecycle & Day-Wise Repository
@@ -130,7 +132,7 @@ To run the automated PHPUnit test suite:
 .\artisan.cmd test
 ```
 
-All 23 tests (162 assertions) verify:
+All 24 tests (170 assertions) verify:
 - Security gateway redirection
 - Step-by-step embryologist login, admin login and lockout
 - Google Authenticator setup and session authorization
@@ -139,4 +141,4 @@ All 23 tests (162 assertions) verify:
 - Sequential Case ID generation (`EMB-YYYY-XXXX`)
 - Non-destructive Fabric.js vector saving and flattened preview generation
 - Image delete, day delete and path shifting after deleting a middle day
-- Admin 2FA reset, image backups and error message display
+- Admin 2FA reset, image backups, error message display and security headers
