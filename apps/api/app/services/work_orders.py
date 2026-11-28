@@ -66,7 +66,7 @@ def _record_transition(
 
 
 def create_work_order(ctx: RequestContext, payload: WorkOrderCreate) -> WorkOrder:
-    ctx.require("work_order:manage")
+    ctx.require("work_order:create", "work_order:manage")
     investigation = ctx.session.get(Investigation, payload.investigation_id)
     if investigation is None:
         raise NotFound("Investigation not found.")

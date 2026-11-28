@@ -49,7 +49,7 @@ def _next_case_number(session: Session, organization_id: uuid.UUID) -> str:
 
 
 def create_investigation(ctx: RequestContext, payload: InvestigationCreate) -> Investigation:
-    ctx.require("investigation:manage")
+    ctx.require("investigation:create", "investigation:manage")
     incident: Incident | None = None
     if payload.incident_id is not None:
         incident = ctx.session.get(Incident, payload.incident_id)
@@ -358,7 +358,7 @@ def analyze_investigation(ctx: RequestContext, investigation_id: uuid.UUID) -> I
 def create_recommendation(
     ctx: RequestContext, investigation_id: uuid.UUID, payload: RecommendationCreate
 ) -> Recommendation:
-    ctx.require("investigation:manage")
+    ctx.require("recommendation:create", "investigation:manage")
     investigation = get_investigation(ctx.session, investigation_id)
     recommendation = Recommendation(
         organization_id=ctx.organization_id,

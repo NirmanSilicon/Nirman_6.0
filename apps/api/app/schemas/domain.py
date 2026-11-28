@@ -780,6 +780,13 @@ class WorkOrderCreate(BaseModel):
     priority: Priority = Priority.MEDIUM
     due_date: date | None = None
 
+    @field_validator("due_date", mode="before")
+    @classmethod
+    def _coerce_empty_due_date(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
 
 class WorkOrderUpdate(BaseModel):
     status: WorkOrderStatus | None = None

@@ -15,6 +15,7 @@ import {
   DataTable,
   ErrorState,
   Field,
+  Input,
   KeyValue,
   LoadingRows,
   PageHeader,
@@ -37,7 +38,8 @@ import type {
 export default function InvestigationDetailPage() {
   const params = useParams<{ id: string }>();
   const { has, session } = useSession();
-  const detail = useApi<InvestigationDetail>(`/api/v1/investigations/${params.id}`);
+  // Detail view with continuous fresh state
+  const detail = useApi<InvestigationDetail>(`/api/v1/investigations/${params.id}`, { refreshMs: 5000 });
   const departments = useApi<Department[]>("/api/v1/departments?limit=100");
   const [analysis, setAnalysis] = useState<InvestigationAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,15 +116,20 @@ export default function InvestigationDetailPage() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError(null);
+    const assignedDept = String(form.get("assigned_department_id") || "").trim();
+    const title = String(form.get("title") || "").trim();
+    const description = String(form.get("description") || "").trim();
+    const dueDateRaw = String(form.get("due_date") || "").trim();
+
     try {
       await api.post<WorkOrder>("/api/v1/work-orders", {
         investigation_id: params.id,
         recommendation_id: showWorkOrder?.recommendationId ?? null,
-        assigned_department_id: form.get("assigned_department_id"),
-        title: form.get("title"),
-        description: form.get("description"),
-        priority: form.get("priority"),
-        due_date: form.get("due_date") || null,
+        assigned_department_id: assignedDept,
+        title,
+        description,
+        priority: form.get("priority") || "medium",
+        due_date: dueDateRaw || null,
       });
       setShowWorkOrder(null);
       setNotice("Work order created. A department user must accept it, complete the work and submit evidence.");
@@ -433,7 +440,7 @@ export default function InvestigationDetailPage() {
                     <Textarea tone="command" id="description" name="description" rows={3} required minLength={5} />
                   </Field>
                   <Field label="Due date" tone="command" htmlFor="due_date">
-                    <Textarea tone="command" id="due_date" name="due_date" rows={1} placeholder="YYYY-MM-DD" />
+                    <Input tone="command" id="due_date" name="due_date" type="date" />
                   </Field>
                   <Button tone="command" type="submit" disabled={busy}>
                     Create work order

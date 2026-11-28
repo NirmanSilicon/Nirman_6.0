@@ -120,7 +120,7 @@ export function RealtimePanel({
         }
       : status === "blocked"
         ? {
-            label: "Realtime unavailable — refreshes on navigation",
+            label: "Realtime unavailable — auto-syncing every few seconds",
             color: "var(--status-danger)",
           }
         : {

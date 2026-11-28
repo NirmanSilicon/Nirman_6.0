@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/useApi";
 import {
+  Button,
   Card,
   CardHeader,
   DataTable,
@@ -29,6 +30,11 @@ export default function InvestigationsPage() {
         title="Investigations"
         description="Each case links a reviewed observation to an infrastructure asset. Root causes stay hypotheses until a human corroborates them with records."
         tone="command"
+        actions={
+          <Button tone="command" variant="secondary" onClick={() => investigations.reload()}>
+            Refresh
+          </Button>
+        }
       />
       <Card tone="command">
         <CardHeader title="Open cases" description="Ordered by most recently updated." tone="command" />

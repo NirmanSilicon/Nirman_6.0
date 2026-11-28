@@ -14,6 +14,7 @@ import type {
   Investigation,
   InvestigationDetail,
   Job,
+  Recommendation,
   Session,
   Video,
   WorkOrder,
@@ -701,6 +702,87 @@ export function addMockContractor(contractorData: Partial<Contractor>): Contract
   };
   MOCK_CONTRACTORS.unshift(newContractor);
   return newContractor;
+}
+
+export function reviewMockIncident(incidentId: string, decision: string, notes: string | null): Incident {
+  const incident = MOCK_INCIDENTS.find((i) => i.id === incidentId);
+  if (incident) {
+    incident.review_status = decision as Incident["review_status"];
+    incident.reviewed_by = "usr_demo_admin_001";
+    incident.reviewed_at = new Date().toISOString();
+    incident.review_notes = notes;
+    return incident;
+  }
+  return MOCK_INCIDENTS[0];
+}
+
+export function addMockInvestigation(data: Partial<Investigation>): Investigation {
+  const newInv: Investigation = {
+    id: `inv_${Date.now()}`,
+    case_number: `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+    title: data.title ?? "Investigation Case",
+    summary: data.summary ?? null,
+    incident_id: data.incident_id ?? null,
+    asset_id: data.asset_id ?? null,
+    assigned_department_id: data.assigned_department_id ?? null,
+    assigned_to: "usr_demo_admin_001",
+    status: "open",
+    responsibility_status: "matched_records",
+    observed_facts: data.observed_facts ?? ["Incident observation linked to case."],
+    hypotheses: [],
+    missing_information: data.missing_information ?? [],
+    analysis_source: "deterministic",
+    analysis_model: "rule_correlator_v1",
+    analysis_generated_at: new Date().toISOString(),
+    opened_by: "usr_demo_admin_001",
+    closed_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    is_demo: true,
+  };
+  MOCK_INVESTIGATIONS.unshift(newInv);
+  return newInv;
+}
+
+export function addMockRecommendation(investigationId: string, data: Partial<Recommendation>): Recommendation {
+  const rec: Recommendation = {
+    id: `rec_${Date.now()}`,
+    investigation_id: investigationId,
+    recommendation_text: data.recommendation_text ?? "Inspection and repair recommendation",
+    rationale: data.rationale ?? "Based on candidate conflict observation",
+    priority: data.priority ?? "medium",
+    status: "draft",
+    model_name: null,
+    model_version: null,
+    limitations: [],
+    reviewed_by: null,
+    reviewed_at: null,
+    review_notes: null,
+    created_by: "usr_demo_reviewer_002",
+    created_at: new Date().toISOString(),
+    is_demo: true,
+  };
+  return rec;
+}
+
+export function reviewMockRecommendation(recommendationId: string, decision: string, notes: string | null): Recommendation {
+  return {
+    id: recommendationId,
+    investigation_id: "inv_001",
+    recommendation_text: "Corridor junction road marking reapplication",
+    rationale: "Safety measure for high conflict corridor",
+    priority: "high",
+    status: decision === "approved" ? "approved" : "rejected",
+    model_name: null,
+    model_version: null,
+    limitations: [],
+    reviewed_by: "usr_demo_admin_001",
+    reviewed_at: new Date().toISOString(),
+    review_notes: notes,
+    created_by: "usr_demo_reviewer_002",
+    created_at: new Date().toISOString(),
+    is_demo: true,
+  };
 }
 
 export function getMockResponse(path: string): unknown | undefined {

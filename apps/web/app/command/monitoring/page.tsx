@@ -38,7 +38,8 @@ export default function MonitoringPage() {
 function MonitoringInner() {
   const { has } = useSession();
   const params = useSearchParams();
-  const cameras = useApi<Camera[]>("/api/v1/cameras?limit=100");
+  // Camera health is updated by the API/worker, so re-sync the list periodically.
+  const cameras = useApi<Camera[]>("/api/v1/cameras?limit=100", { refreshMs: 10000 });
   const [selected, setSelected] = useState<string | null>(params.get("camera"));
   const [session, setSession] = useState<LiveSession | null>(null);
   const [error, setError] = useState<string | null>(null);

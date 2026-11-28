@@ -65,18 +65,19 @@ export function useRealtime(onEvent?: (event: RealtimeEvent) => void) {
         socketRef.current = null;
         const attempt = retryRef.current + 1;
         retryRef.current = attempt;
-        if (attempt > 5) {
-          setStatus("blocked");
-          return;
-        }
-        setStatus("reconnecting");
-        setTimeout(() => void connect(), Math.min(attempt * 2000, 10000));
+        // Keep retrying with a capped backoff so the stream recovers on its own
+        // instead of staying dead until the page is reloaded.
+        setStatus(attempt > 5 ? "blocked" : "reconnecting");
+        setTimeout(() => void connect(), Math.min(attempt * 1000, 10000));
       };
       socket.onerror = () => {
         socket.close();
       };
     } catch {
-      setStatus("blocked");
+      const attempt = retryRef.current + 1;
+      retryRef.current = attempt;
+      setStatus(attempt > 5 ? "blocked" : "reconnecting");
+      setTimeout(() => void connect(), Math.min(attempt * 2000, 15000));
     }
   }, [origin]);
 

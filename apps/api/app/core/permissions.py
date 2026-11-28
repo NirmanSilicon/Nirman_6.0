@@ -27,10 +27,13 @@ class Permission(StrEnum):
     DEPARTMENT_READ = "department:read"
     DEPARTMENT_MANAGE = "department:manage"
     INVESTIGATION_READ = "investigation:read"
+    INVESTIGATION_CREATE = "investigation:create"
     INVESTIGATION_MANAGE = "investigation:manage"
     INVESTIGATION_ASSIGN = "investigation:assign"
+    RECOMMENDATION_CREATE = "recommendation:create"
     RECOMMENDATION_REVIEW = "recommendation:review"
     WORK_ORDER_READ = "work_order:read"
+    WORK_ORDER_CREATE = "work_order:create"
     WORK_ORDER_MANAGE = "work_order:manage"
     WORK_ORDER_COMPLETE = "work_order:complete"
     WORK_ORDER_VERIFY = "work_order:verify"
@@ -83,9 +86,12 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
                 Permission.VIDEO_PROCESS,
                 Permission.INCIDENT_REVIEW,
                 Permission.INCIDENT_CREATE,
+                Permission.INVESTIGATION_CREATE,
                 Permission.INVESTIGATION_MANAGE,
                 Permission.INVESTIGATION_ASSIGN,
+                Permission.RECOMMENDATION_CREATE,
                 Permission.RECOMMENDATION_REVIEW,
+                Permission.WORK_ORDER_CREATE,
                 Permission.WORK_ORDER_MANAGE,
                 Permission.WORK_ORDER_VERIFY,
                 Permission.AUDIT_READ,
@@ -101,8 +107,11 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             | {
                 Permission.INCIDENT_REVIEW,
                 Permission.INCIDENT_CREATE,
+                Permission.INVESTIGATION_CREATE,
                 Permission.INVESTIGATION_MANAGE,
+                Permission.RECOMMENDATION_CREATE,
                 Permission.RECOMMENDATION_REVIEW,
+                Permission.WORK_ORDER_CREATE,
                 Permission.WORK_ORDER_VERIFY,
                 Permission.VIDEO_UPLOAD,
             }

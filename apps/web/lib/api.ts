@@ -1,6 +1,14 @@
 "use client";
 
-import { getMockResponse, addMockCamera, addMockContractor } from "@/lib/mockData";
+import {
+  getMockResponse,
+  addMockCamera,
+  addMockContractor,
+  reviewMockIncident,
+  addMockInvestigation,
+  addMockRecommendation,
+  reviewMockRecommendation,
+} from "@/lib/mockData";
 
 /** Typed API client. Every call is same-origin (proxied by Next rewrites). */
 
@@ -76,6 +84,41 @@ async function request<T>(path: string, init: RequestInit = {}, allowRetry = tru
       try {
         const bodyObj = init.body ? JSON.parse(init.body as string) : {};
         return addMockContractor(bodyObj) as T;
+      } catch {
+        /* proceed to throw */
+      }
+    }
+    if (init.method?.toUpperCase() === "PATCH" && path.startsWith("/api/v1/incidents/") && path.endsWith("/review")) {
+      try {
+        const id = path.split("/")[4];
+        const bodyObj = init.body ? JSON.parse(init.body as string) : {};
+        return reviewMockIncident(id, bodyObj.decision, bodyObj.notes ?? null) as T;
+      } catch {
+        /* proceed to throw */
+      }
+    }
+    if (init.method?.toUpperCase() === "POST" && path === "/api/v1/investigations") {
+      try {
+        const bodyObj = init.body ? JSON.parse(init.body as string) : {};
+        return addMockInvestigation(bodyObj) as T;
+      } catch {
+        /* proceed to throw */
+      }
+    }
+    if (init.method?.toUpperCase() === "POST" && path.startsWith("/api/v1/investigations/") && path.endsWith("/recommendations")) {
+      try {
+        const id = path.split("/")[4];
+        const bodyObj = init.body ? JSON.parse(init.body as string) : {};
+        return addMockRecommendation(id, bodyObj) as T;
+      } catch {
+        /* proceed to throw */
+      }
+    }
+    if (init.method?.toUpperCase() === "PATCH" && path.startsWith("/api/v1/recommendations/") && path.endsWith("/review")) {
+      try {
+        const id = path.split("/")[4];
+        const bodyObj = init.body ? JSON.parse(init.body as string) : {};
+        return reviewMockRecommendation(id, bodyObj.decision, bodyObj.notes ?? null) as T;
       } catch {
         /* proceed to throw */
       }

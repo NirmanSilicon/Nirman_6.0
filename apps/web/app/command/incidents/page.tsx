@@ -71,7 +71,8 @@ function IncidentsContent() {
     return `/api/v1/incidents?${params.toString()}`;
   }, [reviewStatus, incidentType, cameraId]);
 
-  const incidents = useApi<Incident[]>(path);
+  // Candidate events arrive from the worker continuously; keep the queue fresh.
+  const incidents = useApi<Incident[]>(path, { refreshMs: 5000 });
 
   if (!has("incident:read")) return <PermissionNotice tone="command" permission="incident:read" />;
 

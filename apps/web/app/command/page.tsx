@@ -26,7 +26,7 @@ import {
   MetricCard,
   PageHeader,
 } from "@/components/ui";
-import { formatDateTime, humanise } from "@/lib/format";
+import { humanise } from "@/lib/format";
 import { useRealtime } from "@/lib/realtime";
 import type {
   AccidentRecord,
@@ -39,10 +39,12 @@ import type {
 
 export default function CommandOverviewPage() {
   const { session } = useSession();
-  const analytics = useApi<IncidentAnalytics>("/api/v1/incidents/analytics");
-  const incidents = useApi<Incident[]>("/api/v1/incidents?limit=50");
-  const cameras = useApi<Camera[]>("/api/v1/cameras?limit=50");
-  const jobs = useApi<Job[]>("/api/v1/jobs?limit=6");
+  // Short polling keeps every panel in sync with the database even when the
+  // realtime socket is reconnecting or an event was missed.
+  const analytics = useApi<IncidentAnalytics>("/api/v1/incidents/analytics", { refreshMs: 5000 });
+  const incidents = useApi<Incident[]>("/api/v1/incidents?limit=50", { refreshMs: 5000 });
+  const cameras = useApi<Camera[]>("/api/v1/cameras?limit=50", { refreshMs: 15000 });
+  const jobs = useApi<Job[]>("/api/v1/jobs?limit=6", { refreshMs: 4000 });
   const accidents = useApi<AccidentRecord[]>("/api/v1/accident-records?limit=25");
   const hotspots = useApi<HotspotAnalysis[]>("/api/v1/hotspots?limit=1");
 
@@ -209,7 +211,15 @@ export default function CommandOverviewPage() {
           <RealtimePanel
             status={realtime.status}
             events={realtime.events}
-            lastRefreshed={analytics.data?.window_to ? formatDateTime(analytics.data.window_to) : null}
+            lastRefreshed={
+              analytics.lastSyncedAt
+                ? analytics.lastSyncedAt.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  })
+                : null
+            }
           />
 
           <ProcessingJobs

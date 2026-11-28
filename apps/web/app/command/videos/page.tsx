@@ -27,8 +27,10 @@ type UploadStage = "idle" | "signing" | "uploading" | "completing" | "processing
 
 export default function VideosPage() {
   const { has, meta } = useSession();
-  const videos = useApi<Video[]>("/api/v1/videos?limit=25");
-  const jobs = useApi<Job[]>("/api/v1/jobs?limit=25");
+  // Uploads finish and worker stages advance in the database, so poll while the
+  // page is open instead of waiting for a manual refresh.
+  const videos = useApi<Video[]>("/api/v1/videos?limit=25", { refreshMs: 5000 });
+  const jobs = useApi<Job[]>("/api/v1/jobs?limit=25", { refreshMs: 4000 });
   const cameras = useApi<Camera[]>("/api/v1/cameras?limit=100");
   const [stage, setStage] = useState<UploadStage>("idle");
   const [error, setError] = useState<string | null>(null);
