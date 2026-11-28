@@ -102,6 +102,7 @@ jobs:
           python -m pytest -p no:cacheprovider -q --tb=short `
             tests/test_package_contract.py `
             tests/test_loop03_skew_recovery.py `
+            tests/test_loop04_deskew_reliability.py::test_memory_stability_across_repeated_deskew_ingestion `
             tests/test_normalizer.py `
             tests/test_a4_pack_default_pipeline.py `
             tests/test_a5_document_slots.py `
