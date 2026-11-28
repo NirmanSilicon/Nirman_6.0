@@ -14,5 +14,7 @@ datasets/raw/
 *.onnx
 outputs/
 *.log
+cloudflared.exe
+Nirman_6.0/
 
 
