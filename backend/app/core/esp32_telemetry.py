@@ -325,8 +325,9 @@ class ESP32LiveManager:
                                         self.recent_frames.pop(0)
                         except json.JSONDecodeError:
                             continue
-            except Exception:
+            except Exception as exc:
                 self.serial_conn = None
+                print(f"[ESP32_READER] COM8 error: {exc}", flush=True)
                 # Sleep briefly before retry or simulation fallback
                 time.sleep(1.0)
 
@@ -360,6 +361,9 @@ class ESP32LiveManager:
             connected = self.serial_conn is not None and self.serial_conn.is_open
 
         if not frame:
+            with self.lock:
+                self.packet_count += 1
+                count = self.packet_count
             # High-fidelity synthetic fallback if hardware is booting or not yet framed
             now_ms = int(time.time() * 1000)
             t_sec = now_ms / 1000.0

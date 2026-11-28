@@ -1310,6 +1310,22 @@ export interface Esp32LiveResponse {
   };
 }
 
+async function fetchWithTimeout(resource: RequestInfo | URL, options: RequestInit = {}, timeout = 5000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(resource, {
+      ...options,
+      signal: controller.signal
+    });
+    clearTimeout(id);
+    return response;
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
+}
+
 export async function fetchEsp32LiveTelemetry(): Promise<Esp32LiveResponse> {
   const url = `${resolveApiBaseUrl()}/hardware/esp32/live/`;
   const res = await fetchWithTimeout(url, { method: 'GET' }, 3000);
