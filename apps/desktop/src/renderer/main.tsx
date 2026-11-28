@@ -429,7 +429,7 @@ function App(): React.JSX.Element {
       setActiveDocumentId(matchingDoc.id);
     }
 
-    if (evidence.pageNumber > 0) {
+    if (evidence.pageNumber !== null && evidence.pageNumber > 0) {
       setTargetPage(evidence.pageNumber);
     }
   };
@@ -453,7 +453,7 @@ function App(): React.JSX.Element {
       if (matchingDoc) {
         setActiveDocumentId(matchingDoc.id);
       }
-      if (firstEv.pageNumber > 0) {
+      if (firstEv.pageNumber !== null && firstEv.pageNumber > 0) {
         setTargetPage(firstEv.pageNumber);
       }
     } else {
