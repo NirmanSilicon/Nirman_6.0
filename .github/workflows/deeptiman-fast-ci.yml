@@ -101,6 +101,7 @@ jobs:
         run: |
           python -m pytest -p no:cacheprovider -q --tb=short `
             tests/test_package_contract.py `
+            tests/test_loop03_skew_recovery.py `
             tests/test_normalizer.py `
             tests/test_a4_pack_default_pipeline.py `
             tests/test_a5_document_slots.py `
