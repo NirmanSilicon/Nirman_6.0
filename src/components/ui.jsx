@@ -1,8 +1,0 @@
-import {FlaskConical} from 'lucide-react'
-export const Card=({title,right,children,className=''})=>(<section className={`glass p-4 ${className}`}>{(title||right)&&<div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-100">{title}</h3>{right}</div>}{children}</section>)
-const CLS={green:'bg-emerald-400/10 text-emerald-300 border-emerald-400/30',red:'bg-red-400/10 text-red-300 border-red-400/30',amber:'bg-amber-400/10 text-amber-300 border-amber-400/30',orange:'bg-orange-400/10 text-orange-300 border-orange-400/30',slate:'bg-slate-400/10 text-slate-300 border-slate-400/30'}
-const TONE={ALLOWED:'green',BLOCKED:'red',REVIEW:'amber',Critical:'red',High:'orange',Medium:'amber',Low:'green',active:'green',disabled:'slate',Running:'green',Warning:'amber',Idle:'slate'}
-export const Badge=({v,label})=><span className={`inline-block rounded-md border px-2 py-0.5 text-xs font-medium ${CLS[TONE[v]||'slate']}`}>{label||v}</span>
-export const Sim=({children='Simulated demonstration. No ML model or real detection is running; results come from scripted scenarios.'})=>(<div className="flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-xs text-amber-200"><FlaskConical size={14} className="shrink-0"/>{children}</div>)
-export const Stat=({icon:I,label,value,tone='cyan'})=>{const c={cyan:'text-cyan-300',red:'text-red-300',green:'text-emerald-300',amber:'text-amber-300'}[tone];return(<div className="glass p-4"><I size={18} className={c}/><div className={`mt-3 font-mono text-2xl ${c}`}>{value}</div><div className="text-xs text-slate-400">{label}</div></div>)}
-export const tip={contentStyle:{background:'#0b1426',border:'1px solid #155e75',borderRadius:8,fontSize:12}}
