@@ -17,7 +17,7 @@ Controllers (inline validation + inline ownership checks)
    │                     │
    ▼                     ▼
 Eloquent models      Services
-(SQLite / MySQL)     ├─ ImageStorageService  → storage/app/private/embryos/**
+(SQLite / MySQL)     ├─ ImageStorageService  → storage/app/private/private/embryos/**
                      ├─ Google2FAService     → TOTP + QR (chillerlan/php-qrcode)
                      └─ OtpService + Mail    → email OTP (password reset)
    ▼
@@ -106,12 +106,18 @@ Admin  /login/admin
   ──► /login/otp-verify (TOTP)
 
 /login/otp-verify (OtpController)
-  - getOrCreateSecret(user); render QR + manual key; first successful code sets google2fa_enabled
+  - getOrCreateSecret(user); QR + manual key rendered ONLY while google2fa_enabled = false
+  - first successful code sets google2fa_enabled
   - verifyKey(secret, code, window ±1 × 30s)  → Auth::login, regenerate session, log login_success
-  - /login/otp-resend rotates the secret and sets google2fa_enabled=false
+  - /login/otp-resend rotates the secret only before enrolment; for enrolled users it is
+    refused (logs google2fa_reset_blocked). Lost devices need an admin reset-2fa.
 ```
 
-Rate limiting uses `RateLimiter`: admin email 5/5min, step 1 10/5min per IP, steps 2–3 7/5min. **Passwords are not checked in either login flow.** They are only used and changed in the forgot-password flow (email OTP, then new password, then all of that user's DB sessions are deleted).
+Rate limiting has two layers:
+- **Controllers** use `RateLimiter`: admin email 5/5min; step 1 10/5min per IP; steps 2–3 7/5min.
+- **Routes** use `throttle:` middleware per IP: embryologist wizard 20/min, admin email 10/min, TOTP verify and reset-code verify 6/min, otp-resend and forgot-password 3/min. Over the limit returns 429.
+
+**Passwords are not checked in either login flow.** They are only used and changed in the forgot-password flow (email OTP, then new password, then all of that user's DB sessions are deleted).
 
 A legacy all-in-one POST (`name` + `email` + `special_key` with no `step`) skips the wizard and goes straight to `pending_auth`.
 
@@ -126,18 +132,21 @@ A legacy all-in-one POST (`name` + `email` + `special_key` with no `step`) skips
 
 - Special keys, passwords and OTP codes are bcrypt-hashed. The TOTP secret is stored in plaintext and hidden from serialization.
 - `ActivityLog::record` strips sensitive keys from metadata.
+- **Fixed:** the QR code and secret used to be shown to any `pending_auth` session, and `otp-resend` could re-enroll an account without proof of possession. Both now apply only before first enrolment.
 - **Known weaknesses:**
-  1. The QR code and secret are shown to any `pending_auth` session, even for enrolled users, and `otp-resend` re-enrolls without proof of possession. With email-only admin login, this makes the admin account reachable with just an email address.
-  2. Debug mode prints live codes on screen.
-  3. Step 1 reveals whether an embryologist name exists.
-  4. There is no password factor.
+  1. Debug mode prints the live TOTP code on screen (turn `APP_DEBUG` off in production).
+  2. Step 1 reveals whether an embryologist name exists.
+  3. There is no password factor. An enrolled account is protected by its TOTP device alone.
+  4. Before first enrolment, anyone who knows an account's email (and, for embryologists, its name and key) can enrol their own device. Enrol accounts promptly after creating them.
 
 ## 5. Image storage and annotation pipeline
 
-### 5.1 On-disk layout (`local` disk → `storage/app/`)
+### 5.1 On-disk layout (`local` disk → `storage/app/private/`)
+
+The `local` disk root is `storage/app/private`, and stored paths begin with `private/embryos/...`. Files therefore sit at `storage/app/private/private/embryos/`. Always resolve them with `Storage::disk('local')->path(...)`.
 
 ```
-storage/app/private/embryos/
+storage/app/private/private/embryos/
   EMB-2026-0001/
     Day_1/
       09-00-00.png        ← original, byte-for-byte as uploaded (never modified)
@@ -182,10 +191,8 @@ The server writes `.json` and `_E.png`, upserts `image_annotations` (version + 1
 | `POST /images/{id}/restore` | restore if within 24 h, otherwise purge |
 | `DELETE /images/{id}/force` | delete files, annotation and versions, then force-delete the row |
 | `DELETE /images/{id}/edit` | delete only `_E.png` and `.json` and the annotation rows; original kept |
-| `DELETE /cases/{id}/delete-day` | hard-delete that day's images, remove its folder, shift later days down by one (DB `day_number` and folder rename) |
+| `DELETE /cases/{id}/delete-day` | force-delete that day's images (trashed ones included) and remove its folder. Later days shift down by one: `day_number` is updated, the folders are renamed, and `storage_path`, `edited_storage_path` and `annotation_json_path` are rewritten to the new `Day_N` |
 | Trash purge | `purgeExpiredTrash()`, called lazily from `cases.show` and `restore` (no scheduler) |
-
-> Known bug: after `delete-day` shifts folders, the stored `*_path` columns of shifted images still point to the old `Day_N` folder.
 
 ## 6. Feature modules
 
@@ -200,7 +207,7 @@ The server writes `.json` and `_E.png`, upserts `image_annotations` (version + 1
 | Admin dashboard | `AdminDashboardController` | global counts, recent activity |
 | Embryologist management | `EmbryologistManagementController` | create (shows the generated `EMB-XXXX-XXXX` key and password once via flash), status changes, regenerate or revoke key, reset 2FA |
 | Audit log | `ActivityLogController` | filter by action, user, case and date |
-| Backups | `BackupController` | `full` / `database` / `images` ZIP into `storage/app/backups`. SQLite copies the DB file; MySQL builds a `SHOW CREATE` + `INSERT` dump in PHP |
+| Backups | `BackupController` | `full` / `database` / `images` ZIP into `storage/app/backups`. SQLite copies the configured DB file (`database.connections.sqlite.database`); MySQL builds a `SHOW CREATE` + `INSERT` dump in PHP. Images come from the local disk's `private/embryos` |
 
 ## 7. Request lifecycle example (annotate an image)
 
@@ -215,7 +222,10 @@ POST /images/42/annotations (JSON, X-CSRF-TOKEN)
 
 ## 8. Front end
 
-- Two layouts: `layouts/app` (top bar plus a role-based sub-nav, with flash `status`/`error` alerts) and `layouts/auth` (centered card on the embryo/DNA SVG background).
+- Two layouts:
+  - `layouts/app`: top bar plus a role-based sub-nav, with flash `status`/`error` alerts and a summary of any validation `$errors`.
+  - `layouts/auth`: centered card on the embryo/DNA SVG background.
+- Error pages live in `resources/views/errors/` (403, 404, 419, 429, 500, 503). They use a standalone `errors/layout.blade.php` with no DB, auth or session calls, so they render even when those fail.
 - Views extend a layout and push extra assets via `@yield('styles')` / `@yield('scripts')`.
 - No bundler for app pages. Assets load with `asset('vendor/...')` and `asset('css/embryocase.css')`.
 - Design tokens live in `:root` in `embryocase.css` (`--bg-white`, `--border-grey`, `--text-black`, Inter / IBM Plex Mono).
@@ -228,13 +238,19 @@ POST /images/42/annotations (JSON, X-CSRF-TOKEN)
 - the legacy all-in-one login
 - admin email → `pending_auth`
 - the TOTP screen and authorization
+- the QR code and secret hidden for enrolled users, and `otp-resend` refused for them
+- TOTP verify rate limiting (429 after 6 attempts)
 - `EMB-YYYY-0001` generation
 - the annotation save pipeline, including how `cases.show` renders original and edited cards
+- image delete, delete-day, and path rewriting after deleting a middle day
+- admin 2FA reset, images backup contents, validation error display, and branded 404/403 pages
+
+23 tests and 162 assertions in total.
 
 ## 10. Operations
 
 - **Install:** `composer install` → `.env` → `key:generate` → `migrate --seed` (or `embryocase:install` for a clean admin).
 - **Run:** `serve.cmd` / `.\artisan.cmd serve --port=8000`.
 - **Health:** `GET /up`.
-- **Data to back up:** the DB plus `storage/app/private/embryos/`. Both are gitignored, as are `storage/app/backups` and `temp_exports`.
+- **Data to back up:** the DB plus `storage/app/private/private/embryos/` (the admin `full` backup covers both). Both are gitignored, as are `storage/app/backups` and `temp_exports`.
 - **No scheduled tasks or queue workers are required.** Mail is sent synchronously.
