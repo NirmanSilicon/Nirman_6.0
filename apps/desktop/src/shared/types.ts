@@ -93,7 +93,7 @@ export interface AuditProgress {
 export interface EvidenceProvenanceDTO {
   document_type: string;
   file_name: string;
-  page_number: number;
+  page_number: number | null;
   bounding_box: [number, number, number, number] | null;
   raw_snippet: string;
   extracted_field: string;
@@ -110,7 +110,7 @@ export interface NormalizedEvidenceItem {
   field: string;
   documentType: string;
   fileName: string;
-  pageNumber: number;
+  pageNumber: number | null;
   boundingBox: [number, number, number, number] | null;
   rawSnippet: string;
   extractedField: string;
@@ -140,7 +140,7 @@ export interface RedactedFinding {
   evidence_details?: Array<{
     field?: string;
     document_type?: string;
-    page_number?: number;
+    page_number?: number | null;
     bounding_box?: [number, number, number, number];
     evidence_state?: string;
   }>;

@@ -290,7 +290,8 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                         <div key={ev.id} className="evidence-item-card">
                           <div className="evidence-item-header">
                             <span className="evidence-doc-name">
-                              📄 {ev.fileName || ev.documentType} (Page {ev.pageNumber})
+                              📄 {ev.fileName || ev.documentType}
+                              {ev.pageNumber !== null && ` (Page ${ev.pageNumber})`}
                             </span>
                             <span className="extraction-method-tag">
                               {ev.extractionMethod}
