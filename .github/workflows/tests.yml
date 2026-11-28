@@ -2,7 +2,7 @@ name: CI Tests
 
 on:
   push:
-    branches: [ main, "feat/**", "feature/**", "task/**" ]
+    branches: [ main, Deeptiman, "feat/**", "feature/**", "task/**" ]
   pull_request:
     branches: [ main ]
 
