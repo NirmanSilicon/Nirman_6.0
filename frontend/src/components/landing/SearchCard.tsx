@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   ArrowLeftRight,
@@ -34,12 +35,31 @@ const StationUpwardSelect: React.FC<{
   onChange: (code: string) => void;
 }> = ({ value, placeholder, options, onChange }) => {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; bottom: number; width: number; maxH: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+
+  const updateCoords = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    setCoords({
+      left: rect.left,
+      bottom: window.innerHeight - rect.top + 6,
+      width: rect.width,
+      maxH: Math.min(260, Math.max(120, rect.top - 16)),
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    updateCoords();
     const handlePointer = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -48,11 +68,15 @@ const StationUpwardSelect: React.FC<{
     };
     document.addEventListener('mousedown', handlePointer);
     document.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', updateCoords, true);
+    window.addEventListener('resize', updateCoords);
     return () => {
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', updateCoords, true);
+      window.removeEventListener('resize', updateCoords);
     };
-  }, [open]);
+  }, [open, updateCoords]);
 
   const selected = options.find((o) => o.code === value);
 
@@ -77,36 +101,48 @@ const StationUpwardSelect: React.FC<{
         />
       </button>
 
-      {open && (
-        <ul
-          role="listbox"
-          className="absolute left-0 right-0 bottom-full mb-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl py-1 max-h-64 overflow-y-auto"
-        >
-          {options.map((s) => {
-            const active = s.code === value;
-            return (
-              <li key={s.code}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    onChange(s.code);
-                    setOpen(false);
-                  }}
-                  className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#0F294A] text-white font-semibold'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  {s.name} ({s.code})
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {open &&
+        coords &&
+        createPortal(
+          <ul
+            ref={menuRef}
+            role="listbox"
+            style={{
+              position: 'fixed',
+              left: coords.left,
+              bottom: coords.bottom,
+              width: coords.width,
+              maxHeight: coords.maxH,
+              zIndex: 9999,
+            }}
+            className="bg-white border border-slate-200 rounded-xl shadow-xl py-1 overflow-y-auto"
+          >
+            {options.map((s) => {
+              const active = s.code === value;
+              return (
+                <li key={s.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      onChange(s.code);
+                      setOpen(false);
+                    }}
+                    className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#0F294A] text-white font-semibold'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {s.name} ({s.code})
+                  </button>
+                </li>
+              );
+            })}
+          </ul>,
+          document.body,
+        )}
     </div>
   );
 };
