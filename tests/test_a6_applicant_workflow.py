@@ -199,3 +199,37 @@ def test_sidecar_a6_workflow_protocol_end_to_end(monkeypatch, tmp_path: Path):
             "method": "workflow_get_session",
             "params": {"app_id": "app-missing"},
         })
+
+    # Staged file inside managed workspace is accepted while symlink outside is rejected
+    managed_root = _REPO_ROOT / "synthetic_data"
+    staged_dir = tmp_path / "ws_root"
+    staged_dir.mkdir()
+    monkeypatch.setenv("DOCUREADY_WORKSPACE_ROOT", str(staged_dir))
+    staged_pdf = staged_dir / "income_cert.pdf"
+    shutil.copy(_PKT_CLEAN / "income_cert.pdf", staged_pdf)
+
+    r_staged = _handle({
+        "protocol": PROTOCOL_VERSION,
+        "id": "a6-10",
+        "method": "workflow_add_documents",
+        "params": {"app_id": app_id, "file_paths": [str(staged_pdf)]},
+    })
+    assert r_staged["ok"] is True
+    assert "income_cert.pdf" in r_staged["result"]["upload"]["accepted"]
+
+    # Symlink escape test (when OS allows symlinks)
+    outside_target = tmp_path / "secret_outside.pdf"
+    outside_target.write_bytes(b"%PDF-1.4\n%%EOF\n")
+    link_path = staged_dir / "escape.pdf"
+    try:
+        link_path.symlink_to(outside_target)
+    except (OSError, NotImplementedError):
+        pass
+    else:
+        with pytest.raises(ValueError, match="outside the managed workspace"):
+            _handle({
+                "protocol": PROTOCOL_VERSION,
+                "id": "a6-11",
+                "method": "workflow_add_documents",
+                "params": {"app_id": app_id, "file_paths": [str(link_path)]},
+            })

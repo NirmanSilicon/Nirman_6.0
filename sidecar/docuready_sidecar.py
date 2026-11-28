@@ -427,6 +427,19 @@ def main() -> int:
             _write_frame(response)
             if request.get("method") == "shutdown":
                 return 0
+        except KeyError as exc:
+            request_id = request.get("id") if isinstance(request, dict) else None
+            _write_frame(
+                {
+                    "protocol": PROTOCOL_VERSION,
+                    "id": request_id,
+                    "ok": False,
+                    "error": {
+                        "code": "SESSION_EXPIRED",
+                        "message": f"Application session not found or expired ({exc}). Please start a new application.",
+                    },
+                }
+            )
         except Exception as exc:  # protocol boundary: never leak raw exception text to renderer
             exc_name = type(exc).__name__
             exc_msg = str(exc)

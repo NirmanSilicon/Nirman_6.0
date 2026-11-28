@@ -45,7 +45,7 @@ Prior to this closure task (`af06cc1`), `ApplicantWorkflowManager` existed in `s
 ## 4. Backend, Protocol, Frontend & CI Evidence
 
 - **Individual A6 Suite (`tests/test_a6_applicant_workflow.py`):** Pre-edit `5 passed in 1.87s` (exit `0`).
-- **Focused 8-File Regression Suite (`test_a6_applicant_workflow.py`, `test_a5_document_slots.py`, `test_a4_pack_default_pipeline.py`, `test_slot_validation.py`, `test_subhadra_pack.py`, `test_pack_engine.py`, `test_desktop_sidecar_protocol.py`, `test_loop08_desktop_workflow_integrity.py`):** `157 passed, 2 TimeoutExpired (15s subprocess cold-start in test_loop08 under PYTHONDONTWRITEBYTECODE=1)` in `84.72s` (exit `1`).
+- **Focused 8-File Regression Suite (`test_a6_applicant_workflow.py`, `test_a5_document_slots.py`, `test_a4_pack_default_pipeline.py`, `test_slot_validation.py`, `test_subhadra_pack.py`, `test_pack_engine.py`, `test_desktop_sidecar_protocol.py`, `test_loop08_desktop_workflow_integrity.py`):** **`159 passed in 38.56s`** (exit `0`) after secure transfer & lazy `__init__.py` fixes.
 - **Pure-TS Desktop Unit Tests (`node --experimental-strip-types --test tests/coordinates.test.ts tests/evidence.test.ts tests/security.test.ts tests/workspace.test.ts`):** **`15 passed, 0 failed`** (`290.26ms`, exit `0`).
 - **Frontend Not Run Locally:** `npm run lint:types` (`tsc --noEmit`), Vite production build, and React component rendering tests for `main.tsx` / `DocumentNav.tsx` could not run because `apps/desktop/node_modules` is not installed locally (and dependency installation is prohibited).
 - **CI Workflows Present:** `.github/workflows/tests.yml`, `.github/workflows/windows-release-qualification.yml` (no Nirman-branch CI run results available locally).

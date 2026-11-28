@@ -95,15 +95,12 @@ export class IpcHandlerRegistry {
       if (typeof appId !== "string" || !appId.trim() || !Array.isArray(documentIds) || documentIds.length === 0) {
         throw new Error("appId and non-empty documentIds are required.");
       }
-      const filePaths: string[] = [];
-      for (const id of documentIds) {
-        const stored = this.workspaceManager.getStoredDocument(id);
-        if (!stored) {
-          throw new Error(`Document '${id}' not found in workspace.`);
-        }
-        filePaths.push(stored.originalPath);
+      const staged = await this.workspaceManager.stageWorkflowDocuments(appId.trim(), documentIds);
+      try {
+        return await this.sidecarManager.addWorkflowDocuments(appId.trim(), staged.stagedPaths);
+      } finally {
+        await staged.cleanup();
       }
-      return await this.sidecarManager.addWorkflowDocuments(appId.trim(), filePaths);
     });
 
     ipcMain.handle("workflow:validate", async (event, appId: unknown) => {

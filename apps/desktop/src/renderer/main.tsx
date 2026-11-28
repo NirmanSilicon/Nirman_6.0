@@ -318,8 +318,15 @@ function App(): React.JSX.Element {
       setAppSession(validated);
       setWorkflowStage(validated.stage);
     } catch (err) {
-      setWorkflowStage("RECOVERABLE_ERROR");
-      setErrorMessage(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.toLowerCase().includes("expired") || msg.toLowerCase().includes("not found")) {
+        setAppSession(null);
+        setAuditResult(null);
+        setWorkflowStage("NO_APPLICATION");
+      } else {
+        setWorkflowStage("RECOVERABLE_ERROR");
+      }
+      setErrorMessage(msg);
     }
   };
 
@@ -335,8 +342,15 @@ function App(): React.JSX.Element {
         setAuditResult(session.audit_result);
       }
     } catch (err) {
-      setWorkflowStage("RECOVERABLE_ERROR");
-      setErrorMessage(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.toLowerCase().includes("expired") || msg.toLowerCase().includes("not found")) {
+        setAppSession(null);
+        setAuditResult(null);
+        setWorkflowStage("NO_APPLICATION");
+      } else {
+        setWorkflowStage("RECOVERABLE_ERROR");
+      }
+      setErrorMessage(msg);
     }
   };
 
