@@ -171,7 +171,16 @@ export default function VideosPage() {
 
       <div className="grid gap-5">
         <Card tone="command">
-          <CardHeader title="Footage" description="Private media. Playback links are short-lived and scoped to your organization." tone="command" />
+          <CardHeader
+            title="Footage"
+            description="Private media. Playback links are short-lived and scoped to your organization."
+            tone="command"
+            actions={
+              <Button tone="command" variant="secondary" onClick={() => { videos.reload(); jobs.reload(); }}>
+                Refresh
+              </Button>
+            }
+          />
           {videos.loading ? (
             <LoadingRows tone="command" />
           ) : videos.error ? (

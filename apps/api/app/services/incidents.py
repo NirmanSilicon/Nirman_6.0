@@ -54,7 +54,7 @@ def list_incidents(
     for condition in filters:
         stmt = stmt.where(condition)
         count_stmt = count_stmt.where(condition)
-    stmt = stmt.order_by(Incident.event_time.desc()).limit(limit).offset(offset)
+    stmt = stmt.order_by(Incident.created_at.desc(), Incident.event_time.desc()).limit(limit).offset(offset)
     total = int(session.execute(count_stmt).scalar_one())
     return list(session.execute(stmt).scalars().all()), total
 

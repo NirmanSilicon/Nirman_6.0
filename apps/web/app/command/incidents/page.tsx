@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/useApi";
 import {
+  Button,
   Card,
   CardHeader,
   DataTable,
@@ -91,6 +92,11 @@ function IncidentsContent() {
         title="Event review queue"
         description="Every AI detection is a candidate observation. Confirm only what you can see in the evidence; a confirmation is still not a legal finding."
         tone="command"
+        actions={
+          <Button tone="command" variant="secondary" onClick={() => incidents.reload()}>
+            Refresh
+          </Button>
+        }
       />
 
       <Card tone="command" className="mb-5">
