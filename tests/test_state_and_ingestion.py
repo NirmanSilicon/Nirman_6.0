@@ -41,7 +41,7 @@ async def test_demo_simulation_provider_snapshot_and_time_warp():
     snapshot = await provider.get_corridor_snapshot()
 
     assert "trains" in snapshot
-    assert len(snapshot["trains"]) == 3
+    assert len(snapshot["trains"]) == 4
     assert "DEMO_10X" in snapshot["mode"]
 
     dhauli = next(t for t in snapshot["trains"] if t.train_no == "12821")
@@ -552,6 +552,8 @@ async def test_terminus_arrival_and_automatic_cycle_turnaround():
     provider._trains["22895"]["next_station"] = "PURI"
     provider._trains["18410"]["chainage_km"] = 0.2
     provider._trains["18410"]["next_station"] = "BHC"
+    provider._trains["58001"]["chainage_km"] = 205.8
+    provider._trains["58001"]["next_station"] = "PURI"
 
     await provider.advance_simulation(elapsed_wall_seconds=1.5)
 

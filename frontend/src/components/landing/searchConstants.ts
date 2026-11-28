@@ -73,6 +73,17 @@ const ECOR_PILOT_TRAINS: PilotTrain[] = [
     destination: 'Bhadrak (BHC)',
     subtitle: 'Departs 09:30 AM • Puri (PURI) → Bhadrak (BHC)',
   },
+  {
+    no: '58001',
+    name: 'Bhadrak-Puri Passenger',
+    direction: 'DN',
+    delayStatus: 'On time',
+    statusColor: 'emerald',
+    departureTime: '09:02 AM',
+    origin: 'Bhadrak (BHC)',
+    destination: 'Puri (PURI)',
+    subtitle: 'Departs 09:02 AM • Bhadrak (BHC) → Puri (PURI) • Rank 4',
+  },
 ];
 
 const SER_PILOT_TRAINS: PilotTrain[] = [
@@ -108,6 +119,17 @@ const SER_PILOT_TRAINS: PilotTrain[] = [
     origin: 'Kharagpur (KGP)',
     destination: 'Howrah (HWH)',
     subtitle: 'Departs 02:00 PM • Kharagpur (KGP) → Howrah (HWH)',
+  },
+  {
+    no: '68001',
+    name: 'Howrah–Kharagpur MEMU',
+    direction: 'DN',
+    delayStatus: 'On time',
+    statusColor: 'emerald',
+    departureTime: '05:30 AM',
+    origin: 'Howrah (HWH)',
+    destination: 'Kharagpur (KGP)',
+    subtitle: 'Departs 05:30 AM • Howrah (HWH) → Kharagpur (KGP) • Rank 4',
   },
 ];
 

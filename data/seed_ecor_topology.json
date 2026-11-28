@@ -475,6 +475,64 @@
           "scheduled_dwell_m": 0
         }
       ]
+    },
+    {
+      "train_no": "58001",
+      "train_name": "Bhadrak-Puri Passenger",
+      "train_class": "PASSENGER",
+      "priority_rank": 4,
+      "direction": "DN",
+      "max_speed_kmph": 70,
+      "halts": [
+        {
+          "station_code": "BHC",
+          "stop_sequence": 1,
+          "sched_arr_min_day": 540,
+          "sched_dep_min_day": 542,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "CTC",
+          "stop_sequence": 2,
+          "sched_arr_min_day": 640,
+          "sched_dep_min_day": 642,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "BRAG",
+          "stop_sequence": 3,
+          "sched_arr_min_day": 656,
+          "sched_dep_min_day": 658,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "BBS",
+          "stop_sequence": 4,
+          "sched_arr_min_day": 675,
+          "sched_dep_min_day": 678,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 3
+        },
+        {
+          "station_code": "KUR",
+          "stop_sequence": 5,
+          "sched_arr_min_day": 698,
+          "sched_dep_min_day": 700,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "PURI",
+          "stop_sequence": 6,
+          "sched_arr_min_day": 745,
+          "sched_dep_min_day": 745,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        }
+      ]
     }
   ]
 }
