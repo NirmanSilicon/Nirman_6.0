@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - algoryxz
     paths:
       - "apps/desktop/**"
       - "sidecar/**"
@@ -18,6 +19,7 @@ on:
   push:
     branches:
       - main
+      - algoryxz
     paths:
       - "apps/desktop/**"
       - "sidecar/**"

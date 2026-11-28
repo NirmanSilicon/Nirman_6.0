@@ -66,6 +66,14 @@ See [docs/INTEGRATION_DECISIONS.md](docs/INTEGRATION_DECISIONS.md), [PROJECT_STA
 - [Integration decisions](docs/INTEGRATION_DECISIONS.md)
 - [Lane B review handoffs](docs/validation/lane-b/review-handoff/)
 
-## Disclaimer
+## Document Consistency & Scheme Requirement Rules Engine
 
-DocuReady assists with applicant-side preparation only. Applicants must follow the current official scheme notification, portal instructions and document requirements. The team does not represent that the software can establish document authenticity or determine legal eligibility.
+DocuReady evaluates uploaded document packets using deterministic cross-document consistency rules (applicant name, date of birth, declared vs. certified income, certificate reference numbers, and bank IFSC/account matching) alongside scheme-specific mandatory document checks (`packs/`). Certificate validity checks (`RULE-EXP-01`) operate as a conservative operational heuristic rather than a legal determination.
+
+## Verified Benchmarks
+
+All evaluation metrics reported for DocuReady are measured on synthetic and de-identified benchmark corpora (`synthetic_data/`, `tests/validation_corpus/`). Synthetic results **do not represent field portal acceptance guarantees**.
+
+## Advisory Disclaimer
+
+DocuReady is a local **pre-submission** document-readiness assistant. DocuReady is **not an official government portal**, sanctioning authority, legal adviser, or eligibility predictor. Applicants must follow the current official scheme notification, portal instructions, and document requirements.
