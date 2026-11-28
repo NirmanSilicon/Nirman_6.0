@@ -690,5 +690,62 @@ class EmbryoCaseWorkflowTest extends TestCase
         $this->assertEquals("{$newDir}/12-00-00.json", $img->annotation_json_path);
         Storage::disk('local')->assertExists($img->storage_path);
     }
+
+    public function test_images_backup_includes_stored_embryo_images(): void
+    {
+        $admin = User::create([
+            'name' => 'System Admin',
+            'email' => 'admin.test@embryocase.lab',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        Storage::disk('local')->put('private/embryos/EMB-2026-0009/Day_1/09-00-00.png', 'png-bytes');
+
+        $this->actingAs($admin)
+            ->post(route('admin.backups.create'), ['backup_type' => 'images'])
+            ->assertSessionHas('status');
+
+        $log = \App\Models\BackupLog::latest('id')->firstOrFail();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open(storage_path('app/backups/' . $log->filename)) === true);
+        $this->assertNotFalse($zip->locateName('embryos/EMB-2026-0009/Day_1/09-00-00.png'));
+        $zip->close();
+        @unlink(storage_path('app/backups/' . $log->filename));
+    }
+
+    public function test_validation_errors_are_shown_on_case_page(): void
+    {
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $case = EmbryoCase::create([
+            'case_id' => 'EMB-2026-0010',
+            'embryo_number' => 'E-010',
+            'father_name' => 'Father',
+            'mother_name' => 'Mother',
+            'collection_date' => '2026-11-01',
+            'collection_time' => '09:00:00',
+            'total_days' => 1,
+            'status' => 'in_progress',
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('cases.show', $case->case_id))
+            ->post(route('cases.observations.store', $case->case_id), [])
+            ->assertRedirect(route('cases.show', $case->case_id));
+
+        $this->get(route('cases.show', $case->case_id))
+            ->assertSee('The title field is required.');
+    }
 }
 
