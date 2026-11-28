@@ -1223,13 +1223,13 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
    </div>
 
    <div className="card" style={{borderLeft:"4px solid var(--amb)"}}>
-    <div className="row"><h3>🔔 Option 2: Using the `ntfy` Mobile App (Self-Hosted Server)</h3><span className="bd">No 429 Limit</span></div>
+    <div className="row"><h3>🔔 Option 2: `ntfy` Mobile App (Permanent Lock-Screen Push)</h3><span className="bd g">No 429 Limit</span></div>
     <p style={{margin:"6px 0 10px",fontSize:14}}>
-     Public <code>ntfy.sh</code> rate-limits shared Wi-Fi IPs, so connect your <b>ntfy</b> app directly to our built-in server:<br/>
-     1. In the <b>ntfy</b> app, tap <b>"+"</b> → Topic name: <code><b>wardens-eye</b></code><br/>
-     2. Check <b>"Use another server"</b> and enter:<br/>
-     <code style={{fontSize:13,fontWeight:700,color:"var(--red)",wordBreak:"break-all"}}>{selfNtfyServer}</code><br/>
-     3. Tap <b>Subscribe</b> — notifications now arrive instantly on your lock screen!
+     Public <code>ntfy.sh</code> blocks shared Wi-Fi IPs (HTTP 429), so use this rate-limit-free server in your <b>ntfy</b> app:<br/>
+     1. Open <b>ntfy</b> app → tap <b>"+"</b><br/>
+     2. Topic name: <code><b>wardens-eye</b></code> (or <code>wardens-eye-blankheads-2026</code>)<br/>
+     3. Check <b>"Use another server"</b> and enter: <code style={{fontSize:14,fontWeight:700,color:"var(--red)"}}>https://ntfy.envs.net</code><br/>
+     4. Tap <b>Subscribe</b> — notifications + Priority 5 Fire Alarms now arrive instantly!
     </p>
    </div>
   </div>
