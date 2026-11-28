@@ -11,3 +11,4 @@ models/*
 !models/metrics/
 outputs/
 *.pt
+node_modules
