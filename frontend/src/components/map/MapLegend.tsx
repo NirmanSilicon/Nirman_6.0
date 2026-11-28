@@ -12,6 +12,14 @@ const TrainLegendIcon: React.FC<{ isTarget?: boolean }> = ({ isTarget = false })
   </span>
 );
 
+const TrafficLegendSwatch: React.FC = () => (
+  <span className="w-3.5 h-1.5 rounded-xs bg-amber-500 border border-amber-600 shrink-0" />
+);
+
+const CabLegendDash: React.FC = () => (
+  <span className="w-4 h-0.5 border-t-2 border-dashed border-emerald-600 inline-block shrink-0" />
+);
+
 export const MapLegend: React.FC = () => {
   const { rescue, passengerStatus, activeMapView, activeCorridorId } = useRailStore();
   const [mobileExpanded, setMobileExpanded] = useState(false);
@@ -20,7 +28,7 @@ export const MapLegend: React.FC = () => {
     activeMapView === 'alternative_route' ||
     ((rescue?.survival_probability_pct ?? 34.0) < 40 && passengerStatus === 'ON_BOARD');
 
-  const isKolkata = activeCorridorId === 'SER_HWH_KGP';
+  const highwayShortName = activeCorridorId === 'SER_HWH_KGP' ? 'Kona Exp' : 'NH-16';
 
   return (
     <>
@@ -66,14 +74,14 @@ export const MapLegend: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-3.5 h-1.5 rounded-xs bg-amber-500 border border-amber-600 shrink-0" />
+              <TrafficLegendSwatch />
               <span className="text-amber-900 truncate">Slow Traffic Ahead</span>
             </div>
 
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-4 h-0.5 border-t-2 border-dashed border-emerald-600 inline-block shrink-0" />
+              <CabLegendDash />
               <span className="text-emerald-800 truncate">
-                Cab Route ({isKolkata ? 'Kona Exp' : 'NH-16'})
+                Cab Route ({highwayShortName})
               </span>
             </div>
           </div>
@@ -98,16 +106,16 @@ export const MapLegend: React.FC = () => {
 
             {/* 3. Slow Traffic Ahead */}
             <div className="flex items-center gap-1.5" title="Active or predicted delay sections">
-              <span className="w-3.5 h-1.5 rounded-xs bg-amber-500 border border-amber-600" />
+              <TrafficLegendSwatch />
               <span className="text-amber-900">Slow Traffic Ahead</span>
             </div>
 
             {/* 4. Alternative Road Route (Contextual, visible only when active) */}
             {isRescueVisible && (
               <div className="flex items-center gap-1.5" title="Alternative NH-16 highway road transfer route">
-                <span className="w-4 h-0.5 border-t-2 border-dashed border-emerald-600 inline-block" />
+                <CabLegendDash />
                 <span className="text-emerald-800 font-bold">
-                  Faster Cab Route ({isKolkata ? 'Kona Exp' : 'NH-16'})
+                  Faster Cab Route ({highwayShortName})
                 </span>
               </div>
             )}

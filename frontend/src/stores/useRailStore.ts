@@ -35,6 +35,7 @@ interface RailStore {
 
   // Real-Time Corridor Data
   activeCorridorId: string;
+  corridorEpoch: number;
   activeSnapshot: CorridorSnapshot;
   forecast: ForecastResponse | null;
   rescue: RescueEvaluationResponse | null;
@@ -68,6 +69,30 @@ interface RailStore {
   switchCorridor: (corridorId: string) => Promise<void>;
 }
 
+function buildCorridorSwitchState(
+  corridorId: string,
+  snapshot: CorridorSnapshot,
+  currentTrain: string,
+  prevRefreshNonce: number,
+  prevCorridorEpoch: number
+) {
+  const trainExists = snapshot.trains.some((t) => t.train_no === currentTrain);
+  const nextTrain = trainExists ? currentTrain : (snapshot.trains[0]?.train_no ?? '12821');
+  return {
+    activeCorridorId: corridorId,
+    corridorEpoch: prevCorridorEpoch + 1,
+    activeSnapshot: snapshot,
+    selectedTrain: nextTrain,
+    forecast: null,
+    rescue: null,
+    selectedDelayId: null,
+    activeMapView: 'my_train' as const,
+    cabModalOpen: false,
+    connectionTarget: getDefaultConnectionTarget(corridorId),
+    refreshNonce: prevRefreshNonce + 1,
+  };
+}
+
 export const useRailStore = create<RailStore>((set, get) => ({
   currentView: 'landing',
   language: 'EN',
@@ -77,6 +102,7 @@ export const useRailStore = create<RailStore>((set, get) => ({
   cabModalOpen: false,
 
   activeCorridorId: 'ECoR_BHC_PURI',
+  corridorEpoch: 0,
 
   activeMapView: 'my_train',
   selectedDelayId: null,
@@ -84,11 +110,7 @@ export const useRailStore = create<RailStore>((set, get) => ({
   activeSnapshot: MOCK_SNAPSHOT,
   forecast: null,
   rescue: null,
-  connectionTarget: {
-    station_code: 'BBS',
-    deadline_time: '12:15',
-    transfer_buffer_mins: 15,
-  },
+  connectionTarget: getDefaultConnectionTarget('ECoR_BHC_PURI'),
 
   refreshNonce: 0,
   activeCausesByTrain: {},
@@ -102,7 +124,7 @@ export const useRailStore = create<RailStore>((set, get) => ({
       return {
         currentView: 'dashboard',
         selectedTrain: nextTrain,
-        ...(changed ? { forecast: null, rescue: null } : {}),
+        ...(changed ? { forecast: null, rescue: null, selectedDelayId: null } : {}),
       };
     }),
   setSelectedTrain: (trainNo) =>
@@ -111,7 +133,7 @@ export const useRailStore = create<RailStore>((set, get) => ({
       return {
         selectedTrain: trainNo,
         connectionTarget: { ...state.connectionTarget, isCustom: false },
-        ...(changed ? { forecast: null, rescue: null } : {}),
+        ...(changed ? { forecast: null, rescue: null, selectedDelayId: null } : {}),
       };
     }),
   setPassengerStatus: (status) => set({ passengerStatus: status }),
@@ -136,42 +158,44 @@ export const useRailStore = create<RailStore>((set, get) => ({
   clearAllCauses: () => set({ activeCausesByTrain: {} }),
   triggerRefresh: () => set((state) => ({ refreshNonce: state.refreshNonce + 1 })),
   switchCorridor: async (targetCorridorId: string) => {
-    const currentSpeed = get().activeSnapshot.speed_multiplier || 1;
-    const currentTrain = get().selectedTrain;
+    const { activeSnapshot, selectedTrain, refreshNonce, corridorEpoch } = get();
+    const currentSpeed = activeSnapshot.speed_multiplier || 1;
+    const switchEpoch = corridorEpoch + 1;
+    set({ corridorEpoch: switchEpoch });
+
     const snap = await switchCorridorApi(targetCorridorId, currentSpeed);
+    if (get().corridorEpoch !== switchEpoch) {
+      // A newer corridor switch superseded this request
+      return;
+    }
 
     if (snap) {
-      const trainExists = snap.trains.some((t) => t.train_no === currentTrain);
-      const nextTrain = trainExists ? currentTrain : snap.trains[0].train_no;
-      set({
-        activeCorridorId: targetCorridorId,
-        activeSnapshot: snap,
-        selectedTrain: nextTrain,
-        forecast: null,
-        rescue: null,
-        connectionTarget: getDefaultConnectionTarget(targetCorridorId),
-        refreshNonce: get().refreshNonce + 1,
-      });
+      set(
+        buildCorridorSwitchState(
+          targetCorridorId,
+          snap,
+          selectedTrain,
+          get().refreshNonce,
+          switchEpoch
+        )
+      );
       return;
     }
 
     // Fallback update with corridor-matched snapshot
     const fallbackSnap = getMockSnapshot(targetCorridorId);
-    const validTrain = fallbackSnap.trains.some((t) => t.train_no === currentTrain)
-      ? currentTrain
-      : '12821';
-    set({
-      activeCorridorId: targetCorridorId,
-      activeSnapshot: {
-        ...fallbackSnap,
-        corridor_id: targetCorridorId,
-        speed_multiplier: currentSpeed || fallbackSnap.speed_multiplier,
-      },
-      selectedTrain: validTrain,
-      forecast: null,
-      rescue: null,
-      connectionTarget: getDefaultConnectionTarget(targetCorridorId),
-      refreshNonce: get().refreshNonce + 1,
-    });
+    set(
+      buildCorridorSwitchState(
+        targetCorridorId,
+        {
+          ...fallbackSnap,
+          corridor_id: targetCorridorId,
+          speed_multiplier: currentSpeed || fallbackSnap.speed_multiplier,
+        },
+        selectedTrain,
+        refreshNonce,
+        switchEpoch
+      )
+    );
   },
 }));

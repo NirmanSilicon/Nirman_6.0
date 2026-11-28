@@ -99,3 +99,44 @@ export function getStationPopupHtml(
     </div>
   `;
 }
+
+export function getGoodsTrainPopupHtml(params: {
+  accPct: number;
+  delayMins: number;
+  strVal: string;
+  fromName: string;
+  toName: string;
+  clearanceStation: string;
+}): string {
+  const fromName = escapeHtml(params.fromName);
+  const toName = escapeHtml(params.toName);
+  const clearanceStation = escapeHtml(params.clearanceStation);
+  const strVal = escapeHtml(params.strVal);
+
+  return `
+    <div class="w-[305px] p-3.5 text-sm space-y-2 font-sans">
+      <div class="flex items-center justify-between pr-6 gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 whitespace-nowrap">
+            +${params.delayMins} min delay
+          </span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">
+            ${params.accPct}% AI Acc
+          </span>
+        </div>
+      </div>
+
+      <h4 class="font-bold text-[15px] leading-snug text-slate-900 pt-0.5">
+        Goods Train Ahead
+      </h4>
+
+      <div class="pt-1.5 border-t border-slate-100">
+        <div class="text-xs font-semibold text-slate-500 mb-1">Between ${fromName} & ${toName} • STR ${strVal}</div>
+        <p class="text-slate-700 leading-relaxed text-[13px] sm:text-sm">
+          AI detected a slow goods rake ahead (${params.accPct}% accuracy). Adding +${params.delayMins} mins until it clears into ${clearanceStation} Loop.
+        </p>
+      </div>
+    </div>
+  `;
+}

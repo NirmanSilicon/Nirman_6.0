@@ -24,14 +24,17 @@ class WebSocketClient {
     const url = `${protocol}//${host}/ws/corridor`;
 
     try {
-      this.socket = new WebSocket(url);
+      const ws = new WebSocket(url);
+      this.socket = ws;
 
-      this.socket.onopen = () => {
+      ws.onopen = () => {
+        if (this.socket !== ws) return;
         this.backoffMs = 1000;
         this.startPing();
       };
 
-      this.socket.onmessage = (event) => {
+      ws.onmessage = (event) => {
+        if (this.socket !== ws) return;
         try {
           if (event.data === 'pong') return;
           const data = JSON.parse(event.data);
@@ -52,11 +55,14 @@ class WebSocketClient {
         }
       };
 
-      this.socket.onerror = (err) => {
+      ws.onerror = (err) => {
+        if (this.socket !== ws) return;
         console.warn('Corridor WS error:', err);
       };
 
-      this.socket.onclose = () => {
+      ws.onclose = () => {
+        if (this.socket !== ws) return;
+        this.socket = null;
         this.stopPing();
         if (!this.isIntentionalClose) {
           this.scheduleReconnect();
@@ -86,7 +92,7 @@ class WebSocketClient {
   public disconnect(): void {
     this.isIntentionalClose = true;
     this.stopPing();
-    if (this.reconnectTimeout) {
+    if (this.reconnectTimeout !== null) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
     }
@@ -97,7 +103,7 @@ class WebSocketClient {
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
+    if (this.reconnectTimeout !== null) clearTimeout(this.reconnectTimeout);
     this.reconnectTimeout = window.setTimeout(() => {
       this.backoffMs = Math.min(this.backoffMs * 1.5, this.maxBackoffMs);
       this.connect();
@@ -114,7 +120,7 @@ class WebSocketClient {
   }
 
   private stopPing(): void {
-    if (this.pingInterval) {
+    if (this.pingInterval !== null) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
     }
