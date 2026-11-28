@@ -125,6 +125,27 @@ export interface TranslationContent {
       permissionError: string;
       unsupportedError: string;
     };
+    keyboard: {
+      label: string;
+      english: string;
+      hindi: string;
+      odia: string;
+      phoneticMode: string;
+      inscriptMode: string;
+      showKeys: string;
+      hideKeys: string;
+      typingLabel: string;
+      escHint: string;
+      shift: string;
+      space: string;
+      backspace: string;
+      enter: string;
+      matrasLabel: string;
+      phoneticHintHi: string;
+      phoneticHintOr: string;
+      inscriptHintHi: string;
+      inscriptHintOr: string;
+    };
   };
 }
 
@@ -397,6 +418,31 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
         permissionError: 'Microphone access was denied. Please allow mic permission in your browser.',
         unsupportedError: 'Voice recording is not supported in this browser.',
       },
+      keyboard: {
+        label: 'Keyboard Script',
+        english: 'English',
+        hindi: 'हिन्दी (Hindi)',
+        odia: 'ଓଡ଼ିଆ (Odia)',
+        phoneticMode: 'Phonetic',
+        inscriptMode: 'Key Map',
+        showKeys: 'Show Keys',
+        hideKeys: 'Hide Keys',
+        typingLabel: 'Typing',
+        escHint: 'Space to confirm · Esc for English',
+        shift: 'Shift',
+        space: 'Space',
+        backspace: 'Backspace',
+        enter: 'Enter',
+        matrasLabel: 'Matras',
+        phoneticHintHi:
+          'Type normally on your keyboard (e.g. "namaste", "mera khata") — converts live to Hindi. Hold Shift for ट/ठ/ड/ढ/ण/ष.',
+        phoneticHintOr:
+          'Type normally on your keyboard (e.g. "namaskar", "mora khata") — converts live to Odia. Hold Shift for ଟ/ଠ/ଡ/ଢ/ଣ/ଷ.',
+        inscriptHintHi:
+          'Direct InScript Key Map: each physical keyboard button inserts the Hindi character shown on the key. Hold Shift for upper characters.',
+        inscriptHintOr:
+          'Direct InScript Key Map: each physical keyboard button inserts the Odia character shown on the key. Hold Shift for upper characters.',
+      },
     },
   },
 
@@ -621,6 +667,31 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
         permissionError: 'माइक्रोफ़ोन की अनुमति नहीं मिली। कृपया ब्राउज़र में माइक की अनुमति दें।',
         unsupportedError: 'इस ब्राउज़र में वॉइस रिकॉर्डिंग उपलब्ध नहीं है।',
       },
+      keyboard: {
+        label: 'कीबोर्ड भाषा',
+        english: 'English',
+        hindi: 'हिन्दी',
+        odia: 'ଓଡ଼ିଆ',
+        phoneticMode: 'फ़ोनेटिक',
+        inscriptMode: 'की-मैप',
+        showKeys: 'कीबोर्ड दिखाएं',
+        hideKeys: 'कीबोर्ड छुपाएं',
+        typingLabel: 'टाइपिंग',
+        escHint: 'पुष्टि के लिए Space · अंग्रेज़ी के लिए Esc',
+        shift: 'Shift',
+        space: 'स्पेस',
+        backspace: 'मिटाएं',
+        enter: 'एंटर',
+        matrasLabel: 'मात्राएँ',
+        phoneticHintHi:
+          'अपने कीबोर्ड पर सामान्य टाइप करें (जैसे "namaste", "mera khata") — तुरंत हिन्दी में बदलेगा। ट/ठ/ड/ढ/ण/ष के लिए Shift दबाएं।',
+        phoneticHintOr:
+          'अपने कीबोर्ड पर सामान्य टाइप करें (जैसे "namaskar", "mora khata") — तुरंत उड़िया में बदलेगा। ଟ/ଠ/ଡ/ଢ/ଣ/ଷ के लिए Shift दबाएं।',
+        inscriptHintHi:
+          'डायरेक्ट InScript की-मैप: कीबोर्ड का हर बटन उस पर दिखाया गया हिन्दी अक्षर सीधे लिखेगा। ऊपरी अक्षरों के लिए Shift दबाएं।',
+        inscriptHintOr:
+          'डायरेक्ट InScript की-मैप: कीबोर्ड का हर बटन उस पर दिखाया गया उड़िया अक्षर सीधे लिखेगा। ऊपरी अक्षरों के लिए Shift दबाएं।',
+      },
     },
   },
 
@@ -844,6 +915,31 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
         hint: 'ଇଂରାଜୀ, ହିନ୍ଦୀ କିମ୍ବା ଓଡ଼ିଆରେ ସନ୍ଦେହଜନକ କଲ୍, SMS କିମ୍ବା ବାର୍ତ୍ତା କୁହନ୍ତୁ।',
         permissionError: 'ମାଇକ୍ରୋଫୋନ୍ ଅନୁମତି ମିଳିଲା ନାହିଁ। ଦୟାକରି ବ୍ରାଉଜର୍‌ରେ ମାଇକ୍ ଅନୁମତି ଦିଅନ୍ତୁ।',
         unsupportedError: 'ଏହି ବ୍ରାଉଜର୍‌ରେ ଭଏସ୍ ରେକର୍ଡିଂ ସମର୍ଥିତ ନୁହେଁ।',
+      },
+      keyboard: {
+        label: 'କିବୋର୍ଡ ଭାଷା',
+        english: 'English',
+        hindi: 'हिन्दी',
+        odia: 'ଓଡ଼ିଆ',
+        phoneticMode: 'ଫୋନେଟିକ୍',
+        inscriptMode: 'କି-ମ୍ୟାପ୍',
+        showKeys: 'କିବୋର୍ଡ ଦେଖାନ୍ତୁ',
+        hideKeys: 'କିବୋର୍ଡ ଲୁଚାନ୍ତୁ',
+        typingLabel: 'ଟାଇପିଂ',
+        escHint: 'ନିଶ୍ଚିତ ପାଇଁ Space · ଇଂରାଜୀ ପାଇଁ Esc',
+        shift: 'Shift',
+        space: 'ସ୍ପେସ୍',
+        backspace: 'ଲିଭାନ୍ତୁ',
+        enter: 'ଏଣ୍ଟର୍',
+        matrasLabel: 'ମାତ୍ରା',
+        phoneticHintHi:
+          'କିବୋର୍ଡରେ ସାଧାରଣ ଭାବେ ଟାଇପ୍ କରନ୍ତୁ (ଯଥା "namaste", "mera khata") — ସିଧାସଳଖ ହିନ୍ଦୀରେ ଲେଖାଯିବ। Shift ଦବାଇ ट/ठ/ड/ढ/ण/ष ଲେଖନ୍ତୁ।',
+        phoneticHintOr:
+          'କିବୋର୍ଡରେ ସାଧାରଣ ଭାବେ ଟାଇପ୍ କରନ୍ତୁ (ଯଥା "namaskar", "mora khata") — ସିଧାସଳଖ ଓଡ଼ିଆରେ ଲେଖାଯିବ। Shift ଦବାଇ ଟ/ଠ/ଡ/ଢ/ଣ/ଷ ଲେଖନ୍ତୁ।',
+        inscriptHintHi:
+          'ସିଧା InScript କି-ମ୍ୟାପ୍: ପ୍ରତ୍ୟେକ କିବୋର୍ଡ ବଟନ୍ ଦବାଇଲେ ଦେଖାଯାଇଥିବା ହିନ୍ଦୀ ଅକ୍ଷର ସିଧାସଳଖ ଲେଖାଯିବ। ଉପର ଅକ୍ଷର ପାଇଁ Shift ଦବାନ୍ତୁ।',
+        inscriptHintOr:
+          'ସିଧା InScript କି-ମ୍ୟାପ୍: ପ୍ରତ୍ୟେକ କିବୋର୍ଡ ବଟନ୍ ଦବାଇଲେ ଦେଖାଯାଇଥିବା ଓଡ଼ିଆ ଅକ୍ଷର ସିଧାସଳଖ ଲେଖାଯିବ। ଉପର ଅକ୍ଷର ପାଇଁ Shift ଦବାନ୍ତୁ।',
       },
     },
   },

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Check,
   Copy,
+  Keyboard,
   Loader2,
   RotateCcw,
   ShieldAlert,
@@ -10,7 +11,15 @@ import {
 } from 'lucide-react';
 import { SAMPLE_CASES, type TranslationContent } from '../i18n/translations.ts';
 import type { ChannelType, FraudCheckResult, Language } from '../types/fraud.ts';
+import {
+  getInscriptCharForKey,
+  transliterateWord,
+  type KeyboardLanguage,
+  type KeyboardLayoutMode,
+  type VirtualKeyDef,
+} from '../utils/indicInput.ts';
 import { LanguageBar } from './LanguageBar.tsx';
+import { MultilingualKeyboard } from './MultilingualKeyboard.tsx';
 import { SolutionVideoCard } from './SolutionVideoCard.tsx';
 
 interface CheckFraudPageProps {
@@ -18,6 +27,12 @@ interface CheckFraudPageProps {
   language: Language;
   onChangeLanguage: (lang: Language) => void;
   initialChannel?: ChannelType;
+}
+
+interface ActivePhoneticWord {
+  start: number;
+  end: number;
+  latin: string;
 }
 
 const CHANNELS: ChannelType[] = ['auto', 'sms', 'upi', 'link'];
@@ -36,7 +51,317 @@ export function CheckFraudPage({
   const [history, setHistory] = useState<FraudCheckResult[]>([]);
   const [copied, setCopied] = useState(false);
 
+  // Multilingual keyboard state
+  const [keyboardLang, setKeyboardLang] = useState<KeyboardLanguage>(language);
+  const [layoutMode, setLayoutMode] = useState<KeyboardLayoutMode>('phonetic');
+  const [showKeyboard, setShowKeyboard] = useState<boolean>(language !== 'en');
+  const [virtualShift, setVirtualShift] = useState(false);
+  const [physicalShift, setPhysicalShift] = useState(false);
+  const [activePhysicalCode, setActivePhysicalCode] = useState<string | null>(null);
+  const [activeWord, setActiveWord] = useState<ActivePhoneticWord | null>(null);
+
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const inputTextRef = useRef(inputText);
+  const activeWordRef = useRef<ActivePhoneticWord | null>(activeWord);
+  const keyHighlightTimerRef = useRef<number | null>(null);
+
+  inputTextRef.current = inputText;
+  activeWordRef.current = activeWord;
+
+  const shiftActive = physicalShift || virtualShift;
+
+  // Sync typing keyboard language when the user switches the top-level page language
+  useEffect(() => {
+    setKeyboardLang(language);
+    setActiveWord(null);
+    activeWordRef.current = null;
+    if (language !== 'en') {
+      setShowKeyboard(true);
+    }
+  }, [language]);
+
+  useEffect(() => {
+    return () => {
+      if (keyHighlightTimerRef.current !== null) {
+        window.clearTimeout(keyHighlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const phoneticSuggestions = useMemo(() => {
+    if (!activeWord || keyboardLang === 'en' || layoutMode !== 'phonetic') {
+      return [];
+    }
+    return transliterateWord(activeWord.latin, keyboardLang).candidates;
+  }, [activeWord, keyboardLang, layoutMode]);
+
+  function updateTextAndCaret(nextText: string, nextCaret: number, nextWord: ActivePhoneticWord | null) {
+    inputTextRef.current = nextText;
+    activeWordRef.current = nextWord;
+    setInputText(nextText);
+    setActiveWord(nextWord);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  }
+
+  function flashPhysicalKey(code: string) {
+    setActivePhysicalCode(code);
+    if (keyHighlightTimerRef.current !== null) {
+      window.clearTimeout(keyHighlightTimerRef.current);
+    }
+    keyHighlightTimerRef.current = window.setTimeout(() => {
+      setActivePhysicalCode(null);
+    }, 200);
+  }
+
+  function insertTextAtCursor(textToInsert: string) {
+    const el = textareaRef.current;
+    const current = inputTextRef.current;
+    const selStart = el?.selectionStart ?? current.length;
+    const selEnd = el?.selectionEnd ?? current.length;
+    const nextText = current.slice(0, selStart) + textToInsert + current.slice(selEnd);
+    const nextCaret = selStart + textToInsert.length;
+    updateTextAndCaret(nextText, nextCaret, null);
+  }
+
+  function applyPhoneticChar(ch: string, lang: 'hi' | 'or') {
+    const el = textareaRef.current;
+    const current = inputTextRef.current;
+    const selStart = el?.selectionStart ?? current.length;
+    const selEnd = el?.selectionEnd ?? current.length;
+    const word = activeWordRef.current;
+
+    if (word && selStart === selEnd && selStart === word.end) {
+      const nextLatin = word.latin + ch;
+      const converted = transliterateWord(nextLatin, lang).primary;
+      const nextText = current.slice(0, word.start) + converted + current.slice(word.end);
+      const nextEnd = word.start + converted.length;
+      updateTextAndCaret(nextText, nextEnd, {
+        start: word.start,
+        end: nextEnd,
+        latin: nextLatin,
+      });
+      return;
+    }
+
+    const converted = transliterateWord(ch, lang).primary;
+    const nextText = current.slice(0, selStart) + converted + current.slice(selEnd);
+    const nextEnd = selStart + converted.length;
+    updateTextAndCaret(nextText, nextEnd, {
+      start: selStart,
+      end: nextEnd,
+      latin: ch,
+    });
+  }
+
+  function handlePhoneticBackspace(lang: 'hi' | 'or'): boolean {
+    const el = textareaRef.current;
+    const current = inputTextRef.current;
+    const selStart = el?.selectionStart ?? current.length;
+    const selEnd = el?.selectionEnd ?? current.length;
+    const word = activeWordRef.current;
+
+    if (!word || selStart !== selEnd || selStart !== word.end) {
+      return false;
+    }
+
+    const nextLatin = word.latin.slice(0, -1);
+    if (!nextLatin) {
+      const nextText = current.slice(0, word.start) + current.slice(word.end);
+      updateTextAndCaret(nextText, word.start, null);
+      return true;
+    }
+
+    const converted = transliterateWord(nextLatin, lang).primary;
+    const nextText = current.slice(0, word.start) + converted + current.slice(word.end);
+    const nextEnd = word.start + converted.length;
+    updateTextAndCaret(nextText, nextEnd, {
+      start: word.start,
+      end: nextEnd,
+      latin: nextLatin,
+    });
+    return true;
+  }
+
+  function handleSelectCandidate(candidate: string) {
+    const word = activeWordRef.current;
+    if (!word) return;
+    const current = inputTextRef.current;
+    const nextText = current.slice(0, word.start) + candidate + current.slice(word.end);
+    const nextCaret = word.start + candidate.length;
+    updateTextAndCaret(nextText, nextCaret, null);
+  }
+
+  function handleTextareaKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Shift') {
+      setPhysicalShift(true);
+      return;
+    }
+
+    if (keyboardLang === 'en') {
+      return;
+    }
+
+    flashPhysicalKey(e.code);
+
+    // Allow browser shortcuts (Copy, Paste, Select All, Undo, etc.)
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      setActiveWord(null);
+      activeWordRef.current = null;
+      return;
+    }
+
+    // Mode 1: Direct Key Map (InScript)
+    if (layoutMode === 'inscript') {
+      const mapped = getInscriptCharForKey(
+        keyboardLang,
+        e.code,
+        e.shiftKey || virtualShift
+      );
+      if (mapped) {
+        e.preventDefault();
+        insertTextAtCursor(mapped);
+      }
+      return;
+    }
+
+    // Mode 2: Live Phonetic Transliteration
+    if (e.key === 'Escape' && activeWordRef.current) {
+      e.preventDefault();
+      const word = activeWordRef.current;
+      const current = inputTextRef.current;
+      const nextText = current.slice(0, word.start) + word.latin + current.slice(word.end);
+      updateTextAndCaret(nextText, word.start + word.latin.length, null);
+      return;
+    }
+
+    if (e.key === 'Backspace') {
+      if (handlePhoneticBackspace(keyboardLang)) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Keep URLs and UPI IDs in Latin when user types @, :, /, or domain dots right after Latin prefixes
+    if (
+      activeWordRef.current &&
+      (e.key === '@' ||
+        e.key === '/' ||
+        ((e.key === ':' || e.key === '.') &&
+          /^(https?|www)$/i.test(activeWordRef.current.latin)))
+    ) {
+      e.preventDefault();
+      const word = activeWordRef.current;
+      const current = inputTextRef.current;
+      const nextLatin = word.latin + e.key;
+      const nextText = current.slice(0, word.start) + nextLatin + current.slice(word.end);
+      const nextEnd = word.start + nextLatin.length;
+      updateTextAndCaret(nextText, nextEnd, {
+        start: word.start,
+        end: nextEnd,
+        latin: nextLatin,
+      });
+      return;
+    }
+
+    // Intercept single ASCII letters & phonetic diacritic markers (~, ^)
+    if (e.key.length === 1 && /^[a-zA-Z~^]$/.test(e.key)) {
+      e.preventDefault();
+      const ch =
+        virtualShift && !e.shiftKey && /^[a-z]$/.test(e.key)
+          ? e.key.toUpperCase()
+          : e.key;
+      applyPhoneticChar(ch, keyboardLang);
+      return;
+    }
+
+    // Any space, enter, digit, arrow, or punctuation commits the active phonetic word
+    if (activeWordRef.current) {
+      setActiveWord(null);
+      activeWordRef.current = null;
+    }
+  }
+
+  function handleTextareaKeyUp(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Shift') {
+      setPhysicalShift(false);
+    }
+    if (activePhysicalCode === e.code) {
+      setActivePhysicalCode(null);
+    }
+  }
+
+  function handleVirtualKeyPress(def: VirtualKeyDef) {
+    if (keyboardLang === 'en') return;
+    flashPhysicalKey(def.code);
+
+    if (layoutMode === 'inscript') {
+      insertTextAtCursor(shiftActive ? def.shift : def.normal);
+      return;
+    }
+
+    // Phonetic mode on-screen keys
+    if (def.code.startsWith('Digit')) {
+      insertTextAtCursor(shiftActive ? def.shift : def.normal);
+      return;
+    }
+
+    const latinChar = shiftActive ? def.latinShift : def.latin;
+    applyPhoneticChar(latinChar, keyboardLang);
+  }
+
+  function handleVirtualBackspace() {
+    flashPhysicalKey('Backspace');
+    if (keyboardLang !== 'en' && layoutMode === 'phonetic') {
+      if (handlePhoneticBackspace(keyboardLang)) {
+        return;
+      }
+    }
+
+    const el = textareaRef.current;
+    const current = inputTextRef.current;
+    const selStart = el?.selectionStart ?? current.length;
+    const selEnd = el?.selectionEnd ?? current.length;
+
+    if (selStart !== selEnd) {
+      const nextText = current.slice(0, selStart) + current.slice(selEnd);
+      updateTextAndCaret(nextText, selStart, null);
+    } else if (selStart > 0) {
+      const nextText = current.slice(0, selStart - 1) + current.slice(selEnd);
+      updateTextAndCaret(nextText, selStart - 1, null);
+    }
+  }
+
+  function handleVirtualSpace() {
+    flashPhysicalKey('Space');
+    insertTextAtCursor(' ');
+  }
+
+  function handleVirtualEnter() {
+    flashPhysicalKey('Enter');
+    insertTextAtCursor('\n');
+  }
+
+  function handleSelectKeyboardLang(nextLang: KeyboardLanguage) {
+    setKeyboardLang(nextLang);
+    setActiveWord(null);
+    activeWordRef.current = null;
+    setVirtualShift(false);
+    if (nextLang !== 'en') {
+      setShowKeyboard(true);
+    }
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
   async function runFraudCheck(overrideText?: string, overrideChannel?: ChannelType) {
+    setActiveWord(null);
+    activeWordRef.current = null;
+
     const textToVerify = (overrideText ?? inputText).trim();
     const channelToUse = overrideChannel ?? selectedChannel;
 
@@ -105,14 +430,20 @@ export function CheckFraudPage({
   }
 
   function handleSelectSample(value: string, channel: Exclude<ChannelType, 'auto'>) {
+    setActiveWord(null);
+    activeWordRef.current = null;
     setInputText(value);
+    inputTextRef.current = value;
     setSelectedChannel(channel);
     setErrorMsg(null);
     void runFraudCheck(value, channel);
   }
 
   function handleClear() {
+    setActiveWord(null);
+    activeWordRef.current = null;
     setInputText('');
+    inputTextRef.current = '';
     setResult(null);
     setErrorMsg(null);
     setCopied(false);
@@ -144,6 +475,8 @@ export function CheckFraudPage({
         ? 'bg-[#D97706]'
         : 'bg-[#16A34A]';
 
+  const kb = t.checker.keyboard;
+
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-16">
       {/* Page Header & Language Switcher */}
@@ -166,7 +499,7 @@ export function CheckFraudPage({
 
       {/* Main Two-Column Verification Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Input + Quick Samples */}
+        {/* Left Column: Input + Multilingual Keyboard + Quick Samples */}
         <section className="lg:col-span-6 bg-[#F3F7FD] border border-[#D7E3F4] rounded-2xl p-5 sm:p-6">
           <form
             onSubmit={(e) => {
@@ -204,6 +537,99 @@ export function CheckFraudPage({
               </div>
             </div>
 
+            {/* Multilingual Keyboard Script & Mode Bar */}
+            <div className="mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2547]">
+                  <Keyboard className="w-3.5 h-3.5 text-[#1E40AF]" aria-hidden="true" />
+                  <span>{kb.label}</span>
+                </span>
+
+                {keyboardLang !== 'en' && (
+                  <div className="flex items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label="Keyboard input method"
+                      className="inline-flex items-center gap-0.5 p-0.5 bg-white border border-slate-200 rounded-md"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLayoutMode('phonetic');
+                          setActiveWord(null);
+                          activeWordRef.current = null;
+                        }}
+                        aria-pressed={layoutMode === 'phonetic'}
+                        className={`px-2 py-1 text-[11px] font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          layoutMode === 'phonetic'
+                            ? 'bg-[#0F2547] text-white'
+                            : 'text-slate-600 hover:text-[#0F2547]'
+                        }`}
+                      >
+                        {kb.phoneticMode}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLayoutMode('inscript');
+                          setActiveWord(null);
+                          activeWordRef.current = null;
+                        }}
+                        aria-pressed={layoutMode === 'inscript'}
+                        className={`px-2 py-1 text-[11px] font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          layoutMode === 'inscript'
+                            ? 'bg-[#0F2547] text-white'
+                            : 'text-slate-600 hover:text-[#0F2547]'
+                        }`}
+                      >
+                        {kb.inscriptMode}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyboard((prev) => !prev)}
+                      aria-expanded={showKeyboard}
+                      className="px-2.5 py-1 text-[11px] font-semibold text-[#1E40AF] bg-white border border-[#C7D8F2] rounded-md hover:bg-[#EEF4FC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {showKeyboard ? kb.hideKeys : kb.showKeys}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div
+                role="group"
+                aria-label={kb.label}
+                className="flex flex-wrap items-center gap-1.5 p-1 bg-white border border-slate-200 rounded-lg"
+              >
+                {(
+                  [
+                    { id: 'en', label: kb.english },
+                    { id: 'hi', label: kb.hindi },
+                    { id: 'or', label: kb.odia },
+                  ] as const
+                ).map((item) => {
+                  const active = keyboardLang === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectKeyboardLang(item.id)}
+                      aria-pressed={active}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E40AF] ${
+                        active
+                          ? 'bg-[#0F2547] text-white'
+                          : 'text-slate-600 hover:text-[#0F2547] hover:bg-slate-100'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="mb-4">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <label
@@ -218,13 +644,92 @@ export function CheckFraudPage({
               </div>
 
               <textarea
+                ref={textareaRef}
                 id="fraud-input-box"
-                rows={6}
+                lang={keyboardLang}
+                rows={5}
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  inputTextRef.current = val;
+                  setInputText(val);
+                  if (activeWordRef.current) {
+                    setActiveWord(null);
+                    activeWordRef.current = null;
+                  }
+                }}
+                onKeyDown={handleTextareaKeyDown}
+                onKeyUp={handleTextareaKeyUp}
+                onClick={() => {
+                  if (activeWordRef.current) {
+                    setActiveWord(null);
+                    activeWordRef.current = null;
+                  }
+                }}
+                onBlur={() => {
+                  setPhysicalShift(false);
+                  setActivePhysicalCode(null);
+                }}
                 placeholder={t.checker.placeholder}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm sm:text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-[#0F2547] focus:outline-none focus:ring-2 focus:ring-[#0F2547]/15 leading-relaxed"
               />
+
+              {/* Live Phonetic Candidate Suggestions Bar */}
+              {activeWord && phoneticSuggestions.length > 0 && (
+                <div className="mt-2 px-3 py-2 rounded-lg bg-white border border-[#C7D8F2] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-slate-500 mr-1">
+                      {kb.typingLabel}{' '}
+                      <span className="font-mono text-[#0F2547]">{activeWord.latin}</span>:
+                    </span>
+                    {phoneticSuggestions.map((word, idx) => (
+                      <button
+                        key={`${word}-${idx}`}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleSelectCandidate(word)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          idx === 0
+                            ? 'bg-[#0F2547] text-white border-[#0F2547]'
+                            : 'bg-[#F8FAFC] text-[#0F2547] border-slate-200 hover:bg-[#EEF4FC]'
+                        }`}
+                      >
+                        {word}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[11px] text-slate-500 whitespace-nowrap">
+                    {kb.escHint}
+                  </span>
+                </div>
+              )}
+
+              {/* Interactive Synchronized Hindi / Odia Keyboard */}
+              {keyboardLang !== 'en' && showKeyboard && (
+                <MultilingualKeyboard
+                  keyboardLang={keyboardLang}
+                  layoutMode={layoutMode}
+                  activePhysicalCode={activePhysicalCode}
+                  shiftActive={shiftActive}
+                  onToggleShift={() => setVirtualShift((prev) => !prev)}
+                  onPressKey={handleVirtualKeyPress}
+                  onInsertRawChar={insertTextAtCursor}
+                  onBackspace={handleVirtualBackspace}
+                  onSpace={handleVirtualSpace}
+                  onEnter={handleVirtualEnter}
+                  labels={{
+                    shift: kb.shift,
+                    space: kb.space,
+                    backspace: kb.backspace,
+                    enter: kb.enter,
+                    matrasLabel: kb.matrasLabel,
+                    phoneticHint:
+                      keyboardLang === 'hi' ? kb.phoneticHintHi : kb.phoneticHintOr,
+                    inscriptHint:
+                      keyboardLang === 'hi' ? kb.inscriptHintHi : kb.inscriptHintOr,
+                  }}
+                />
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -504,8 +1009,11 @@ export function CheckFraudPage({
                     <tr
                       key={item.id}
                       onClick={() => {
+                        setActiveWord(null);
+                        activeWordRef.current = null;
                         setResult(item);
                         setInputText(item.input);
+                        inputTextRef.current = item.input;
                       }}
                       className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors cursor-pointer"
                     >
