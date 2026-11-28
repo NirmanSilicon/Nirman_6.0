@@ -2,7 +2,6 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
   SMOOTH_TRACK_COORDS,
   SMOOTH_NH16_COORDS,
-  SMOOTH_CONGESTION_AHEAD_COORDS,
 } from '../../services/corridorData';
 import { REGIONAL_PLACES } from './mapConstants';
 import { registerTrainSprites } from './trainSprite';
@@ -124,13 +123,12 @@ export function initCorridorMapLayers(
     },
   });
 
-  // 4. Affected Delay Section (Ahead of train: Cuttack toward Barang / Bhubaneswar)
+  // 4. Affected Delay Section (hidden by default until active phantom_freights exist)
   map.addSource('freight-hazard-source', {
     type: 'geojson',
     data: {
-      type: 'Feature',
-      properties: { name: 'Delay Section Ahead' },
-      geometry: { type: 'LineString', coordinates: SMOOTH_CONGESTION_AHEAD_COORDS },
+      type: 'FeatureCollection',
+      features: [],
     },
   });
 
@@ -140,6 +138,7 @@ export function initCorridorMapLayers(
     type: 'line',
     source: 'freight-hazard-source',
     layout: {
+      visibility: 'none',
       'line-cap': 'round',
       'line-join': 'round',
     },
@@ -156,6 +155,7 @@ export function initCorridorMapLayers(
     type: 'line',
     source: 'freight-hazard-source',
     layout: {
+      visibility: 'none',
       'line-cap': 'round',
       'line-join': 'round',
     },
@@ -166,16 +166,12 @@ export function initCorridorMapLayers(
     },
   });
 
-  // Delay badge: Plain passenger copy "Goods Train Ahead (~14m delay)" with crisp white halo
+  // Delay badge: hidden by default until active phantom_freights exist
   map.addSource('freight-badge-source', {
     type: 'geojson',
     data: {
-      type: 'Feature',
-      properties: { label: '⚠ Goods Train Ahead (~14m delay)' },
-      geometry: {
-        type: 'Point',
-        coordinates: [85.856, 20.431], // Midpoint Cuttack to Barang
-      },
+      type: 'FeatureCollection',
+      features: [],
     },
   });
 
@@ -184,6 +180,7 @@ export function initCorridorMapLayers(
     type: 'symbol',
     source: 'freight-badge-source',
     layout: {
+      visibility: 'none',
       'text-field': ['get', 'label'],
       'text-size': 12,
       'text-offset': [0, -1.4],
@@ -451,8 +448,8 @@ export function initCorridorMapLayers(
       'text-field': [
         'case',
         ['get', 'is_target'],
-        ['concat', ['get', 'train_no'], ' • ', ['get', 'train_name']],
-        ['concat', ['get', 'train_no'], ' (+', ['to-string', ['get', 'delay_mins']], 'm)'],
+        ['concat', ['get', 'train_no'], ' • ', ['get', 'train_name'], ' [R', ['to-string', ['coalesce', ['get', 'priority_rank'], 3]], ']'],
+        ['concat', ['get', 'train_no'], ' [R', ['to-string', ['coalesce', ['get', 'priority_rank'], 3]], '] (+', ['to-string', ['get', 'delay_mins']], 'm)'],
       ],
       'text-size': 12,
       'text-offset': [1.6, 0],

@@ -168,21 +168,38 @@ def simulate_corridor_overtakes(
             hold_mins = round(float(loop_hold_override_mins), 1)
             total_loop_hold_mins += hold_mins
             overtakes_count += 1
-            vande_master = trains_master_map.get("22895", {})
-            vande_name = vande_master.get("train_name", "Vande Bharat Express")
+            # Pick the highest-rank trailing train still behind this station as the active overtake cause
+            active_overtaker = next(
+                (
+                    (ts, tm)
+                    for ts, tm in sorted(
+                        trailing_high_priority,
+                        key=lambda pair: pair[1].get("priority_rank", pair[0].priority_rank),
+                        reverse=True,
+                    )
+                    if (ts.chainage_km < stn_km if direction == "DN" else ts.chainage_km > stn_km)
+                ),
+                None,
+            )
+            if active_overtaker:
+                over_no = active_overtaker[0].train_no
+                over_name = active_overtaker[1].get("train_name", active_overtaker[0].train_name)
+            else:
+                over_no = "22895"
+                over_name = trains_master_map.get("22895", {}).get("train_name", "Vande Bharat Express")
             causal_cards.append(
                 CausalCard(
                     event="PRIORITY_OVERTAKE_HOLD",
                     station_code=stn_code,
                     station_name=stn_name,
                     added_delay_mins=hold_mins,
-                    caused_by_train=f"22895 {vande_name}",
-                    human_message=f"Holding at {stn_name} Loop Line (~{hold_mins:.0f}m left) for priority overtake clearance",
+                    caused_by_train=f"{over_no} {over_name}",
+                    human_message=f"Holding at {stn_name} Loop Line (~{hold_mins:.0f}m left) for {over_no} {over_name} overtake",
                 )
             )
             loop_occupancy[stn_code].append((arr_epoch, arr_epoch + int(hold_mins * 60)))
             current_sim_time += int(hold_mins * 60)
-            overtaken_trains.add("22895")
+            overtaken_trains.add(over_no)
         else:
             for trail_state, trail_master in trailing_high_priority:
                 if trail_state.train_no in overtaken_trains:

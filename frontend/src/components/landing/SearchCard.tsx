@@ -205,6 +205,11 @@ const TrainCardIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6 
   </svg>
 );
 
+interface StationOption {
+  code: string;
+  name: string;
+}
+
 interface TrainResultRowProps {
   train: AllPilotTrain;
   isSelected: boolean;

@@ -612,3 +612,97 @@ async def test_khurda_road_junction_cascade_scenario():
     dhauli = next(t for t in snapshot["trains"] if t.train_no == "12821")
     assert dhauli.current_station == "KUR"
     assert dhauli.speed_kmph == 0.0
+
+
+@pytest.mark.asyncio
+async def test_rank4_two_phase_double_cascade_overtake():
+    """Verify Rank 4 (58001) yields to Rank 2 (12821) at BRAG, resumes, then stops when Rank 1 (22895) nears."""
+    provider = DemoSimulationProvider(speed_multiplier=30.0)
+    assert "58001" in provider._trains
+    assert provider._trains["58001"]["priority_rank"] == 4
+
+    # Phase 1: 58001 reaches BRAG (128 km) before 12821 passes -> halts at BRAG and reports loop hold
+    for _ in range(12):
+        await provider.advance_simulation(elapsed_wall_seconds=1.0)
+        if provider._trains["58001"]["status"] == "AT_STATION_HALT":
+            break
+    assert provider._trains["58001"]["current_station"] == "BRAG"
+    assert provider._trains["58001"]["speed_kmph"] == 0.0
+    assert provider.get_all_remaining_loop_holds()["58001"] is not None
+
+    # Advance until 12821 passes BRAG + 3 km -> 58001 resumes running (70 km/h)
+    resumed_after_r2 = False
+    for _ in range(20):
+        await provider.advance_simulation(elapsed_wall_seconds=1.0)
+        if provider._trains["58001"].get("_r4_overtaken_r2") and provider._trains["58001"]["speed_kmph"] > 0:
+            resumed_after_r2 = True
+            break
+    assert resumed_after_r2
+
+    # Advance until 22895 enters 18 km range of 58001's next loop -> 58001 halts again, then clears after 22895 passes
+    halted_for_r1 = False
+    resumed_after_r1 = False
+    for _ in range(60):
+        await provider.advance_simulation(elapsed_wall_seconds=1.0)
+        t4 = provider._trains["58001"]
+        if t4.get("_r4_overtaken_r2") and not t4.get("_r4_overtaken_r1") and t4["status"] == "AT_STATION_HALT":
+            halted_for_r1 = True
+        if t4.get("_r4_overtaken_r1") and t4["speed_kmph"] > 0:
+            resumed_after_r1 = True
+            break
+    assert halted_for_r1
+    assert resumed_after_r1
+
+
+@pytest.mark.asyncio
+async def test_trailing_vande_bharat_slows_behind_goods_and_ahead_train_unaffected():
+    """
+    Verify realistic block occupancy for hidden goods trains:
+    1. A train already ahead of the goods rake stays at normal cruise speed (not slowed).
+    2. Rank 4 (58001) and Rank 1 (22895) behind the uncleared goods rake both slow down (~28 km/h)
+       and cannot pass the goods rake until it clears into the 750m loop, then both restore speed.
+    """
+    provider = DemoSimulationProvider(speed_multiplier=10.0)
+    # Put 12821 well ahead past KUR at 166 km (unaffected), 58001 at 146 km, and 22895 closing behind at 144.5 km
+    provider._trains["12821"]["chainage_km"] = 166.0
+    provider._trains["12821"]["next_station"] = "KAL"
+    provider._trains["58001"]["chainage_km"] = 146.0
+    provider._trains["58001"]["_r4_overtaken_r2"] = True
+    provider._trains["22895"]["chainage_km"] = 144.5
+    provider.spawn_random_goods_train(block_id="DN_BBS_KUR", seed=42)
+    g = provider._hidden_goods_trains[0]
+    g["chainage_km"] = 148.0  # Ahead of 58001/22895, behind 12821
+
+    await provider.advance_simulation(elapsed_wall_seconds=1.5)  # 15 sim secs -> 22895 & 58001 catch up
+    assert provider._trains["12821"]["speed_kmph"] == 95.0
+    assert provider._trains["58001"]["speed_kmph"] == 28.0
+    assert provider._trains["22895"]["speed_kmph"] == 28.0
+    assert provider._trains["58001"]["chainage_km"] < g["chainage_km"]
+    assert provider._trains["22895"]["chainage_km"] < g["chainage_km"]
+
+    # Advance until goods rake clears into KUR (162 km) loop -> Vande Bharat resumes 160 km/h and phantom_freights clears
+    for _ in range(130):
+        await provider.advance_simulation(elapsed_wall_seconds=1.5)
+        if g.get("cleared"):
+            break
+    assert g.get("cleared") is True
+    await provider.advance_simulation(elapsed_wall_seconds=0.5)
+    assert provider._trains["22895"]["speed_kmph"] == 160.0
+    snap_cleared = await provider.get_corridor_snapshot()
+    assert snap_cleared["phantom_freights"] == []
+
+
+@pytest.mark.asyncio
+async def test_scenario_freight_clears_after_all_same_dir_trains_pass_block():
+    """Verify DHAULI_CASCADE static DN_CTC_BRAG shadow clears once overtake ends and all DN trains pass BRAG."""
+    provider = DemoSimulationProvider(speed_multiplier=30.0, scenario_mode=True, scenario_name="DHAULI_CASCADE")
+    assert "DN_CTC_BRAG" in provider._injected_freights
+    for _ in range(120):
+        await provider.advance_simulation(elapsed_wall_seconds=1.5)
+        if "DN_CTC_BRAG" not in provider._injected_freights:
+            break
+    assert "DN_CTC_BRAG" not in provider._injected_freights
+    snap = await provider.get_corridor_snapshot()
+    assert snap["phantom_freights"] == []
+
+

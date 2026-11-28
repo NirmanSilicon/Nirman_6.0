@@ -204,6 +204,7 @@ export const ArrivalConnectionCard: React.FC = () => {
           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
             <span className="text-[13px] font-bold tracking-wide text-slate-500 uppercase tabular-nums">
               {trainIdentity.trainNo} · {trainDirection}
+              {activeTrain?.priority_rank != null ? ` · Rank ${activeTrain.priority_rank}` : ''}
             </span>
             <h2 className="text-[19px] font-extrabold text-[#0F294A] leading-tight tracking-tight break-words">
               {trainIdentity.trainName}
@@ -323,6 +324,23 @@ export const ArrivalConnectionCard: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs tabular-nums whitespace-nowrap">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                   <span>+{selectedDelayMins}m delay</span>
+                </span>
+              )}
+
+              {activeTrain && (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold border shadow-2xs tabular-nums whitespace-nowrap ${
+                    activeTrain.priority_rank === 1
+                      ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                      : activeTrain.priority_rank === 2
+                        ? 'bg-sky-50 text-sky-800 border-sky-200'
+                        : activeTrain.priority_rank === 4
+                          ? 'bg-purple-50 text-purple-800 border-purple-200'
+                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                  title="Dispatch Priority Rank (1 = Highest)"
+                >
+                  Rank {activeTrain.priority_rank}
                 </span>
               )}
 

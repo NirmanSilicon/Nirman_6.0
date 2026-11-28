@@ -86,6 +86,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "current_station": None,
                     "next_station": "BZN",
                 },
+                "68001": {
+                    "name": "Howrah–Kharagpur MEMU",
+                    "direction": "DN",
+                    "priority_rank": 4,
+                    "chainage_km": 24.0,
+                    "speed_kmph": 70.0,
+                    "delay_mins": 0.0,
+                    "status": "RUNNING_NORMAL",
+                    "current_station": None,
+                    "next_station": "ULB",
+                },
             }
             self._injected_freights = {"DN_SRC_ULB": 20.0}
             self.rain_mm_hr = 0.0
@@ -135,6 +146,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "current_station": None,
                     "next_station": "PKU",
                 },
+                "68001": {
+                    "name": "Howrah–Kharagpur MEMU",
+                    "direction": "DN",
+                    "priority_rank": 4,
+                    "chainage_km": 68.0,
+                    "speed_kmph": 70.0,
+                    "delay_mins": 0.0,
+                    "status": "RUNNING_NORMAL",
+                    "current_station": None,
+                    "next_station": "PKU",
+                },
             }
             self._injected_freights = {"DN_MCA_PKU": 20.0}
             self.rain_mm_hr = 0.0
@@ -174,6 +196,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "status": "RUNNING_NORMAL",
                     "current_station": None,
                     "next_station": "BBS",
+                },
+                "58001": {
+                    "name": "Bhadrak-Puri Passenger",
+                    "direction": "DN",
+                    "priority_rank": 4,
+                    "chainage_km": 122.0,
+                    "speed_kmph": 70.0,
+                    "delay_mins": 0.0,
+                    "status": "RUNNING_NORMAL",
+                    "current_station": None,
+                    "next_station": "BRAG",
                 },
             }
             self._injected_freights = {}
@@ -217,6 +250,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "current_station": None,
                     "next_station": "KUR",
                 },
+                "58001": {
+                    "name": "Bhadrak-Puri Passenger",
+                    "direction": "DN",
+                    "priority_rank": 4,
+                    "chainage_km": 170.0,
+                    "speed_kmph": 70.0,
+                    "delay_mins": 0.0,
+                    "status": "RUNNING_NORMAL",
+                    "current_station": None,
+                    "next_station": "PURI",
+                },
             }
             self._injected_freights = {"DN_KUR_PURI": 20.0}
             self.rain_mm_hr = 0.0
@@ -257,6 +301,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "current_station": None,
                     "next_station": "BBS",
                 },
+                "58001": {
+                    "name": "Bhadrak-Puri Passenger",
+                    "direction": "DN",
+                    "priority_rank": 4,
+                    "chainage_km": 132.0,
+                    "speed_kmph": 70.0,
+                    "delay_mins": 0.0,
+                    "status": "RUNNING_NORMAL",
+                    "current_station": None,
+                    "next_station": "BBS",
+                },
             }
             self._injected_freights = {"DN_CTC_BRAG": 20.0}
             self.rain_mm_hr = 2.0
@@ -280,12 +335,12 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "name": "Howrah–Ranchi Vande Bharat Express",
                         "direction": "DN",
                         "priority_rank": 1,
-                        "chainage_km": 20.0,
+                        "chainage_km": 5.0,
                         "speed_kmph": 160.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_HIGH_SPEED",
                         "current_station": None,
-                        "next_station": "ULB",
+                        "next_station": "SRC",
                     },
                     "12822": {
                         "name": "Steel Express",
@@ -302,7 +357,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "name": "Howrah–Kharagpur MEMU",
                         "direction": "DN",
                         "priority_rank": 4,
-                        "chainage_km": 65.0,
+                        "chainage_km": 68.0,
                         "speed_kmph": 70.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_NORMAL",
@@ -552,6 +607,30 @@ class DemoSimulationProvider(CorridorDataProvider):
                     v_spd = max(60.0, float(vande.get("speed_kmph", 130.0)))
                     rem_mins = max(0.5, ((self._overtake_target_km + 3.0 - v_km) / v_spd) * 60.0)
                     result["12821"] = round(rem_mins, 2)
+
+        # Also report live loop-line overtake hold for Rank 4 (58001 / 68001) during Phase 1 or Phase 2
+        for t_no, t in self._trains.items():
+            if t.get("priority_rank") != 4 or t.get("status") != "AT_STATION_HALT":
+                continue
+            cur_stn = t.get("current_station")
+            if not cur_stn:
+                continue
+            if not t.get("_r4_overtaken_r2", False):
+                r4_loop_code = "PKU" if self.corridor_id == "SER_HWH_KGP" else "BRAG"
+                r4_loop_km = 71.0 if self.corridor_id == "SER_HWH_KGP" else 128.0
+                if cur_stn == r4_loop_code:
+                    r2 = self._trains.get("12821", {})
+                    r2_km = float(r2.get("chainage_km", 0.0))
+                    r2_spd = max(50.0, float(r2.get("speed_kmph", 95.0)))
+                    rem_mins = max(0.5, ((r4_loop_km + 3.0 - r2_km) / r2_spd) * 60.0)
+                    result[t_no] = round(rem_mins, 2)
+            elif not t.get("_r4_overtaken_r1", False) and cur_stn == t.get("_r4_r1_loop_code"):
+                r1_loop_km = float(t.get("_r4_r1_loop_km", 0.0))
+                vande = self._trains.get("22895", {})
+                v_km = float(vande.get("chainage_km", 0.0))
+                v_spd = max(60.0, float(vande.get("speed_kmph", 160.0)))
+                rem_mins = max(0.5, ((r1_loop_km + 3.0 - v_km) / v_spd) * 60.0)
+                result[t_no] = round(rem_mins, 2)
         return result
 
     def spawn_random_goods_train(
@@ -910,6 +989,30 @@ class DemoSimulationProvider(CorridorDataProvider):
             "DN_CTC_BRAG": ("DN", 115.0, 128.0),
             "UP_KUR_BBS": ("UP", 143.0, 162.0),
         }
+
+        # Auto-clear static scenario/injected freight blocks once overtake finishes & all active same-direction trains clear the block
+        if isinstance(self._injected_freights, dict) and not self._hold_until_overtaken:
+            cause_blocks = set(self._freight_cause_blocks.values())
+            for blk_id in list(self._injected_freights.keys()):
+                if blk_id in random_active_blocks or blk_id in self._random_freight_blocks or blk_id in cause_blocks:
+                    continue
+                bounds = block_lookup.get(blk_id) or fallback_bounds.get(blk_id)
+                if bounds is None:
+                    continue
+                f_dir, f_lo, f_hi = bounds
+                same_dir_active = [
+                    t for t in self._trains.values()
+                    if t.get("direction") == f_dir and t.get("status") != "AT_TERMINUS"
+                ]
+                cleared_by_all = (
+                    all(float(t["chainage_km"]) > f_hi + 0.1 for t in same_dir_active)
+                    if f_dir == "DN"
+                    else all(float(t["chainage_km"]) < f_lo - 0.1 for t in same_dir_active)
+                )
+                if cleared_by_all:
+                    self._injected_freights.pop(blk_id, None)
+                    self._detected_freight_meta.pop(blk_id, None)
+
         active_freight_zones: list[tuple[str, float, float]] = []
         if isinstance(self._injected_freights, dict):
             freight_iter = [
@@ -1087,18 +1190,11 @@ class DemoSimulationProvider(CorridorDataProvider):
                     if g.get("cleared") or g["direction"] != direction:
                         continue
                     gap = (float(g["chainage_km"]) - km) if direction == "DN" else (km - float(g["chainage_km"]))
-                    if -0.5 <= gap <= 3.0:
+                    if -0.5 <= gap <= 4.0:
                         return g
                 return None
 
             blocking_goods = _find_blocking_goods(t["direction"], float(t["chainage_km"]))
-            # During active overtake at Barang, Khurda Road, Bhubaneswar, Mecheda, or Santragachi, Vande Bharat overtakes on the clear mainline
-            if (
-                self._hold_until_overtaken
-                and self._overtake_target_code in ("BRAG", "KUR", "BBS", "MCA", "SRC")
-                and t_no == "22895"
-            ):
-                blocking_goods = None
 
             # Enforce physical speed drop inside any active goods train block area
             if blocking_goods is not None and t["status"] != "AT_STATION_HALT":
@@ -1194,12 +1290,16 @@ class DemoSimulationProvider(CorridorDataProvider):
                         )
                         t["delay_mins"] = self._compute_current_delay(t_no)
                         continue
-                    if not in_freight_zone and not cause_active:
+                    if not in_freight_zone and not cause_active and blocking_goods is None:
                         t["speed_kmph"] = 45.0 if (target_km - t["chainage_km"]) < 3.0 else 55.0
                         t["status"] = "RUNNING_NORMAL"
                     t["current_station"] = None
                     t["next_station"] = target_code
                     new_km = min(target_km, t["chainage_km"] + t["speed_kmph"] * delta_hours)
+                    if blocking_goods is not None and not blocking_goods.get("cleared"):
+                        g_km = float(blocking_goods["chainage_km"])
+                        if float(t["chainage_km"]) <= g_km:
+                            new_km = min(new_km, max(float(t["chainage_km"]), g_km - 0.6))
                     t["chainage_km"] = round(new_km, 2)
                     if t["chainage_km"] >= target_km:
                         t["status"] = "AT_STATION_HALT"
@@ -1230,7 +1330,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                 if not t.get("_r4_overtaken_r2", False):
                     r4_loop_km = 71.0 if self.corridor_id == "SER_HWH_KGP" else 128.0
                     r4_loop_code = "PKU" if self.corridor_id == "SER_HWH_KGP" else "BRAG"
-                    if r2_km >= r4_loop_km + 3.0:
+                    if float(t["chainage_km"]) > r4_loop_km + 1.0 or r2_km >= r4_loop_km + 3.0:
                         t["_r4_overtaken_r2"] = True
                         if not in_freight_zone and not cause_active:
                             t["status"] = "RUNNING_NORMAL"
@@ -1270,16 +1370,14 @@ class DemoSimulationProvider(CorridorDataProvider):
                         r1_loop_code = str(t["_r4_r1_loop_code"])
                         if vande_km >= r1_loop_km + 3.0:
                             t["_r4_overtaken_r1"] = True
+                            t.pop("_r4_in_overtake_hold", None)
                             if not in_freight_zone and not cause_active:
                                 t["status"] = "RUNNING_NORMAL"
                                 t["speed_kmph"] = base_speed
                             t["current_station"] = None
                             t["next_station"] = _next_stn("DN", t["chainage_km"], t_no)
-                        elif (
-                            t["status"] == "AT_STATION_HALT"
-                            and t.get("current_station") == r1_loop_code
-                            and float(t["chainage_km"]) >= r1_loop_km
-                        ) or (0.0 <= (r1_loop_km - vande_km) <= 18.0):
+                        elif t.get("_r4_in_overtake_hold", False) or (0.0 <= (r1_loop_km - vande_km) <= 18.0):
+                            t["_r4_in_overtake_hold"] = True
                             if float(t["chainage_km"]) >= r1_loop_km:
                                 t["chainage_km"] = r1_loop_km
                                 t["status"] = "AT_STATION_HALT"
@@ -1290,19 +1388,23 @@ class DemoSimulationProvider(CorridorDataProvider):
                                 )
                                 t["delay_mins"] = self._compute_current_delay(t_no)
                                 continue
-                            if not in_freight_zone and not cause_active:
-                                t["speed_kmph"] = 45.0 if (r1_loop_km - float(t["chainage_km"])) < 3.0 else 55.0
+                            if not in_freight_zone and not cause_active and blocking_goods is None:
+                                t["speed_kmph"] = base_speed
                                 t["status"] = "RUNNING_NORMAL"
                             t["current_station"] = None
                             t["next_station"] = r1_loop_code
                             new_km = min(r1_loop_km, float(t["chainage_km"]) + float(t["speed_kmph"]) * delta_hours)
+                            if blocking_goods is not None and not blocking_goods.get("cleared"):
+                                g_km = float(blocking_goods["chainage_km"])
+                                if float(t["chainage_km"]) <= g_km:
+                                    new_km = min(new_km, max(float(t["chainage_km"]), g_km - 0.6))
                             t["chainage_km"] = round(new_km, 2)
                             if t["chainage_km"] >= r1_loop_km:
                                 t["status"] = "AT_STATION_HALT"
                                 t["current_station"] = r1_loop_code
                                 t["speed_kmph"] = 0.0
                             continue
-                        elif float(t["chainage_km"]) >= r1_loop_km:
+                        elif float(t["chainage_km"]) >= r1_loop_km and t["status"] != "AT_STATION_HALT":
                             next_loop = next(
                                 (
                                     s

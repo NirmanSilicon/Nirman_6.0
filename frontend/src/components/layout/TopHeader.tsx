@@ -37,6 +37,7 @@ export const TopHeader: React.FC = () => {
   };
 
   const trainIdentity = getTrainIdentity(selectedTrain, activeSnapshot);
+  const activeTrain = activeSnapshot.trains.find((t) => t.train_no === selectedTrain);
 
   const simSpeed = activeSnapshot.speed_multiplier || 1;
   const clockAnchorRef = useRef<{ tickUtc: number; syncedAtMs: number; speed: number }>({
@@ -161,6 +162,11 @@ export const TopHeader: React.FC = () => {
             <span className="text-slate-600 font-sans font-medium truncate max-w-[120px] xl:max-w-[170px]">
               {trainIdentity.trainName}
             </span>
+            {activeTrain?.priority_rank != null && (
+              <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">
+                P{activeTrain.priority_rank}
+              </span>
+            )}
           </div>
         </div>
       </div>
