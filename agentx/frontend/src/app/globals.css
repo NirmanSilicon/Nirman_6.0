@@ -375,3 +375,14 @@ details[open] > summary .lucide-chevron-down { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Fade the workspace masthead into the paper editor surface. */
+body:has(.page-intro) {
+  background: linear-gradient(to bottom, transparent, white), radial-gradient(ellipse at 72% 28%, #fbd6c5 0%, transparent 55%),
+        radial-gradient(ellipse at 26% 22%, #eee8f3 0%, transparent 56%),
+        linear-gradient(115deg, #f2f5f8, #fcf0df);
+  background-size: 100% 350px;
+  background-repeat: no-repeat;
+  background-color: white;
+}
+.trigger-surface { background: linear-gradient(108deg, #fff4e8 0%, #fbe1d1 58%, #f9d3be 100%); }

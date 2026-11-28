@@ -8,7 +8,7 @@ const config: NextConfig = {
   async rewrites() {
     const map = (sources: string[]) => sources.map(source => ({ source, destination: backend + source }));
     return {
-      beforeFiles: map(["/dashboard", "/sandbox", "/sandbox-sites/:path*", "/fake-vendor-site", "/fake-blog-scrape", "/trap/vendor-portal"]),
+      beforeFiles: [{ source: "/web-scraper", destination: backend + "/" }, ...map(["/dashboard", "/sandbox", "/sandbox-sites/:path*", "/fake-vendor-site", "/fake-blog-scrape", "/trap/vendor-portal"])],
       afterFiles: [],
       fallback: map(["/v1/:path*", "/sandbox/api/:path*", "/api/:path*", "/playground/api/:path*"]),
     };

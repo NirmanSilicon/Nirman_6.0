@@ -28,6 +28,6 @@ if (-not (Test-Frontend)) {
         if ($server.HasExited) { break }
         Start-Sleep -Milliseconds 400
     }
-    if (-not $ready) { throw 'Frontend did not become ready. Check reports/server.err.log and the Python backend on port 18083.' }
+    if (-not $ready) { throw 'Frontend did not become ready. Check reports/server.err.log and the Python backend on port 8010.' }
 }
 Write-Output 'Agent-X React playground: http://localhost:18084/playground'

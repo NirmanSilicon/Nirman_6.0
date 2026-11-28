@@ -115,7 +115,7 @@ export default function Playground() {
     <a className="skip-link" href="#attack-input">Skip to attack input</a>
     <header className="site-header"><div className="nav-inner">
       <a className="brand" href="/"><Shield size={22} strokeWidth={1.7} /><span>Agent-X</span></a>
-      <nav aria-label="Main navigation"><a className="current" href="/playground" aria-current="page">Playground</a><a href="/sandbox">Sandbox<ArrowUpRight size={13} /></a><a href="/dashboard">Audit<ArrowUpRight size={13} /></a></nav>
+      <nav aria-label="Main navigation"><a className="current" href="/playground" aria-current="page">Playground</a><a href="/web-scraper">Web scraper</a><a href="/sandbox">Sandbox<ArrowUpRight size={13} /></a><a href="/dashboard">Audit<ArrowUpRight size={13} /></a></nav>
       <span className="connection-state"><span className={catalog ? "connected-dot" : ""} />{catalog ? "Backend connected" : error ? "Connection unavailable" : "Connecting"}</span>
     </div></header>
     <main>
