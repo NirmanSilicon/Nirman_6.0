@@ -1,0 +1,70 @@
+{% extends 'privacy/base.html' %}
+{% block title %}Privacy Policy Decoder · MyPrivacyCheck{% endblock %}
+{% block content %}
+<section class="page-wrap content-page decoder-page">
+  <div class="content-hero decoder-hero">
+    <span class="eyebrow">PRIVACY TOOLKIT</span>
+    <h1>Privacy Policy Decoder</h1>
+    <p>Paste a policy to find plain-language indicators about the data it discusses, how it may be used, and wording worth reading closely.</p>
+  </div>
+
+  <div class="decoder-notice" role="note">
+    <strong>How to read this report</strong>
+    <p>This tool uses simple keyword rules. Its findings are indicators, not legal conclusions or a guarantee that a policy or service is safe. A topic not found here may still be covered using different wording. Your text is analyzed for this response and is not saved by MyPrivacyCheck.</p>
+  </div>
+
+  <form class="decoder-form panel" method="post">
+    {% csrf_token %}
+    <label for="policy-text">Privacy policy text</label>
+    <p class="decoder-help">Paste the policy text here (up to {{ max_policy_chars }} characters). This tool does not fetch websites automatically.</p>
+    {% if error %}<p class="decoder-error" role="alert">{{ error }}</p>{% endif %}
+    <textarea id="policy-text" name="policy_text" rows="12" maxlength="{{ max_policy_chars }}" placeholder="Paste the privacy policy text you want to review..." required>{{ policy_text }}</textarea>
+    <div class="decoder-submit-row">
+      <span class="decoder-help">Do not paste passwords, account credentials, or other sensitive information.</span>
+      <button class="button" type="submit">Decode policy</button>
+    </div>
+  </form>
+
+  {% if analysis %}
+  <section class="decoder-report" aria-labelledby="decoder-report-title">
+    <div class="decoder-report-heading">
+      <div><span class="eyebrow">RULE-BASED INDICATORS</span><h2 id="decoder-report-title">What the text mentions</h2></div>
+      <span class="decoder-context">Based only on the text you pasted</span>
+    </div>
+    <div class="decoder-category-grid">
+      {% for category in analysis.categories %}
+      <article class="decoder-category panel">
+        <div class="decoder-category-heading">
+          <h3>{{ category.title }}</h3>
+          <span class="decoder-status {% if category.found %}is-found{% else %}is-not-found{% endif %}">{{ category.status }}</span>
+        </div>
+        <p>{{ category.description }}</p>
+        <p class="decoder-summary">{{ category.summary }}</p>
+        {% if category.evidence %}
+        <ul class="decoder-evidence">
+          {% for excerpt in category.evidence %}<li><blockquote>{{ excerpt }}</blockquote></li>{% endfor %}
+        </ul>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+
+    <section class="decoder-unclear panel" aria-labelledby="decoder-unclear-title">
+      <div class="decoder-report-heading">
+        <div><span class="eyebrow">WORTH A CLOSER READ</span><h2 id="decoder-unclear-title">Potentially broad wording</h2></div>
+      </div>
+      {% if analysis.unclear_sections %}
+      <p class="decoder-help">These phrases can leave details open-ended. Review each excerpt in the context of the full policy.</p>
+      <ul class="decoder-unclear-list">
+        {% for item in analysis.unclear_sections %}
+        <li><blockquote>{{ item.excerpt }}</blockquote><ul>{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="decoder-help">No wording from this tool's limited list of broad phrases was detected. This does not mean every section is clear or complete.</p>
+      {% endif %}
+    </section>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
