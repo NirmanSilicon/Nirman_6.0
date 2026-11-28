@@ -8,7 +8,7 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const multer = require('multer');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const { checkConnection } = require('./database');
+const { checkConnection, query } = require('./database');
 const {
   initDatabaseSchema,
   getAllStandards,
@@ -50,6 +50,7 @@ const {
   suggestProducts,
   BIS_DIVISION_COUNCILS
 } = require('./productDiscovery');
+const updateEngine = require('./services/updateEngine');
 const {
   extractUniversalRequirements
 } = require('./universalRequirementProfiles');
@@ -151,10 +152,19 @@ app.use(express.json());
 
 // Serve static frontend files (index.html, style.css, script.js)
 app.use(express.static(__dirname));
+app.use('/module2', express.static(path.join(__dirname, 'public/module2')));
 
-// Explicit route for root path
+// Module 2 Post-Tender Advisory REST API
+const module2Router = require('./routes/module2');
+app.use('/api/module2', module2Router);
+
+// Explicit routes for portals
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/post-tender', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/module2/index.html'));
 });
 
 // Favicon handler
@@ -1130,6 +1140,160 @@ app.post('/api/reports/pdf', async (req, res) => {
   }
 });
 
+// =========================================================
+// Automatic Standards Update Engine — Administrative Endpoints
+// =========================================================
+
+/**
+ * GET /api/admin/updates/status
+ * Returns scheduler status, live statistics, and monitoring sources.
+ */
+app.get('/api/admin/updates/status', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const schedulerStatus = updateEngine.getSchedulerStatus();
+    const statsRes = await query(`
+      SELECT
+        (SELECT count(*) FROM standards_pending_updates WHERE review_status = 'PENDING_APPROVAL') as pending_count,
+        (SELECT count(*) FROM standards_pending_updates WHERE review_status = 'APPROVED') as approved_count,
+        (SELECT count(*) FROM standards_pending_updates WHERE review_status = 'REJECTED') as rejected_count,
+        (SELECT count(*) FROM standards WHERE status = 'withdrawn') as withdrawn_count,
+        (SELECT count(*) FROM standards WHERE status = 'superseded') as superseded_count,
+        (SELECT count(*) FROM standards) as total_standards,
+        (SELECT count(*) FROM standards_monitoring_runs) as total_runs,
+        (SELECT max(started_at) FROM standards_monitoring_runs) as last_monitoring_time;
+    `);
+    const sourcesRes = await query(`
+      SELECT id, source_code, source_name, source_url, access_mechanism, is_active, last_checked_at, last_status, last_error
+      FROM standards_monitoring_sources
+      ORDER BY id ASC;
+    `);
+    return res.json({
+      success: true,
+      scheduler: schedulerStatus,
+      statistics: statsRes.rows[0],
+      sources: sourcesRes.rows
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/updates/run-now
+ * Triggers an immediate monitoring cycle.
+ */
+app.post('/api/admin/updates/run-now', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const candidateOverrides = req.body && Array.isArray(req.body.candidates) ? req.body.candidates : null;
+    const result = await updateEngine.executeMonitoringRun({
+      runType: 'MANUAL',
+      triggeredBy: req.body && req.body.adminUser ? req.body.adminUser : 'Administrative Console',
+      candidateOverrides
+    });
+    return res.json({ success: true, result });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/updates/pending
+ * Returns pending updates with optional filters.
+ */
+app.get('/api/admin/updates/pending', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const status = req.query.status || 'PENDING_APPROVAL';
+    const updateType = req.query.updateType || null;
+    const limit = parseInt(req.query.limit, 10) || 50;
+    const updates = await updateEngine.getPendingUpdates({ status, updateType, limit });
+    return res.json({ success: true, count: updates.length, updates });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/updates/:id
+ * Returns full details, clause comparisons, and AI impact analysis for a pending update.
+ */
+app.get('/api/admin/updates/:id', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const update = await updateEngine.getPendingUpdateById(id);
+    if (!update) {
+      return res.status(404).json({ success: false, error: `Pending update #${id} not found.` });
+    }
+    return res.json({ success: true, update });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/updates/:id/approve
+ * Approves a pending update, applies database changes, refreshes embeddings, and logs audit trail.
+ */
+app.post('/api/admin/updates/:id/approve', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const adminUser = req.body && req.body.adminUser ? req.body.adminUser : 'System Administrator';
+    const notes = req.body && req.body.notes ? req.body.notes : 'Approved through Administrative Console';
+    const ipAddress = req.ip || (req.connection && req.connection.remoteAddress) || '127.0.0.1';
+    const result = await updateEngine.approveUpdate(id, { adminUser, notes, ipAddress });
+    return res.json({ success: true, result });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/updates/:id/reject
+ * Rejects a pending update with recorded rationale.
+ */
+app.post('/api/admin/updates/:id/reject', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const adminUser = req.body && req.body.adminUser ? req.body.adminUser : 'System Administrator';
+    const reason = req.body && req.body.reason ? req.body.reason : 'Update rejected after administrative review';
+    const ipAddress = req.ip || (req.connection && req.connection.remoteAddress) || '127.0.0.1';
+    const result = await updateEngine.rejectUpdate(id, { adminUser, reason, ipAddress });
+    return res.json({ success: true, result });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/audit-logs
+ * Retrieves administrative audit logs with pagination and filters.
+ */
+app.get('/api/admin/audit-logs', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const action = req.query.action || null;
+    const entityType = req.query.entityType || null;
+    const limit = parseInt(req.query.limit, 10) || 50;
+    const offset = parseInt(req.query.offset, 10) || 0;
+    const logs = await updateEngine.getAuditLogs({ action, entityType, limit, offset });
+    const stats = await updateEngine.getAuditStatistics();
+    return res.json({ success: true, count: logs.length, statistics: stats, logs });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/sources
+ * Retrieves monitoring sources list and status.
+ */
+app.get('/api/admin/sources', ensureDatabaseConnected, async (req, res) => {
+  try {
+    const sourcesRes = await query(`SELECT * FROM standards_monitoring_sources ORDER BY id ASC;`);
+    return res.json({ success: true, sources: sourcesRes.rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Start listening if run directly
 if (require.main === module) {
   app.listen(PORT, async () => {
@@ -1145,6 +1309,13 @@ if (require.main === module) {
         await initDatabaseSchema();
       } catch (sErr) {
         console.warn('[Standards DB]: Schema initialization notice:', sErr.message);
+      }
+
+      // Initialize background standards update scheduler
+      try {
+        updateEngine.startScheduler();
+      } catch (schErr) {
+        console.warn('[Scheduler]: Failed to start update scheduler:', schErr.message);
       }
     } else {
       console.log(`PostgreSQL Database connected: No (${dbState.error || 'DATABASE_URL not configured'})`);

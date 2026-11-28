@@ -704,7 +704,11 @@ async function discoverStandards(queryText, options = {}) {
       // Step 10: Generate factual grounded relevance explanation
       const matchedFamily = resolvedFamilies.length > 0 ? resolvedFamilies[0] : null;
       let relevanceExplanation = '';
-      if (candidate.directMapping && candidate.applicabilityExplanation) {
+      if (candidate.status === 'withdrawn') {
+        relevanceExplanation = `[NOTICE: WITHDRAWN STANDARD] ${candidate.is_number} has been officially marked Withdrawn by the Bureau of Indian Standards. Pre-tender specifications should reference current replacement specifications.`;
+      } else if (candidate.status === 'superseded') {
+        relevanceExplanation = `[NOTICE: SUPERSEDED STANDARD] ${candidate.is_number} has been superseded by ${candidate.superseded_by || 'a revised edition'}. Tenders should cite the current edition.`;
+      } else if (candidate.directMapping && candidate.applicabilityExplanation) {
         relevanceExplanation = candidate.applicabilityExplanation;
       } else if (candidate.scope) {
         relevanceExplanation = `Applies directly to requirements for ${candidate.category || 'this product domain'}. Scope: ${candidate.scope.slice(0, 200)}...`;

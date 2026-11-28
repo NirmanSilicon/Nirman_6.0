@@ -15,18 +15,21 @@ yarn-error.log*
 # OS Files
 Thumbs.db
 .DS_Store
+# Backups and temporary files
+backups/
+scratch/
+*.backup
+*.bak
+*.tmp
 
-# Environment and secrets
-.env
-.env.*
-!.env.example
-**/.env
-**/.env.*
-!**/.env.example
+# Uploaded and runtime files
+uploads/*
+!uploads/.gitkeep
 
-# Dependencies and private credentials
-node_modules/
-secrets/
-credentials/
-*.pem
-*.key
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment backups
+.env.backup*
