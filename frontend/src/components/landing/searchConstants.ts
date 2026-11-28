@@ -36,7 +36,6 @@ export interface PilotTrain {
   departureTime: string;
   origin: string;
   destination: string;
-  subtitle: string;
 }
 
 const ECOR_PILOT_TRAINS: PilotTrain[] = [
@@ -49,7 +48,6 @@ const ECOR_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '09:50 AM',
     origin: 'Bhadrak (BHC)',
     destination: 'Puri (PURI)',
-    subtitle: 'Departs 09:50 AM • Bhadrak (BHC) → Puri (PURI)',
   },
   {
     no: '22895',
@@ -60,7 +58,6 @@ const ECOR_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '10:17 AM',
     origin: 'Bhadrak (BHC)',
     destination: 'Puri (PURI)',
-    subtitle: 'Departs 10:17 AM • Bhadrak (BHC) → Puri (PURI)',
   },
   {
     no: '18410',
@@ -71,7 +68,6 @@ const ECOR_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '09:30 AM',
     origin: 'Puri (PURI)',
     destination: 'Bhadrak (BHC)',
-    subtitle: 'Departs 09:30 AM • Puri (PURI) → Bhadrak (BHC)',
   },
   {
     no: '58001',
@@ -82,7 +78,6 @@ const ECOR_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '09:02 AM',
     origin: 'Bhadrak (BHC)',
     destination: 'Puri (PURI)',
-    subtitle: 'Departs 09:02 AM • Bhadrak (BHC) → Puri (PURI) • Rank 4',
   },
 ];
 
@@ -96,7 +91,6 @@ const SER_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '06:00 AM',
     origin: 'Howrah (HWH)',
     destination: 'Kharagpur (KGP)',
-    subtitle: 'Departs 06:00 AM • Howrah (HWH) → Kharagpur (KGP)',
   },
   {
     no: '22895',
@@ -107,7 +101,6 @@ const SER_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '06:19 AM',
     origin: 'Howrah (HWH)',
     destination: 'Kharagpur (KGP)',
-    subtitle: 'Departs 06:19 AM • Howrah (HWH) → Kharagpur (KGP)',
   },
   {
     no: '12822',
@@ -118,7 +111,6 @@ const SER_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '02:00 PM',
     origin: 'Kharagpur (KGP)',
     destination: 'Howrah (HWH)',
-    subtitle: 'Departs 02:00 PM • Kharagpur (KGP) → Howrah (HWH)',
   },
   {
     no: '68001',
@@ -129,7 +121,6 @@ const SER_PILOT_TRAINS: PilotTrain[] = [
     departureTime: '05:30 AM',
     origin: 'Howrah (HWH)',
     destination: 'Kharagpur (KGP)',
-    subtitle: 'Departs 05:30 AM • Howrah (HWH) → Kharagpur (KGP) • Rank 4',
   },
 ];
 

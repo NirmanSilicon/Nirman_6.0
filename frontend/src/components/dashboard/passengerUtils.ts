@@ -155,6 +155,101 @@ export function getTrainIdentity(
   };
 }
 
+const DEFAULT_PREDICTIONS_BY_TRAIN: Record<string, ArrivalPrediction> = {
+  '12822': {
+    destinationCode: 'HWH',
+    destinationName: 'Howrah Junction',
+    expectedTime: '04:15 PM',
+    likelyWindow: '04:15 PM – 04:25 PM',
+    worstCaseTime: '04:25 PM',
+    p10Time: '04:15 PM',
+    p50Time: '04:18 PM',
+    p90Time: '04:25 PM',
+    p10DelayMins: 0,
+    p50DelayMins: 3,
+    p90DelayMins: 10,
+  },
+  '22895': {
+    destinationCode: 'BBS',
+    destinationName: 'Bhubaneswar',
+    expectedTime: '12:05 PM',
+    likelyWindow: '12:04 PM – 12:10 PM',
+    worstCaseTime: '12:10 PM',
+    p10Time: '12:04 PM',
+    p50Time: '12:05 PM',
+    p90Time: '12:10 PM',
+    p10DelayMins: 4,
+    p50DelayMins: 5,
+    p90DelayMins: 10,
+  },
+  '18410': {
+    destinationCode: 'BBS',
+    destinationName: 'Bhubaneswar',
+    expectedTime: '11:55 AM',
+    likelyWindow: '11:53 AM – 12:02 PM',
+    worstCaseTime: '12:02 PM',
+    p10Time: '11:53 AM',
+    p50Time: '11:55 AM',
+    p90Time: '12:02 PM',
+    p10DelayMins: 0,
+    p50DelayMins: 2,
+    p90DelayMins: 7,
+  },
+};
+
+const KGP_DEFAULT_PREDICTION: ArrivalPrediction = {
+  destinationCode: 'KGP',
+  destinationName: 'Kharagpur Junction',
+  expectedTime: '07:45 AM',
+  likelyWindow: '07:40 AM – 08:00 AM',
+  worstCaseTime: '08:00 AM',
+  p10Time: '07:40 AM',
+  p50Time: '07:45 AM',
+  p90Time: '08:00 AM',
+  p10DelayMins: 14,
+  p50DelayMins: 23,
+  p90DelayMins: 34,
+};
+
+const ECOR_DEFAULT_PREDICTION: ArrivalPrediction = {
+  destinationCode: 'BBS',
+  destinationName: 'Bhubaneswar',
+  expectedTime: '12:09 PM',
+  likelyWindow: '12:05 PM – 12:24 PM',
+  worstCaseTime: '12:24 PM',
+  p10Time: '12:05 PM',
+  p50Time: '12:09 PM',
+  p90Time: '12:24 PM',
+  p10DelayMins: 19,
+  p50DelayMins: 28,
+  p90DelayMins: 37,
+};
+
+const DESTINATION_HUB_CODES = new Set(['BBS', 'PURI', 'KGP', 'HWH']);
+
+const RESCUE_TRANSFER_COPY: Record<string, { roleBadge: string; relevanceExplanation: string }> = {
+  SRC: {
+    roleBadge: 'Kona Expressway Road Rescue Transfer Point',
+    relevanceExplanation:
+      'Recommended early-deboard station: take Kona Expressway cab here to save ~25 mins to Howrah/Kolkata.',
+  },
+  MCA: {
+    roleBadge: 'NH-16 Road Rescue Transfer Point',
+    relevanceExplanation:
+      'Recommended early-deboard station: take NH-16 highway cab here to save ~32 mins to Howrah.',
+  },
+  CTC: {
+    roleBadge: 'NH-16 Road Rescue Transfer Point',
+    relevanceExplanation:
+      'Recommended early-deboard station: take NH-16 highway cab here to save ~21 mins to Bhubaneswar.',
+  },
+  KUR: {
+    roleBadge: 'NH-16 Road Rescue Transfer Point',
+    relevanceExplanation:
+      'Recommended early-deboard station: take NH-16 highway cab here to save ~22 mins to Bhubaneswar/Airport.',
+  },
+};
+
 /**
  * 2. Derives expected arrival time, likely arrival window, and ML quantiles.
  */
@@ -201,84 +296,35 @@ export function getArrivalPrediction(
 
   // Train-specific fallback defaults when live forecast is loading
   if (destinationCode === 'KGP') {
-    const isVande = trainNo === '22895';
-    return {
-      destinationCode: 'KGP',
-      destinationName: 'Kharagpur Junction',
-      expectedTime: isVande ? '07:17 AM' : '07:45 AM',
-      likelyWindow: isVande ? '07:15 AM – 07:22 AM' : '07:40 AM – 08:00 AM',
-      worstCaseTime: isVande ? '07:22 AM' : '08:00 AM',
-      p10Time: isVande ? '07:15 AM' : '07:40 AM',
-      p50Time: isVande ? '07:17 AM' : '07:45 AM',
-      p90Time: isVande ? '07:22 AM' : '08:00 AM',
-      p10DelayMins: isVande ? 2 : 14,
-      p50DelayMins: isVande ? 4 : 23,
-      p90DelayMins: isVande ? 9 : 34,
-    };
+    return KGP_DEFAULT_PREDICTION;
   }
 
-  if (destinationCode === 'HWH' || trainNo === '12822') {
-    return {
-      destinationCode: 'HWH',
-      destinationName: 'Howrah Junction',
-      expectedTime: '04:15 PM',
-      likelyWindow: '04:15 PM – 04:25 PM',
-      worstCaseTime: '04:25 PM',
-      p10Time: '04:15 PM',
-      p50Time: '04:18 PM',
-      p90Time: '04:25 PM',
-      p10DelayMins: 0,
-      p50DelayMins: 3,
-      p90DelayMins: 10,
-    };
+  if (DEFAULT_PREDICTIONS_BY_TRAIN[trainNo]) {
+    return DEFAULT_PREDICTIONS_BY_TRAIN[trainNo];
   }
 
-  if (trainNo === '22895') {
-    return {
-      destinationCode: 'BBS',
-      destinationName: 'Bhubaneswar',
-      expectedTime: '12:05 PM',
-      likelyWindow: '12:04 PM – 12:10 PM',
-      worstCaseTime: '12:10 PM',
-      p10Time: '12:04 PM',
-      p50Time: '12:05 PM',
-      p90Time: '12:10 PM',
-      p10DelayMins: 4,
-      p50DelayMins: 5,
-      p90DelayMins: 10,
-    };
-  }
+  return ECOR_DEFAULT_PREDICTION;
+}
 
-  if (trainNo === '18410') {
-    return {
-      destinationCode: 'BBS',
-      destinationName: 'Bhubaneswar',
-      expectedTime: '11:55 AM',
-      likelyWindow: '11:53 AM – 12:02 PM',
-      worstCaseTime: '12:02 PM',
-      p10Time: '11:53 AM',
-      p50Time: '11:55 AM',
-      p90Time: '12:02 PM',
-      p10DelayMins: 0,
-      p50DelayMins: 2,
-      p90DelayMins: 7,
-    };
-  }
+/**
+ * Computes connection margin in minutes (`deadline - arrival`), handling cross-midnight rollover.
+ */
+export function computeConnectionMarginMins(
+  arrivalTimeStr: string,
+  deadlineTimeStr: string
+): number | null {
+  const aMin = timeStringToMinutes(arrivalTimeStr);
+  const dMin = timeStringToMinutes(deadlineTimeStr);
+  if (aMin === null || dMin === null) return null;
 
-  // Default for 12821 Dhauli Express (ECoR)
-  return {
-    destinationCode: 'BBS',
-    destinationName: 'Bhubaneswar',
-    expectedTime: '12:09 PM',
-    likelyWindow: '12:05 PM – 12:24 PM',
-    worstCaseTime: '12:24 PM',
-    p10Time: '12:05 PM',
-    p50Time: '12:09 PM',
-    p90Time: '12:24 PM',
-    p10DelayMins: 19,
-    p50DelayMins: 28,
-    p90DelayMins: 37,
-  };
+  let adjustedDeadline = dMin;
+  let adjustedArrival = aMin;
+  if (adjustedDeadline < adjustedArrival && adjustedArrival - adjustedDeadline > 720) {
+    adjustedDeadline += 1440;
+  } else if (adjustedArrival < adjustedDeadline && adjustedDeadline - adjustedArrival > 720) {
+    adjustedArrival += 1440;
+  }
+  return adjustedDeadline - adjustedArrival;
 }
 
 /**
@@ -290,32 +336,28 @@ export function evaluateLogicalConnection(
   connectionDeadlineStr: string,
   bufferMins: number = 15
 ): ConnectionEvaluation {
-  let expectedMin = timeStringToMinutes(expectedTimeStr);
+  const expectedMin = timeStringToMinutes(expectedTimeStr);
   let worstCaseMin = timeStringToMinutes(worstCaseTimeStr);
-  let deadlineMin = timeStringToMinutes(connectionDeadlineStr);
+  const deadlineMin = timeStringToMinutes(connectionDeadlineStr);
 
   if (!connectionDeadlineStr || deadlineMin === null || expectedMin === null || worstCaseMin === null) {
     return { status: 'uncertain' };
   }
 
-  // Handle cross-midnight rollover
-  if (deadlineMin < expectedMin && expectedMin - deadlineMin > 720) {
-    deadlineMin += 1440;
-  } else if (expectedMin < deadlineMin && deadlineMin - expectedMin > 720) {
-    expectedMin += 1440;
-    worstCaseMin += 1440;
-  }
+  const expectedMargin = computeConnectionMarginMins(expectedTimeStr, connectionDeadlineStr)!;
   if (worstCaseMin < expectedMin && expectedMin - worstCaseMin > 720) {
     worstCaseMin += 1440;
   }
-
+  const adjustedExpected = deadlineMin - expectedMargin;
+  const worstCaseOffset = worstCaseMin - expectedMin;
+  const adjustedWorstCase = adjustedExpected + worstCaseOffset;
   const requiredPlatformArrival = deadlineMin - bufferMins;
 
-  if (expectedMin > requiredPlatformArrival || worstCaseMin > deadlineMin) {
+  if (adjustedExpected > requiredPlatformArrival || adjustedWorstCase > deadlineMin) {
     return { status: 'at_risk' };
   }
 
-  if (worstCaseMin > requiredPlatformArrival) {
+  if (adjustedWorstCase > requiredPlatformArrival) {
     return { status: 'uncertain' };
   }
 
@@ -335,39 +377,16 @@ export function getStationRelevance(
   roleBadge: string;
   relevanceExplanation: string;
 } {
-  if (stationCode === 'BBS' || stationCode === 'PURI' || stationCode === 'KGP' || stationCode === 'HWH') {
+  if (DESTINATION_HUB_CODES.has(stationCode)) {
     return {
       roleBadge: 'Destination & Connection Hub',
-      relevanceExplanation: `Your target destination where journey concludes and onward transfers depart.`,
+      relevanceExplanation:
+        'Your target destination where journey concludes and onward transfers depart.',
     };
   }
 
-  if (stationCode === 'SRC' && isRescueActive) {
-    return {
-      roleBadge: 'Kona Expressway Road Rescue Transfer Point',
-      relevanceExplanation: 'Recommended early-deboard station: take Kona Expressway cab here to save ~25 mins to Howrah/Kolkata.',
-    };
-  }
-
-  if (stationCode === 'MCA' && isRescueActive) {
-    return {
-      roleBadge: 'NH-16 Road Rescue Transfer Point',
-      relevanceExplanation: 'Recommended early-deboard station: take NH-16 highway cab here to save ~32 mins to Howrah.',
-    };
-  }
-
-  if (stationCode === 'CTC' && isRescueActive) {
-    return {
-      roleBadge: 'NH-16 Road Rescue Transfer Point',
-      relevanceExplanation: 'Recommended early-deboard station: take NH-16 highway cab here to save ~21 mins to Bhubaneswar.',
-    };
-  }
-
-  if (stationCode === 'KUR' && isRescueActive) {
-    return {
-      roleBadge: 'NH-16 Road Rescue Transfer Point',
-      relevanceExplanation: 'Recommended early-deboard station: take NH-16 highway cab here to save ~22 mins to Bhubaneswar/Airport.',
-    };
+  if (isRescueActive && RESCUE_TRANSFER_COPY[stationCode]) {
+    return RESCUE_TRANSFER_COPY[stationCode];
   }
 
   if (isCurrent) {

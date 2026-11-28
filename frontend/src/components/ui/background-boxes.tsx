@@ -1,9 +1,10 @@
 "use client";
 import React from "react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
-const ROW_INDICES = Array.from({ length: 150 }, (_, idx) => idx);
-const COL_INDICES = Array.from({ length: 100 }, (_, idx) => idx);
+const GRID_ROWS = new Array(150).fill(1);
+const GRID_COLS = new Array(100).fill(1);
 const BOX_COLORS = [
   "#93c5fd",
   "#f9a8d4",
@@ -19,16 +20,6 @@ const BOX_COLORS = [
 function getRandomColor(): string {
   return BOX_COLORS[Math.floor(Math.random() * BOX_COLORS.length)];
 }
-
-const handleCellEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-  e.currentTarget.style.transitionDuration = "0ms";
-  e.currentTarget.style.backgroundColor = getRandomColor();
-};
-
-const handleCellLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-  e.currentTarget.style.transitionDuration = "2000ms";
-  e.currentTarget.style.backgroundColor = "";
-};
 
 const BoxesCore = ({
   className,
@@ -54,20 +45,22 @@ const BoxesCore = ({
       )}
       {...rest}
     >
-      {ROW_INDICES.map((i) => (
-        <div
-          key={`row${i}`}
+      {GRID_ROWS.map((_, i) => (
+        <motion.div
+          key={`row` + i}
           className={cn("relative h-8 w-16 border-l", borderClass)}
         >
-          {COL_INDICES.map((j) => (
-            <div
-              key={`col${j}`}
-              onMouseEnter={handleCellEnter}
-              onMouseLeave={handleCellLeave}
-              className={cn(
-                "relative h-8 w-16 border-t border-r transition-colors duration-[2000ms]",
-                borderClass,
-              )}
+          {GRID_COLS.map((_, j) => (
+            <motion.div
+              whileHover={{
+                backgroundColor: `${getRandomColor()}`,
+                transition: { duration: 0 },
+              }}
+              animate={{
+                transition: { duration: 2 },
+              }}
+              key={`col` + j}
+              className={cn("relative h-8 w-16 border-t border-r", borderClass)}
             >
               {j % 2 === 0 && i % 2 === 0 ? (
                 <svg
@@ -88,9 +81,9 @@ const BoxesCore = ({
                   />
                 </svg>
               ) : null}
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       ))}
     </div>
   );

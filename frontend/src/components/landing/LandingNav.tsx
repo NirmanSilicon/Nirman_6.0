@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { Globe, ChevronDown, Check, Clock, GitBranch } from 'lucide-react';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
+import { Globe, ChevronDown, Check, GitBranch } from 'lucide-react';
 import { useRailStore } from '../../stores/useRailStore';
 import { useOutsideDismiss } from '../../hooks/useDismissible';
 import PillNav, { type PillNavItem } from '../ui/PillNav';
@@ -11,17 +11,6 @@ const LANG_OPTIONS: { code: Lang; label: string }[] = [
   { code: 'OR', label: 'ଓଡ଼ିଆ' },
 ];
 
-function formatCurrentTimeIST(date: Date): string {
-  const formatted = new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }).format(date);
-  return formatted.toUpperCase();
-}
-
 interface LandingNavProps {
   onNavigateToSearch?: (tab: 'find' | 'track') => void;
 }
@@ -31,14 +20,6 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) =>
   const t = TRANSLATIONS[language];
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [now, setNow] = useState<Date>(() => new Date());
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setNow(new Date());
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useOutsideDismiss(menuRef, menuOpen, closeMenu);
@@ -75,8 +56,8 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) =>
   };
 
   return (
-    <header className="sticky top-0 z-40 pointer-events-none px-3 sm:px-6 pt-3 pb-1">
-      <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2.5 sm:gap-4">
+    <header className="sticky top-0 z-40 pointer-events-none px-3 sm:px-5 pt-3 pb-1">
+      <div className="relative max-w-[1440px] mx-auto w-full flex items-center justify-between gap-2.5 sm:gap-4">
         {/* Left & Center: Brand Lockup (Logo + Name) + React Bits PillNav */}
         <div className="pointer-events-auto flex-1 min-w-0 flex items-center">
           <PillNav
@@ -100,11 +81,11 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) =>
             highlightColor="#0F294A"
             collapse="auto"
             ariaLabel={t.nav.brand}
-            className="pill-nav--spread"
+            className="pill-nav--spread pill-nav--center-desktop"
           />
         </div>
 
-        {/* Right Controls: Corridor Toggle + Live IST Clock + Language Dropdown */}
+        {/* Right Controls: Corridor Toggle + Language Dropdown */}
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Interactive Corridor Switcher */}
           <button
@@ -132,18 +113,6 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) =>
               {activeCorridorId === 'SER_HWH_KGP' ? 'SER' : 'ECoR'}
             </span>
           </button>
-
-          {/* Live IST Clock (hidden on smaller screens, visible lg+) */}
-          <div
-            className="hidden xl:inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-[#0F294A]/95 backdrop-blur-md text-white border border-slate-700/80 shadow-md select-none"
-            title="Current Time (IST)"
-          >
-            <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="font-mono font-semibold text-[13px] tracking-tight tabular-nums whitespace-nowrap">
-              {formatCurrentTimeIST(now)}
-              <span className="text-slate-300 text-[11px] ml-1">IST</span>
-            </span>
-          </div>
 
           <div className="relative inline-block shrink-0" ref={menuRef}>
             <button

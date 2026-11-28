@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback, Suspense, lazy } from 'react';
+import React, { useEffect, useState, useCallback, Suspense, lazy } from 'react';
 import { useRailStore } from './stores/useRailStore';
 import { useEscapeKey } from './hooks/useDismissible';
 import { wsClient } from './services/wsClient';
@@ -40,14 +40,16 @@ export const App: React.FC = () => {
   } = useRailStore();
 
   const [mobileMapOpen, setMobileMapOpen] = useState(false);
-  const lastAutoDeadlineRef = useRef<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
   );
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(min-width: 768px)');
-    const handleChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    const handleChange = (e: MediaQueryListEvent) => {
+      setIsDesktop(e.matches);
+      if (e.matches) setMobileMapOpen(false);
+    };
     setIsDesktop(mediaQuery.matches);
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
@@ -72,8 +74,14 @@ export const App: React.FC = () => {
 
     const pollIfWsOffline = async () => {
       if (wsClient.isLiveConnected()) return;
+      const epochBeforePoll = useRailStore.getState().corridorEpoch;
       const snap = await fetchCorridorState();
-      if (!cancelled && snap) {
+      if (
+        !cancelled &&
+        snap &&
+        !wsClient.isLiveConnected() &&
+        useRailStore.getState().corridorEpoch === epochBeforePoll
+      ) {
         useRailStore.getState().updateSnapshot(snap);
       }
     };
@@ -101,8 +109,17 @@ export const App: React.FC = () => {
         if (!isMounted) return;
         setForecast(fc);
 
-        const defaultDest = activeCorridorId === 'SER_HWH_KGP' ? 'KGP' : 'BBS';
-        const preferredCode = connectionTarget?.station_code || defaultDest;
+        const defaultDest =
+          activeCorridorId === 'SER_HWH_KGP'
+            ? selectedTrain === '12822'
+              ? 'HWH'
+              : 'KGP'
+            : 'BBS';
+        const preferredCode = connectionTarget?.isCustom
+          ? connectionTarget.station_code || defaultDest
+          : selectedTrain === '12822'
+            ? 'HWH'
+            : connectionTarget?.station_code || defaultDest;
         const targetStop =
           fc.station_timeline?.find((s) => s.station_code === preferredCode) ??
           fc.station_timeline?.[fc.station_timeline.length - 1];
@@ -110,7 +127,7 @@ export const App: React.FC = () => {
         const bufferMins = connectionTarget?.transfer_buffer_mins ?? 15;
 
         let deadlineEpoch: number;
-        const baseTick = activeSnapshot.tick_utc || 1795067700;
+        const baseTick = useRailStore.getState().activeSnapshot.tick_utc || 1795067700;
         const simMidnightIst = Math.floor((baseTick + 19800) / 86400) * 86400 - 19800;
         if (connectionTarget?.isCustom && connectionTarget.deadline_time) {
           const targetMinutes = timeStringToMinutes(connectionTarget.deadline_time) ?? 735;
@@ -126,11 +143,7 @@ export const App: React.FC = () => {
           const hh = istDate.getUTCHours().toString().padStart(2, '0');
           const mm = istDate.getUTCMinutes().toString().padStart(2, '0');
           const autoDeadline = `${hh}:${mm}`;
-          if (
-            connectionTarget?.deadline_time !== autoDeadline &&
-            lastAutoDeadlineRef.current !== autoDeadline
-          ) {
-            lastAutoDeadlineRef.current = autoDeadline;
+          if (useRailStore.getState().connectionTarget?.deadline_time !== autoDeadline) {
             setConnectionTarget({ deadline_time: autoDeadline, isCustom: false });
           }
         } else {

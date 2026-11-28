@@ -213,6 +213,27 @@ const SER_STATION_NAMES_MAP: Record<string, string> = {
   KGP: 'Kharagpur Jn',
 };
 
+const CORRIDOR_SLICE_CONFIG = {
+  SER: {
+    waypointIndex: SER_STATION_WAYPOINT_INDEX,
+    namesMap: SER_STATION_NAMES_MAP,
+    trackCoords: SMOOTH_HWH_KGP_TRACK_COORDS,
+    fallbackCoords: SMOOTH_KOLKATA_CONGESTION_AHEAD_COORDS,
+    fallbackMidpoint: [88.196, 22.525] as [number, number],
+    defaultFromCode: 'SRC',
+    defaultToCode: 'ULB',
+  },
+  ECOR: {
+    waypointIndex: STATION_WAYPOINT_INDEX,
+    namesMap: STATION_NAMES_MAP,
+    trackCoords: SMOOTH_TRACK_COORDS,
+    fallbackCoords: SMOOTH_CONGESTION_AHEAD_COORDS,
+    fallbackMidpoint: [85.856, 20.431] as [number, number],
+    defaultFromCode: 'CTC',
+    defaultToCode: 'BRAG',
+  },
+} as const;
+
 /**
  * Extracts the exact smooth railway polyline slice and midpoint for any block ID (e.g. DN_CTC_BRAG, DN_SRC_ULB, DN_MCA_PKU).
  */
@@ -228,93 +249,57 @@ export function getTrackSliceForBlock(
   toName: string;
 } {
   const isSERDefault = corridorId === 'SER_HWH_KGP';
+  const defaultCfg = isSERDefault ? CORRIDOR_SLICE_CONFIG.SER : CORRIDOR_SLICE_CONFIG.ECOR;
 
   if (!blockId || !blockId.includes('_')) {
-    if (isSERDefault) {
-      return {
-        coords: SMOOTH_KOLKATA_CONGESTION_AHEAD_COORDS,
-        midpoint: [88.196, 22.525],
-        fromCode: 'SRC',
-        toCode: 'ULB',
-        fromName: 'Santragachi Jn',
-        toName: 'Uluberia',
-      };
-    }
     return {
-      coords: SMOOTH_CONGESTION_AHEAD_COORDS,
-      midpoint: [85.856, 20.431],
-      fromCode: 'CTC',
-      toCode: 'BRAG',
-      fromName: 'Cuttack Jn',
-      toName: 'Barang Jn',
+      coords: defaultCfg.fallbackCoords,
+      midpoint: defaultCfg.fallbackMidpoint,
+      fromCode: defaultCfg.defaultFromCode,
+      toCode: defaultCfg.defaultToCode,
+      fromName: defaultCfg.namesMap[defaultCfg.defaultFromCode],
+      toName: defaultCfg.namesMap[defaultCfg.defaultToCode],
     };
   }
 
   const parts = blockId.split('_');
-  const fromCode = parts[1] || (isSERDefault ? 'SRC' : 'CTC');
-  const toCode = parts[2] || (isSERDefault ? 'ULB' : 'BRAG');
+  const fromCode = parts[1] || defaultCfg.defaultFromCode;
+  const toCode = parts[2] || defaultCfg.defaultToCode;
 
   const isSER =
     isSERDefault ||
     fromCode in SER_STATION_WAYPOINT_INDEX ||
     toCode in SER_STATION_WAYPOINT_INDEX;
+  const cfg = isSER ? CORRIDOR_SLICE_CONFIG.SER : CORRIDOR_SLICE_CONFIG.ECOR;
+  const fromName = cfg.namesMap[fromCode] || fromCode;
+  const toName = cfg.namesMap[toCode] || toCode;
 
-  if (isSER) {
-    const idxA = SER_STATION_WAYPOINT_INDEX[fromCode];
-    const idxB = SER_STATION_WAYPOINT_INDEX[toCode];
-
-    if (idxA === undefined || idxB === undefined) {
-      return {
-        coords: SMOOTH_KOLKATA_CONGESTION_AHEAD_COORDS,
-        midpoint: [88.196, 22.525],
-        fromCode,
-        toCode,
-        fromName: SER_STATION_NAMES_MAP[fromCode] || fromCode,
-        toName: SER_STATION_NAMES_MAP[toCode] || toCode,
-      };
-    }
-
-    const startIdx = Math.min(idxA, idxB) * 8;
-    const endIdx = Math.min(SMOOTH_HWH_KGP_TRACK_COORDS.length - 1, Math.max(idxA, idxB) * 8);
-    const coords = SMOOTH_HWH_KGP_TRACK_COORDS.slice(startIdx, endIdx + 1);
-    const midpoint = coords[Math.floor(coords.length / 2)] || [88.196, 22.525];
-
-    return {
-      coords: coords.length >= 2 ? coords : SMOOTH_KOLKATA_CONGESTION_AHEAD_COORDS,
-      midpoint,
-      fromCode,
-      toCode,
-      fromName: SER_STATION_NAMES_MAP[fromCode] || fromCode,
-      toName: SER_STATION_NAMES_MAP[toCode] || toCode,
-    };
-  }
-
-  const idxA = STATION_WAYPOINT_INDEX[fromCode];
-  const idxB = STATION_WAYPOINT_INDEX[toCode];
+  const idxA = cfg.waypointIndex[fromCode];
+  const idxB = cfg.waypointIndex[toCode];
 
   if (idxA === undefined || idxB === undefined) {
     return {
-      coords: SMOOTH_CONGESTION_AHEAD_COORDS,
-      midpoint: [85.856, 20.431],
+      coords: cfg.fallbackCoords,
+      midpoint: cfg.fallbackMidpoint,
       fromCode,
       toCode,
-      fromName: STATION_NAMES_MAP[fromCode] || fromCode,
-      toName: STATION_NAMES_MAP[toCode] || toCode,
+      fromName,
+      toName,
     };
   }
 
   const startIdx = Math.min(idxA, idxB) * 8;
-  const endIdx = Math.min(SMOOTH_TRACK_COORDS.length - 1, Math.max(idxA, idxB) * 8);
-  const coords = SMOOTH_TRACK_COORDS.slice(startIdx, endIdx + 1);
-  const midpoint = coords[Math.floor(coords.length / 2)] || [85.856, 20.431];
+  const endIdx = Math.min(cfg.trackCoords.length - 1, Math.max(idxA, idxB) * 8);
+  const coords = cfg.trackCoords.slice(startIdx, endIdx + 1);
+  const midpoint = coords[Math.floor(coords.length / 2)] || cfg.fallbackMidpoint;
 
   return {
-    coords: coords.length >= 2 ? coords : SMOOTH_CONGESTION_AHEAD_COORDS,
+    coords: coords.length >= 2 ? coords : cfg.fallbackCoords,
     midpoint,
     fromCode,
     toCode,
-    fromName: STATION_NAMES_MAP[fromCode] || fromCode,
-    toName: STATION_NAMES_MAP[toCode] || toCode,
+    fromName,
+    toName,
   };
 }
 

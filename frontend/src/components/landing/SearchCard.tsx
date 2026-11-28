@@ -64,7 +64,20 @@ export const SearchCard: React.FC<SearchCardProps> = ({ requestedTab }) => {
       const saved = localStorage.getItem(`rp_recent_routes_${corridorId}`);
       if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed.slice(0, 2);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter(
+              (r): r is RecentItem =>
+                Boolean(
+                  r &&
+                    typeof r.id === 'string' &&
+                    typeof r.label === 'string' &&
+                    typeof r.fromCode === 'string' &&
+                    typeof r.toCode === 'string'
+                )
+            )
+            .slice(0, 2);
+        }
       }
       return getDefaultRecentForCorridor(corridorId);
     } catch {
@@ -253,13 +266,14 @@ export const SearchCard: React.FC<SearchCardProps> = ({ requestedTab }) => {
     if (nextStep === 2) {
       filterTrains(fromStation, toStation);
       if (fromStation && toStation && fromStation !== toStation) {
-        const allStations = [...ecorStations, ...serStations];
         const fromStn =
           corridorStations.find((s) => s.code === fromStation) ??
-          allStations.find((s) => s.code === fromStation);
+          ecorStations.find((s) => s.code === fromStation) ??
+          serStations.find((s) => s.code === fromStation);
         const toStn =
           corridorStations.find((s) => s.code === toStation) ??
-          allStations.find((s) => s.code === toStation);
+          ecorStations.find((s) => s.code === toStation) ??
+          serStations.find((s) => s.code === toStation);
         saveRecent({
           label: `${fromStn?.name ?? fromStation} (${fromStation}) → ${toStn?.name ?? toStation} (${toStation})`,
           fromCode: fromStation,
