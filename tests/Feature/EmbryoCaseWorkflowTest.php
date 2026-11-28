@@ -583,7 +583,7 @@ class EmbryoCaseWorkflowTest extends TestCase
 
         $response->assertStatus(302);
         $this->assertEquals(5, $case->fresh()->total_days);
-        $this->assertSoftDeleted('embryo_images', ['id' => $img->id]);
+        $this->assertDatabaseMissing('embryo_images', ['id' => $img->id]);
     }
 }
 

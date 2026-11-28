@@ -254,7 +254,7 @@ class EmbryoCaseController extends Controller
         }
 
         // 1. Delete all images belonging to this case for $targetDay
-        $imagesToDelete = $case->images()->where('day_number', $targetDay)->get();
+        $imagesToDelete = $case->images()->withTrashed()->where('day_number', $targetDay)->get();
         $disk = $this->storageService->getPrivateDisk();
 
         foreach ($imagesToDelete as $img) {
@@ -271,7 +271,8 @@ class EmbryoCaseController extends Controller
                 $img->annotation->versions()->delete();
                 $img->annotation->delete();
             }
-            $img->delete();
+            // The files are gone, so the row must not linger in trash.
+            $img->forceDelete();
         }
 
         // 2. Delete storage day directory
@@ -284,10 +285,20 @@ class EmbryoCaseController extends Controller
         if ($targetDay < $case->total_days) {
             for ($d = $targetDay + 1; $d <= $case->total_days; $d++) {
                 $newD = $d - 1;
-                $case->images()->where('day_number', $d)->update(['day_number' => $newD]);
-
                 $oldDir = "private/embryos/{$case->case_id}/Day_{$d}";
                 $newDir = "private/embryos/{$case->case_id}/Day_{$newD}";
+
+                // Move each image (trashed ones too) and point its stored paths at the new folder.
+                foreach ($case->images()->withTrashed()->where('day_number', $d)->get() as $img) {
+                    $img->day_number = $newD;
+                    foreach (['storage_path', 'edited_storage_path', 'annotation_json_path'] as $field) {
+                        if ($img->{$field} && str_starts_with($img->{$field}, $oldDir . '/')) {
+                            $img->{$field} = $newDir . substr($img->{$field}, strlen($oldDir));
+                        }
+                    }
+                    $img->save();
+                }
+
                 if ($disk->exists($oldDir)) {
                     @rename($disk->path($oldDir), $disk->path($newDir));
                 }
