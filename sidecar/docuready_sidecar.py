@@ -12,6 +12,12 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+# Ensure source-mode sidecar imports its own repository's src/ before any external editable install
+if not getattr(sys, "frozen", False):
+    _repo_src = str(Path(__file__).resolve().parent.parent / "src")
+    if _repo_src not in sys.path:
+        sys.path.insert(0, _repo_src)
+
 PROTOCOL_VERSION = 1
 MAX_REQUEST_BYTES = 1_048_576
 MAX_PACKET_DOCUMENTS = 20

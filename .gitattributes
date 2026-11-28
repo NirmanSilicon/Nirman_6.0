@@ -2,3 +2,9 @@
 /eval/t4_2_indic_ocr/v1.0.0/ground_truth/raw.json text eol=crlf
 /eval/t4_2_indic_ocr/v1.0.0/ground_truth/normalized.json text eol=crlf
 /eval/t4_2_indic_ocr/v1.0.0/generation/font_provenance.json text eol=crlf
+
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.traineddata binary

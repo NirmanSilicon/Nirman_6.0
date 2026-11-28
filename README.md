@@ -28,16 +28,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [PROJECT_RULES.md](PROJECT_RULES.md), an
 
 ## Current integration state
 
-As of 29 November 2026:
+Consolidated onto `Smarak-padhi/Nirman_6.0:algoryxz`:
 
-- The shared branch contains the initial NIRMAN governance, product requirements, architecture, decision and agent-workflow documents.
-- Akriti's Lane B evaluation/evidence package is available for review in [PR #2](https://github.com/Smarak-padhi/Nirman_6.0/pull/2).
-- Susmita's S1.0 domain/evidence specification and website UX handoff are available for review in [PR #3](https://github.com/Smarak-padhi/Nirman_6.0/pull/3). S1.0 remains **Submitted — Awaiting Review**.
-- Deeptiman's DocuReady source snapshot and Lane A engineering work are proposed in [PR #4](https://github.com/Smarak-padhi/Nirman_6.0/pull/4).
-- Susmita's desktop renderer and public website redesigns are separate change sets and require coordinated review against the current engineering baseline.
-- These PRs are not yet merged. Do not describe the shared branch as containing the full integrated application until the integration is complete and verified.
+- **Akriti (PR #2 — Integrated):** Lane B independent evaluation reports, Tesseract 5.5.5 evidence, and all 8 published review handoffs (`docs/validation/lane-b/review-handoff/`).
+- **Susmita (PR #3 & PR #1 — Integrated; PR #6 — Deferred for Adaptation):** S1.0 domain/evidence specs (`SUSMITA_S1_DOMAIN_EVIDENCE_SPEC.md`, `SUSMITA_WEBSITE_EVIDENCE_UX_HANDOFF.md`) and public website redesign (`site/`). S1.0 remains **Submitted — Awaiting Review**. PR #6 (`feat/susmita-desktop-redesign`) is deferred for targeted adaptation so Deeptiman's A5/A6 applicant workflow contracts are preserved.
+- **Deeptiman (PR #4 — Integrated):** DocuReady 2.0 baseline, A1–A6 engineering, `PackExecutionEngine`, applicant workflow UI, and `.github/workflows/` CI/CD.
+- **Smarak (PR #5 + B1–B3, B6 — Integrated):** Docs reconciliation, Indic-script name normalization (B1), Indic applicant-name extraction (B2), PyInstaller Tesseract bundling (B3), `.gitattributes` binary/LF protection (B6), and `algoryxz` CI triggers.
 
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [INTEGRATION_PLAN.md](INTEGRATION_PLAN.md) for current owners, blockers and merge gates.
+See [docs/INTEGRATION_DECISIONS.md](docs/INTEGRATION_DECISIONS.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [INTEGRATION_PLAN.md](INTEGRATION_PLAN.md) for owners, blockers, and pending governance approvals (B4 Aadhaar security review, B7 PyMuPDF AGPLv3 clearance, Phase 3 baseline).
+
+## Setup, testing & CI/CD
+
+- **Python backend:** `pip install -e .` and `python -m pytest`
+- **Desktop app:** `cd apps/desktop && npm ci && npx tsc --noEmit && npm test`
+- **GitHub Actions:** `.github/workflows/tests.yml` (Python 3.11–3.14 matrix) and `.github/workflows/deeptiman-fast-ci.yml` trigger on `algoryxz`.
 
 ## Engineering and evidence principles
 
@@ -59,7 +63,8 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [INTEGRATION_PLAN.md](INTEGRATION
 - [Integration plan](INTEGRATION_PLAN.md)
 - [Testing strategy](TESTING_STRATEGY.md)
 - [Development workflow](DEVELOPMENT_WORKFLOW.md)
-- [Lane B review handoffs](docs/validation/lane-b/review-handoff/) (after PR #2 is integrated)
+- [Integration decisions](docs/INTEGRATION_DECISIONS.md)
+- [Lane B review handoffs](docs/validation/lane-b/review-handoff/)
 
 ## Disclaimer
 

@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - Deeptiman
+      - algoryxz
     paths:
       - "apps/desktop/**"
       - "sidecar/**"
@@ -17,6 +18,7 @@ on:
   push:
     branches:
       - Deeptiman
+      - algoryxz
     paths:
       - "apps/desktop/**"
       - "sidecar/**"
