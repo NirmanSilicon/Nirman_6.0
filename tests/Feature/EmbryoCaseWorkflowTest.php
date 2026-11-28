@@ -716,6 +716,31 @@ class EmbryoCaseWorkflowTest extends TestCase
         @unlink(storage_path('app/backups/' . $log->filename));
     }
 
+    public function test_authenticator_code_attempts_are_rate_limited(): void
+    {
+        $user = User::create([
+            'name' => 'Demo Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'admin',
+            'status' => 'active',
+            'google2fa_secret' => 'JBSWY3DPEHPK3PXP',
+            'google2fa_enabled' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $session = ['pending_auth' => ['user_id' => $user->id, 'email' => $user->email, 'role' => $user->role]];
+
+        for ($i = 0; $i < 6; $i++) {
+            $this->withSession($session)->post(route('auth.otp.verify'), ['otp' => '000000'])
+                ->assertSessionHasErrors('otp');
+        }
+
+        $this->withSession($session)->post(route('auth.otp.verify'), ['otp' => '000000'])
+            ->assertStatus(429);
+        $this->assertGuest();
+    }
+
     public function test_validation_errors_are_shown_on_case_page(): void
     {
         $user = User::create([

@@ -37,25 +37,25 @@ Route::prefix('')->group(function () {
     // Embryologist Multi-Step Authentication
     Route::get('/login', [EmbryologistAuthController::class, 'showLoginForm'])->name('login');
     Route::get('/login/reset', [EmbryologistAuthController::class, 'resetLogin'])->name('login.reset');
-    Route::post('/login', [EmbryologistAuthController::class, 'submitCredentials'])->name('login.embryologist.submit');
+    Route::post('/login', [EmbryologistAuthController::class, 'submitCredentials'])->name('login.embryologist.submit')->middleware('throttle:20,1');
 
     // Admin Login (Email -> OTP)
     Route::get('/login/admin', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
-    Route::post('/login/admin', [AdminAuthController::class, 'submitCredentials'])->name('admin.login.submit');
+    Route::post('/login/admin', [AdminAuthController::class, 'submitCredentials'])->name('admin.login.submit')->middleware('throttle:10,1');
 
     // OTP Verification Flow (Reused for Admin & Embryologist)
     Route::get('/login/otp-verify', [OtpController::class, 'showVerifyForm'])->name('auth.otp.show');
-    Route::post('/login/otp-verify', [OtpController::class, 'verifyOtp'])->name('auth.otp.verify');
-    Route::post('/login/otp-resend', [OtpController::class, 'resendOtp'])->name('auth.otp.resend');
+    Route::post('/login/otp-verify', [OtpController::class, 'verifyOtp'])->name('auth.otp.verify')->middleware('throttle:6,1');
+    Route::post('/login/otp-resend', [OtpController::class, 'resendOtp'])->name('auth.otp.resend')->middleware('throttle:3,1');
 
     // Logout
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
     // Forgot Password & Reset via OTP
     Route::get('/forgot-password', [ForgotPasswordController::class, 'showRequestForm'])->name('password.request');
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetOtp'])->name('password.email');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetOtp'])->name('password.email')->middleware('throttle:3,1');
     Route::get('/password-reset/verify', [ForgotPasswordController::class, 'showVerifyForm'])->name('password.verify.show');
-    Route::post('/password-reset/verify', [ForgotPasswordController::class, 'verifyResetOtp'])->name('password.verify.submit');
+    Route::post('/password-reset/verify', [ForgotPasswordController::class, 'verifyResetOtp'])->name('password.verify.submit')->middleware('throttle:6,1');
     Route::get('/password-reset/new', [ForgotPasswordController::class, 'showNewPasswordForm'])->name('password.reset.new.show');
     Route::post('/password-reset/new', [ForgotPasswordController::class, 'updatePassword'])->name('password.reset.new.submit');
 });
