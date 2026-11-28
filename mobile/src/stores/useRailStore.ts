@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getDefaultBackendOrigin } from '../config/apiConfig';
+import type { ThemeMode } from '../constants/theme';
 import type { Lang } from '../constants/translations';
 import { switchCorridorApi } from '../services/api';
 import {
@@ -49,6 +50,9 @@ interface RailMobileStore {
   backendOrigin: string;
   currentView: MobileView;
   language: Lang;
+  theme: ThemeMode;
+  themeWaveNonce: number;
+  targetWaveTheme: ThemeMode;
   activeCorridorId: CorridorId;
   activeTab: MobileTab;
   activeMapView: MapViewPreset;
@@ -69,6 +73,8 @@ interface RailMobileStore {
   setBackendOrigin: (url: string) => void;
   setCurrentView: (view: MobileView) => void;
   setLanguage: (lang: Lang) => void;
+  toggleTheme: () => void;
+  commitTheme: (mode: ThemeMode) => void;
   switchCorridor: (corridorId: CorridorId) => Promise<void>;
   setActiveTab: (tab: MobileTab) => void;
   setActiveMapView: (view: MapViewPreset) => void;
@@ -92,6 +98,9 @@ export const useRailStore = create<RailMobileStore>((set, get) => ({
   backendOrigin: getDefaultBackendOrigin(),
   currentView: 'landing',
   language: 'EN',
+  theme: 'light',
+  themeWaveNonce: 0,
+  targetWaveTheme: 'light',
   activeCorridorId: 'ECoR_BHC_PURI',
   activeTab: 'overview',
   activeMapView: 'full_journey',
@@ -112,6 +121,12 @@ export const useRailStore = create<RailMobileStore>((set, get) => ({
   setBackendOrigin: (url) => set({ backendOrigin: url.replace(/\/+$/, '') }),
   setCurrentView: (view) => set({ currentView: view }),
   setLanguage: (language) => set({ language }),
+  toggleTheme: () =>
+    set((state) => ({
+      themeWaveNonce: state.themeWaveNonce + 1,
+      targetWaveTheme: state.theme === 'dark' ? 'light' : 'dark',
+    })),
+  commitTheme: (mode) => set({ theme: mode }),
   switchCorridor: async (corridorId) => {
     const isKolkata = corridorId === 'SER_HWH_KGP';
     set({
@@ -132,7 +147,7 @@ export const useRailStore = create<RailMobileStore>((set, get) => ({
   setActiveMapView: (activeMapView) => set({ activeMapView }),
   setSelectedTrain: (selectedTrain) => set({ selectedTrain }),
   selectTrainAndOpen: (trainNo) =>
-    set({ selectedTrain: trainNo, currentView: 'dashboard', activeTab: 'overview' }),
+    set({ selectedTrain: trainNo, currentView: 'dashboard', activeTab: 'timeline' }),
   setPassengerStatus: (status) => set({ passengerStatus: status }),
   setDestinationCode: (code) => set({ destinationCode: code }),
   setTransferBufferMins: (mins) => set({ transferBufferMins: mins }),

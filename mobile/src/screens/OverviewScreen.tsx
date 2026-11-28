@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatIstTime } from '../config/apiConfig';
+import { getThemeColors } from '../constants/theme';
 import { useRailStore } from '../stores/useRailStore';
 
 export const OverviewScreen: React.FC = () => {
   const {
+    theme,
     activeCorridorId,
     selectedTrain,
     activeSnapshot,
@@ -25,6 +27,7 @@ export const OverviewScreen: React.FC = () => {
     setQuantile('p50');
   }, [selectedTrain]);
 
+  const C = getThemeColors(theme);
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
   const deboardStation = isKolkata ? 'Santragachi' : 'Cuttack';
   const highwayName = isKolkata ? 'Kona Expressway' : 'NH-16';
@@ -73,16 +76,16 @@ export const OverviewScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: C.bgDashboard }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       {/* Arrival & Connection Card (matching ArrivalConnectionCard.tsx) */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
         <View style={styles.cardTopRow}>
           <View>
-            <Text style={styles.eyebrow}>EXPECTED ARRIVAL</Text>
-            <Text style={styles.destTitle}>
+            <Text style={[styles.eyebrow, { color: C.textMuted }]}>EXPECTED ARRIVAL</Text>
+            <Text style={[styles.destTitle, { color: C.textBrand }]}>
               {targetStop?.station_name ?? destinationCode} ({targetStop?.station_code ?? destinationCode})
             </Text>
           </View>
@@ -105,17 +108,17 @@ export const OverviewScreen: React.FC = () => {
 
         {/* Big Arrival Time + Scheduled */}
         <View style={styles.etaHeroRow}>
-          <Text style={styles.etaHeroTime}>{activeTime}</Text>
-          <Text style={styles.schedSub}>Scheduled: {schedTime}</Text>
+          <Text style={[styles.etaHeroTime, { color: C.textBrand }]}>{activeTime}</Text>
+          <Text style={[styles.schedSub, { color: C.textMuted }]}>Scheduled: {schedTime}</Text>
         </View>
 
-        {/* Quantile Selector (Best P10 / Likely P50 / Worst P90) */}
+        {/* Quantile Selector (Earliest / Most Likely / Latest) */}
         <View style={styles.quantileRow}>
           {(
             [
-              { key: 'p10', label: 'Best (P10)', time: p10Time },
-              { key: 'p50', label: 'Likely (P50)', time: p50Time },
-              { key: 'p90', label: 'Worst (P90)', time: p90Time },
+              { key: 'p10', label: 'Earliest', time: p10Time },
+              { key: 'p50', label: 'Most Likely', time: p50Time },
+              { key: 'p90', label: 'Latest', time: p90Time },
             ] as const
           ).map((q) => {
             const active = quantile === q.key;
@@ -136,10 +139,10 @@ export const OverviewScreen: React.FC = () => {
           })}
         </View>
 
-        {/* Confidence Window Bar */}
+        {/* Expected Arrival Range Bar */}
         <View style={styles.windowBox}>
           <View style={styles.windowHeader}>
-            <Text style={styles.windowTitle}>ARRIVAL WINDOW (P10 – P90)</Text>
+            <Text style={styles.windowTitle}>EXPECTED ARRIVAL RANGE</Text>
             <Text style={styles.windowSpan}>
               {p10Time} → {p90Time}
             </Text>
@@ -170,7 +173,7 @@ export const OverviewScreen: React.FC = () => {
           ]}
         >
           <View style={styles.connTop}>
-            <Text style={styles.connHeading}>CONNECTION GUARD</Text>
+            <Text style={styles.connHeading}>WILL I CATCH MY CONNECTION?</Text>
             <View
               style={[
                 styles.connStatusPill,
@@ -197,7 +200,7 @@ export const OverviewScreen: React.FC = () => {
 
         {/* Boarding Status Toggle */}
         <View style={styles.boardingWrap}>
-          <Text style={styles.boardingLabel}>PASSENGER STATUS</Text>
+          <Text style={styles.boardingLabel}>WHERE ARE YOU RIGHT NOW?</Text>
           <View style={styles.boardingSeg}>
             <Pressable
               onPress={() => setPassengerStatus('ON_BOARD')}
@@ -212,7 +215,7 @@ export const OverviewScreen: React.FC = () => {
                   passengerStatus === 'ON_BOARD' && styles.boardingTextActive,
                 ]}
               >
-                On Board
+                Already on Train
               </Text>
             </Pressable>
             <Pressable
@@ -228,7 +231,7 @@ export const OverviewScreen: React.FC = () => {
                   passengerStatus === 'PRE_BOARDING' && styles.boardingTextActive,
                 ]}
               >
-                Pre-Boarding
+                Still at Station
               </Text>
             </Pressable>
           </View>
@@ -248,9 +251,9 @@ export const OverviewScreen: React.FC = () => {
 
           <Pressable
             onPress={() => setCabModalOpen(true)}
-            style={styles.primaryActionBtn}
+            style={[styles.primaryActionBtn, { backgroundColor: C.primary }]}
           >
-            <Text style={styles.primaryActionText}>
+            <Text style={[styles.primaryActionText, { color: C.primaryText }]}>
               Book {highwayName} Cab ({deboardStation}) →
             </Text>
           </Pressable>

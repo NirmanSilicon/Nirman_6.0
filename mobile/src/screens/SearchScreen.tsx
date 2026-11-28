@@ -14,15 +14,16 @@ import {
   getPilotTrainsForCorridor,
   type RecentItem,
 } from '../constants/searchConstants';
+import { getThemeColors } from '../constants/theme';
 import { type Lang, TRANSLATIONS } from '../constants/translations';
 import { wsClient } from '../services/wsClient';
 import { useRailStore } from '../stores/useRailStore';
 import type { CorridorId } from '../types/corridor';
 
-const LANG_OPTIONS: { code: Lang; label: string }[] = [
-  { code: 'EN', label: 'EN' },
-  { code: 'HI', label: 'हिं' },
-  { code: 'OR', label: 'ଓଡ଼ି' },
+const LANG_OPTIONS: { code: Lang; label: string; fullLabel: string }[] = [
+  { code: 'EN', label: 'EN', fullLabel: 'English' },
+  { code: 'HI', label: 'हिं', fullLabel: 'हिन्दी (Hindi)' },
+  { code: 'OR', label: 'ଓଡ଼ି', fullLabel: 'ଓଡ଼ିଆ (Odia)' },
 ];
 
 function formatCurrentTimeIST(date: Date): string {
@@ -43,13 +44,17 @@ export const SearchScreen: React.FC = () => {
     wsConnected,
     wsStatusText,
     language,
+    theme,
     setLanguage,
+    toggleTheme,
     switchCorridor,
     setBackendOrigin,
     selectTrainAndOpen,
   } = useRailStore();
 
   const t = TRANSLATIONS[language];
+  const C = getThemeColors(theme);
+  const isDark = theme === 'dark';
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
 
   const ecorStations = useMemo(() => getPilotStationsForCorridor('ECoR_BHC_PURI'), []);
@@ -88,6 +93,7 @@ export const SearchScreen: React.FC = () => {
 
   const [stationPickerTarget, setStationPickerTarget] = useState<'from' | 'to' | null>(null);
   const [showServerModal, setShowServerModal] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [urlInput, setUrlInput] = useState(backendOrigin);
 
   useEffect(() => {
@@ -272,79 +278,202 @@ export const SearchScreen: React.FC = () => {
   const trackDisabled = !trainQuery.trim() && displayedTrains.length === 0;
 
   return (
-    <View style={styles.root}>
-      {/* Sticky Landing Nav Bar (matching LandingNav.tsx) */}
-      <View style={styles.navBar}>
-        <View style={styles.navBrandPill}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>RP</Text>
-          </View>
-          <Text style={styles.navBrand}>{t.nav.brand}</Text>
-        </View>
-
-        <View style={styles.navRightGroup}>
-          <Pressable
-            onPress={() => setShowServerModal(true)}
-            style={[
-              styles.statusPill,
-              wsConnected ? styles.statusPillOnline : styles.statusPillOffline,
-            ]}
-          >
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: wsConnected ? '#059669' : '#D97706' },
+    <View style={[styles.root, { backgroundColor: C.bg }]}>
+      {/* Floating Pill Nav Bar (matching web PillNav aesthetic) */}
+      <View style={[styles.navOuter, { backgroundColor: C.bg }]}>
+        <View
+          style={[
+            styles.navBar,
+            { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+        >
+          <View style={styles.navLeftGroup}>
+            <View style={[styles.logoCircle, { backgroundColor: C.primary }]}>
+              <Text style={[styles.logoText, { color: C.primaryText }]}>RP</Text>
+            </View>
+            <Text style={[styles.navBrand, { color: C.textBrand }]}>{t.nav.brand}</Text>
+            <Pressable
+              onPress={() => setShowServerModal(true)}
+              style={({ pressed }) => [
+                styles.statusPill,
+                wsConnected ? styles.statusPillOnline : styles.statusPillOffline,
+                pressed && styles.pressedSoft,
               ]}
-            />
-            <Text style={styles.statusPillText}>{wsConnected ? 'LIVE' : 'DEMO'}</Text>
-          </Pressable>
-
-          <View style={styles.clockPill}>
-            <Text style={styles.clockText}>{nowClock}</Text>
+            >
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: wsConnected ? '#059669' : '#D97706' },
+                ]}
+              />
+              <Text style={styles.statusPillText}>{wsConnected ? 'LIVE' : 'DEMO'}</Text>
+            </Pressable>
           </View>
 
-          <View style={styles.langPillGroup}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Pressable
+              onPress={toggleTheme}
+              style={({ pressed }) => [
+                styles.themeToggleBtn,
+                { backgroundColor: C.surfaceMuted, borderColor: C.border },
+                pressed && styles.pressedSoft,
+              ]}
+              accessibilityLabel="Toggle Dark Mode"
+            >
+              <Text style={{ fontSize: 16 }}>{isDark ? '☀️' : '🌙'}</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setLangMenuOpen((v) => !v)}
+              style={({ pressed }) => [
+                styles.langMenuBtn,
+                { backgroundColor: C.surfaceMuted, borderColor: C.border },
+                langMenuOpen && { backgroundColor: C.primary, borderColor: C.primary },
+                pressed && styles.pressedSoft,
+              ]}
+              accessibilityLabel="Select Language"
+            >
+              <Text
+                style={[
+                  styles.langMenuIcon,
+                  { color: langMenuOpen ? C.primaryText : C.textBrand },
+                ]}
+              >
+                ☰
+              </Text>
+              <Text
+                style={[
+                  styles.langMenuCode,
+                  { color: langMenuOpen ? C.primaryText : C.textBrand },
+                ]}
+              >
+                {language}
+              </Text>
+              <Text
+                style={[
+                  styles.langMenuCaret,
+                  { color: langMenuOpen ? C.primaryText : C.textMuted },
+                ]}
+              >
+                ▾
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      {/* Hamburger Language Dropdown */}
+      <Modal
+        visible={langMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLangMenuOpen(false)}
+      >
+        <Pressable
+          style={styles.langDropdownBackdrop}
+          onPress={() => setLangMenuOpen(false)}
+        >
+          <View style={[styles.langDropdownCard, { backgroundColor: C.surface, borderColor: C.border }]}>
+            <Text style={styles.langDropdownHeader}>SELECT LANGUAGE</Text>
             {LANG_OPTIONS.map((opt) => {
               const active = language === opt.code;
               return (
                 <Pressable
                   key={opt.code}
-                  onPress={() => setLanguage(opt.code)}
-                  style={[styles.langBtn, active && styles.langBtnActive]}
+                  onPress={() => {
+                    setLanguage(opt.code);
+                    setLangMenuOpen(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.langDropdownItem,
+                    active && styles.langDropdownItemActive,
+                    pressed && styles.pressedSoft,
+                  ]}
                 >
-                  <Text style={[styles.langBtnText, active && styles.langBtnTextActive]}>
-                    {opt.label}
-                  </Text>
+                  <View style={styles.langDropdownLeft}>
+                    <Text
+                      style={[
+                        styles.langDropdownBadge,
+                        active && styles.langDropdownBadgeActive,
+                      ]}
+                    >
+                      {opt.code}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.langDropdownLabel,
+                        active && styles.langDropdownLabelActive,
+                      ]}
+                    >
+                      {opt.fullLabel}
+                    </Text>
+                  </View>
+                  {active && <Text style={styles.langDropdownCheck}>✓</Text>}
                 </Pressable>
               );
             })}
           </View>
-        </View>
-      </View>
+        </Pressable>
+      </Modal>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* HeroSection (matching HeroSection.tsx) */}
+        {/* Catchy Hero Tagline (headline removed per design) */}
         <View style={styles.heroWrap}>
-          <Text style={styles.heroHeadline}>{t.hero.headline}</Text>
-          <Text style={styles.heroSubtitle}>{t.hero.subtitle}</Text>
+          <View
+            style={[
+              styles.heroEyebrowPill,
+              { backgroundColor: C.surfaceMuted, borderColor: C.border },
+            ]}
+          >
+            <View style={[styles.heroEyebrowDot, { backgroundColor: C.accent }]} />
+            <Text style={[styles.heroEyebrowText, { color: C.text }]}>
+              {t.hero.eyebrow}
+            </Text>
+          </View>
+          <Text style={[styles.heroSubtitle, { color: C.textBrand }]}>
+            {t.hero.subtitle}
+          </Text>
         </View>
 
-        {/* Dedicated Pilot Corridor Selector Bar (matching SearchCard.tsx) */}
-        <View style={styles.corridorBar}>
-          <Text style={styles.corridorBarLabel}>PILOT CORRIDOR:</Text>
-          <View style={styles.corridorSeg}>
+        {/* Dedicated Pilot Corridor Selector Bar */}
+        <View
+          style={[
+            styles.corridorBar,
+            { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+        >
+          <View style={styles.corridorHeaderRow}>
+            <Text style={[styles.corridorBarLabel, { color: C.textMuted }]}>
+              PILOT CORRIDOR
+            </Text>
+            <View
+              style={[
+                styles.clockPill,
+                { backgroundColor: C.surfaceAlt, borderColor: C.border },
+              ]}
+            >
+              <Text style={[styles.clockText, { color: C.textMuted }]}>
+                {nowClock} IST
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.corridorSeg, { backgroundColor: C.surfaceMuted }]}>
             <Pressable
               onPress={() => void switchCorridor('ECoR_BHC_PURI')}
-              style={[styles.corridorSegBtn, !isKolkata && styles.corridorSegBtnActive]}
+              style={[
+                styles.corridorSegBtn,
+                !isKolkata && [styles.corridorSegBtnActive, { backgroundColor: C.surface }],
+              ]}
             >
               <Text
                 style={[
                   styles.corridorSegText,
-                  !isKolkata && styles.corridorSegTextEcorActive,
+                  { color: C.textMuted },
+                  !isKolkata && { color: isDark ? '#93C5FD' : '#1E1B4B' },
                 ]}
               >
                 ECoR • Odisha (BHC–PURI)
@@ -352,12 +481,16 @@ export const SearchScreen: React.FC = () => {
             </Pressable>
             <Pressable
               onPress={() => void switchCorridor('SER_HWH_KGP')}
-              style={[styles.corridorSegBtn, isKolkata && styles.corridorSegBtnActive]}
+              style={[
+                styles.corridorSegBtn,
+                isKolkata && [styles.corridorSegBtnActive, { backgroundColor: C.surface }],
+              ]}
             >
               <Text
                 style={[
                   styles.corridorSegText,
-                  isKolkata && styles.corridorSegTextSerActive,
+                  { color: C.textMuted },
+                  isKolkata && { color: isDark ? '#FCD34D' : '#451A03' },
                 ]}
               >
                 SER • Kolkata (HWH–KGP)
@@ -367,9 +500,14 @@ export const SearchScreen: React.FC = () => {
         </View>
 
         {/* 2-Step Stepper Card (matching Stepper.tsx + SearchCard.tsx) */}
-        <View style={styles.stepperCard}>
+        <View
+          style={[
+            styles.stepperCard,
+            { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+        >
           {/* Step Indicator Row */}
-          <View style={styles.stepIndicatorRow}>
+          <View style={[styles.stepIndicatorRow, { borderBottomColor: C.border }]}>
             <Pressable
               onPress={() => setCurrentStep(1)}
               style={styles.stepItem}
@@ -377,17 +515,24 @@ export const SearchScreen: React.FC = () => {
               <View
                 style={[
                   styles.stepCircle,
-                  currentStep >= 1 && styles.stepCircleActive,
+                  { backgroundColor: C.surfaceMuted },
+                  currentStep >= 1 && { backgroundColor: C.primary },
                 ]}
               >
-                <Text style={styles.stepCircleText}>
+                <Text
+                  style={[
+                    styles.stepCircleText,
+                    { color: currentStep >= 1 ? C.primaryText : C.textMuted },
+                  ]}
+                >
                   {currentStep > 1 ? '✓' : '1'}
                 </Text>
               </View>
               <Text
                 style={[
                   styles.stepTitle,
-                  currentStep === 1 && styles.stepTitleActive,
+                  { color: C.textMuted },
+                  currentStep === 1 && { color: C.textBrand },
                 ]}
               >
                 {t.search.tabFind}
@@ -397,7 +542,8 @@ export const SearchScreen: React.FC = () => {
             <View
               style={[
                 styles.stepConnector,
-                currentStep === 2 && styles.stepConnectorActive,
+                { backgroundColor: C.border },
+                currentStep === 2 && { backgroundColor: C.primary },
               ]}
             />
 
@@ -408,13 +554,14 @@ export const SearchScreen: React.FC = () => {
               <View
                 style={[
                   styles.stepCircle,
-                  currentStep === 2 && styles.stepCircleActive,
+                  { backgroundColor: C.surfaceMuted },
+                  currentStep === 2 && { backgroundColor: C.primary },
                 ]}
               >
                 <Text
                   style={[
                     styles.stepCircleText,
-                    currentStep !== 2 && styles.stepCircleTextInactive,
+                    { color: currentStep === 2 ? C.primaryText : C.textMuted },
                   ]}
                 >
                   2
@@ -423,7 +570,8 @@ export const SearchScreen: React.FC = () => {
               <Text
                 style={[
                   styles.stepTitle,
-                  currentStep === 2 && styles.stepTitleActive,
+                  { color: C.textMuted },
+                  currentStep === 2 && { color: C.textBrand },
                 ]}
               >
                 {t.search.tabTrack}
@@ -435,48 +583,60 @@ export const SearchScreen: React.FC = () => {
             <View style={styles.stepBody}>
               {/* FROM */}
               <View>
-                <Text style={styles.inputLabel}>FROM</Text>
+                <Text style={[styles.inputLabel, { color: C.textMuted }]}>FROM</Text>
                 <Pressable
                   onPress={() => setStationPickerTarget('from')}
-                  style={styles.selectBox}
+                  style={[
+                    styles.selectBox,
+                    { backgroundColor: C.surfaceAlt, borderColor: C.border },
+                  ]}
                 >
                   <Text
                     style={[
                       styles.selectText,
-                      !fromStation && styles.selectPlaceholder,
+                      { color: fromStation ? C.text : C.textMuted },
                     ]}
                     numberOfLines={1}
                   >
                     {fromStation ? getStationLabel(fromStation) : t.search.fromPlaceholder}
                   </Text>
-                  <Text style={styles.chevron}>▾</Text>
+                  <Text style={[styles.chevron, { color: C.textMuted }]}>▾</Text>
                 </Pressable>
               </View>
 
               {/* SWAP */}
               <View style={styles.swapRow}>
-                <Pressable onPress={handleSwap} style={styles.swapCircle}>
-                  <Text style={styles.swapIcon}>⇅</Text>
+                <Pressable
+                  onPress={handleSwap}
+                  style={[
+                    styles.swapCircle,
+                    { backgroundColor: C.surface, borderColor: C.border },
+                  ]}
+                >
+                  <Text style={[styles.swapIcon, { color: C.text }]}>⇅</Text>
                 </Pressable>
               </View>
 
               {/* TO */}
               <View>
-                <Text style={styles.inputLabel}>TO</Text>
+                <Text style={[styles.inputLabel, { color: C.textMuted }]}>TO</Text>
                 <Pressable
                   onPress={() => setStationPickerTarget('to')}
-                  style={styles.selectBox}
+                  style={[
+                    styles.selectBox,
+                    { backgroundColor: C.surfaceAlt, borderColor: C.border },
+                  ]}
                 >
                   <Text
                     style={[
                       styles.selectText,
-                      !toStation && styles.selectPlaceholder,
+                      { color: toStation ? C.text : C.textMuted },
                     ]}
                     numberOfLines={1}
                   >
                     {toStation ? getStationLabel(toStation) : t.search.toPlaceholder}
                   </Text>
-                  <Text style={styles.chevron}>▾</Text>
+                  <Text style={[styles.chevron, { color: C.textMuted }]}>▾</Text>
                 </Pressable>
               </View>
 
@@ -520,10 +680,13 @@ export const SearchScreen: React.FC = () => {
                   onPress={handleGoToStep2}
                   style={[
                     styles.primaryBtn,
+                    { backgroundColor: C.primary },
                     searchDisabled && styles.primaryBtnDisabled,
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>{t.search.btnSearch} →</Text>
+                  <Text style={[styles.primaryBtnText, { color: C.primaryText }]}>
+                    {t.search.btnSearch} →
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -585,6 +748,7 @@ export const SearchScreen: React.FC = () => {
                         }}
                         style={[
                           styles.trainCard,
+                          { backgroundColor: C.surfaceAlt, borderColor: C.border },
                           isSelected && styles.trainCardSelected,
                         ]}
                       >
@@ -660,10 +824,13 @@ export const SearchScreen: React.FC = () => {
                   onPress={handleTrackSubmit}
                   style={[
                     styles.primaryBtn,
+                    { backgroundColor: C.primary },
                     trackDisabled && styles.primaryBtnDisabled,
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>{t.search.btnTrack} →</Text>
+                  <Text style={[styles.primaryBtnText, { color: C.primaryText }]}>
+                    {t.search.btnTrack} →
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -671,17 +838,17 @@ export const SearchScreen: React.FC = () => {
         </View>
 
         {/* ValueComparison (matching ValueComparison.tsx) */}
-        <View style={styles.comparisonCard}>
-          <View style={styles.compStandard}>
-            <Text style={styles.compStandardLabel}>{t.comparison.standardLabel}</Text>
-            <Text style={styles.compTitle}>{t.comparison.standardTitle}</Text>
-            <Text style={styles.compDesc}>{t.comparison.standardDesc}</Text>
+        <View style={[styles.comparisonCard, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <View style={[styles.compStandard, { backgroundColor: C.surfaceAlt }]}>
+            <Text style={[styles.compStandardLabel, { color: C.textMuted }]}>{t.comparison.standardLabel}</Text>
+            <Text style={[styles.compTitle, { color: C.text }]}>{t.comparison.standardTitle}</Text>
+            <Text style={[styles.compDesc, { color: C.textMuted }]}>{t.comparison.standardDesc}</Text>
           </View>
-          <View style={styles.compDivider} />
-          <View style={styles.compRp}>
+          <View style={[styles.compDivider, { backgroundColor: C.border }]} />
+          <View style={[styles.compRp, isDark && { backgroundColor: 'rgba(168, 218, 220, 0.12)' }]}>
             <Text style={styles.compRpLabel}>✓ {t.comparison.rpLabel}</Text>
-            <Text style={styles.compTitle}>{t.comparison.rpTitle}</Text>
-            <Text style={styles.compDesc}>{t.comparison.rpDesc}</Text>
+            <Text style={[styles.compTitle, { color: C.text }]}>{t.comparison.rpTitle}</Text>
+            <Text style={[styles.compDesc, { color: C.textMuted }]}>{t.comparison.rpDesc}</Text>
           </View>
         </View>
 
@@ -692,67 +859,92 @@ export const SearchScreen: React.FC = () => {
             { badge: t.steps.s2Badge, title: t.steps.s2Title, desc: t.steps.s2Desc, icon: '📈' },
             { badge: t.steps.s3Badge, title: t.steps.s3Title, desc: t.steps.s3Desc, icon: '🛡️' },
           ].map((step, i) => (
-            <View key={i} style={styles.howCard}>
+            <View key={i} style={[styles.howCard, { backgroundColor: C.surface, borderColor: C.border }]}>
               <View style={styles.howCardHeader}>
-                <Text style={styles.howBadge}>{step.badge}</Text>
-                <View style={styles.howIconBox}>
+                <Text style={[styles.howBadge, { color: C.textBrand }]}>{step.badge}</Text>
+                <View style={[styles.howIconBox, { backgroundColor: C.surfaceMuted }]}>
                   <Text style={{ fontSize: 14 }}>{step.icon}</Text>
                 </View>
               </View>
-              <Text style={styles.howTitle}>{step.title}</Text>
-              <Text style={styles.howDesc}>{step.desc}</Text>
+              <Text style={[styles.howTitle, { color: C.text }]}>{step.title}</Text>
+              <Text style={[styles.howDesc, { color: C.textMuted }]}>{step.desc}</Text>
             </View>
           ))}
         </View>
       </ScrollView>
 
-      {/* Station Picker Modal */}
+      {/* Station Picker Modal (tap above sheet to close) */}
       <Modal
         visible={stationPickerTarget !== null}
         transparent
         animationType="slide"
         onRequestClose={() => setStationPickerTarget(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setStationPickerTarget(null)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[
+              styles.modalSheet,
+              { backgroundColor: C.surface, borderTopWidth: 1, borderColor: C.border },
+            ]}
+          >
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+              <Text style={[styles.modalTitle, { color: C.textBrand }]}>
                 {stationPickerTarget === 'from'
                   ? 'Select Departure Station'
                   : 'Select Destination Station'}
               </Text>
               <Pressable onPress={() => setStationPickerTarget(null)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Text style={[styles.modalClose, { color: C.textMuted }]}>✕</Text>
               </Pressable>
             </View>
             <ScrollView style={{ maxHeight: 420 }}>
-              <Text style={styles.groupHeader}>Bhadrak – Puri (ECoR)</Text>
+              <Text style={[styles.groupHeader, { color: C.textMuted }]}>
+                Bhadrak – Puri (ECoR)
+              </Text>
               {ecorStations.map((s) => (
                 <Pressable
                   key={`ecor-${s.code}`}
                   onPress={() => handleSelectStation(s.code)}
-                  style={styles.stationOption}
+                  style={[styles.stationOption, { borderBottomColor: C.border }]}
                 >
-                  <Text style={styles.stationOptName}>{s.name}</Text>
-                  <Text style={styles.stationOptCode}>{s.code}</Text>
+                  <Text style={[styles.stationOptName, { color: C.text }]}>{s.name}</Text>
+                  <Text
+                    style={[
+                      styles.stationOptCode,
+                      { backgroundColor: C.surfaceMuted, color: C.textBrand },
+                    ]}
+                  >
+                    {s.code}
+                  </Text>
                 </Pressable>
               ))}
-              <Text style={[styles.groupHeader, { marginTop: 12 }]}>
+              <Text style={[styles.groupHeader, { color: C.textMuted, marginTop: 12 }]}>
                 Howrah – Kharagpur (SER)
               </Text>
               {serStations.map((s) => (
                 <Pressable
                   key={`ser-${s.code}`}
                   onPress={() => handleSelectStation(s.code)}
-                  style={styles.stationOption}
+                  style={[styles.stationOption, { borderBottomColor: C.border }]}
                 >
-                  <Text style={styles.stationOptName}>{s.name}</Text>
-                  <Text style={styles.stationOptCode}>{s.code}</Text>
+                  <Text style={[styles.stationOptName, { color: C.text }]}>{s.name}</Text>
+                  <Text
+                    style={[
+                      styles.stationOptCode,
+                      { backgroundColor: C.surfaceMuted, color: C.textBrand },
+                    ]}
+                  >
+                    {s.code}
+                  </Text>
                 </Pressable>
               ))}
             </ScrollView>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {/* Backend Connection Modal */}
@@ -762,38 +954,61 @@ export const SearchScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowServerModal(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.serverModalCard}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowServerModal(false)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[
+              styles.serverModalCard,
+              { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border },
+            ]}
+          >
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Backend Telemetry Server</Text>
+              <Text style={[styles.modalTitle, { color: C.textBrand }]}>
+                Backend Telemetry Server
+              </Text>
               <Pressable onPress={() => setShowServerModal(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Text style={[styles.modalClose, { color: C.textMuted }]}>✕</Text>
               </Pressable>
             </View>
-            <Text style={styles.serverHint}>
-              Status: {wsStatusText}. Enter PC LAN IP for physical phone or http://10.0.2.2:8000 for Android Emulator.
+            <Text style={[styles.serverHint, { color: C.textMuted }]}>
+              Status: {wsStatusText}. Connected to {backendOrigin}.
             </Text>
             <TextInput
-              style={styles.textInput}
+              style={[
+                styles.textInput,
+                { backgroundColor: C.surfaceAlt, borderColor: C.border, color: C.text },
+              ]}
               value={urlInput}
               onChangeText={setUrlInput}
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder="http://192.168.1.33:8000"
+              placeholder="https://railpulse.rohitj.in"
+              placeholderTextColor={C.textMuted}
             />
             <View style={[styles.stepperFooterSplit, { marginTop: 14 }]}>
               <Pressable
                 onPress={() => setShowServerModal(false)}
-                style={styles.backBtn}
+                style={[
+                  styles.backBtn,
+                  { backgroundColor: C.surfaceAlt, borderColor: C.border },
+                ]}
               >
-                <Text style={styles.backBtnText}>Cancel</Text>
+                <Text style={[styles.backBtnText, { color: C.text }]}>Cancel</Text>
               </Pressable>
-              <Pressable onPress={handleSaveServer} style={styles.primaryBtn}>
-                <Text style={styles.primaryBtnText}>Connect</Text>
+              <Pressable
+                onPress={handleSaveServer}
+                style={[styles.primaryBtn, { backgroundColor: C.primary }]}
+              >
+                <Text style={[styles.primaryBtnText, { color: C.primaryText }]}>
+                  Connect
+                </Text>
               </Pressable>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -801,98 +1016,210 @@ export const SearchScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F4F7FA' },
+  pressedSoft: { transform: [{ scale: 0.97 }], opacity: 0.9 },
+  navOuter: {
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 4,
+    backgroundColor: '#F4F7FA',
+  },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    gap: 10,
   },
-  navBrandPill: {
+  navLeftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
+    flexShrink: 1,
   },
   logoCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#0F294A',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: '#00C4DC', fontWeight: '900', fontSize: 11 },
+  logoText: { color: '#00C4DC', fontWeight: '900', fontSize: 13.5 },
   navBrand: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 1.1,
     color: '#0F294A',
   },
-  navRightGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 30,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
   },
   statusPillOnline: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   statusPillOffline: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusPillText: { fontSize: 10, fontWeight: '800', color: '#1E293B' },
+  statusDot: { width: 7, height: 7, borderRadius: 3.5 },
+  statusPillText: { fontSize: 11, fontWeight: '800', color: '#1E293B' },
   clockPill: {
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  clockText: { fontSize: 10, fontWeight: '700', color: '#475569' },
-  langPillGroup: {
+  clockText: { fontSize: 10.5, fontWeight: '700', color: '#475569' },
+  themeToggleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langMenuBtn: {
     flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 999,
-    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  langBtn: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 999 },
-  langBtnActive: { backgroundColor: '#0F294A' },
-  langBtnText: { fontSize: 10, fontWeight: '700', color: '#475569' },
-  langBtnTextActive: { color: '#FFFFFF' },
-
-  scroll: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 32, gap: 14 },
-
-  heroWrap: { alignItems: 'center', paddingTop: 6, paddingHorizontal: 6 },
-  heroHeadline: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#0F294A',
-    textAlign: 'center',
-    lineHeight: 30,
+  langMenuBtnOpen: {
+    backgroundColor: '#0F294A',
+    borderColor: '#0F294A',
   },
-  heroSubtitle: {
-    marginTop: 8,
-    fontSize: 13.5,
-    color: '#334155',
-    textAlign: 'center',
-    lineHeight: 20,
-    fontWeight: '500',
+  langMenuIcon: { fontSize: 16, fontWeight: '800', color: '#0F294A' },
+  langMenuCode: { fontSize: 12, fontWeight: '800', color: '#0F294A' },
+  langMenuCaret: { fontSize: 11, color: '#64748B' },
+  langDropdownBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.25)',
+    alignItems: 'flex-end',
+    paddingTop: 72,
+    paddingRight: 16,
   },
-
-  corridorBar: {
-    backgroundColor: 'rgba(255,255,255,0.9)',
+  langDropdownCard: {
+    width: 210,
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 10,
+    padding: 8,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 8,
+    gap: 4,
+  },
+  langDropdownHeader: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#94A3B8',
+    letterSpacing: 0.8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  langDropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  langDropdownItemActive: {
+    backgroundColor: '#EEF2FF',
+  },
+  langDropdownLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
+  },
+  langDropdownBadge: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#475569',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  langDropdownBadgeActive: {
+    backgroundColor: '#0F294A',
+    color: '#FFFFFF',
+  },
+  langDropdownLabel: { fontSize: 13.5, fontWeight: '600', color: '#1E293B' },
+  langDropdownLabelActive: { fontWeight: '800', color: '#0F294A' },
+  langDropdownCheck: { fontSize: 14, fontWeight: '900', color: '#0F294A' },
+
+  scroll: { flex: 1 },
+  scrollContent: { padding: 16, paddingTop: 10, paddingBottom: 32, gap: 14 },
+
+  heroWrap: { alignItems: 'center', paddingTop: 4, paddingHorizontal: 8, gap: 8 },
+  heroEyebrowPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#E0F2FE',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  heroEyebrowDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#0284C7',
+  },
+  heroEyebrowText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#0369A1',
+    letterSpacing: 0.9,
+  },
+  heroSubtitle: {
+    fontSize: 15,
+    color: '#0F294A',
+    textAlign: 'center',
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+
+  corridorBar: {
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 11,
+    gap: 8,
+  },
+  corridorHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   corridorBarLabel: {
     fontSize: 11,

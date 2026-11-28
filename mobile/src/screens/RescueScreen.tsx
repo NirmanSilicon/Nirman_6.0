@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatIstTime } from '../config/apiConfig';
+import { getThemeColors } from '../constants/theme';
 import { getStationsForCorridor } from '../services/mockFallback';
 import { useRailStore } from '../stores/useRailStore';
 
@@ -8,6 +9,7 @@ const BUFFERS = [10, 15, 20, 30];
 
 export const RescueScreen: React.FC = () => {
   const {
+    theme,
     activeCorridorId,
     selectedTrain,
     passengerStatus,
@@ -20,6 +22,7 @@ export const RescueScreen: React.FC = () => {
   } = useRailStore();
   const [cabBooked, setCabBooked] = useState(false);
 
+  const C = getThemeColors(theme);
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
   const destinations = getStationsForCorridor(activeCorridorId);
   const highwayLabel = isKolkata ? 'Kona Expressway' : 'NH-16';
@@ -55,10 +58,15 @@ export const RescueScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.card}>
-        <Text style={styles.label}>CONNECTION GUARD · TRAIN {selectedTrain}</Text>
-        <Text style={styles.heading}>Target Destination</Text>
+    <ScrollView
+      style={[styles.container, { backgroundColor: C.bgDashboard }]}
+      contentContainerStyle={styles.content}
+    >
+      <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
+        <Text style={[styles.label, { color: C.textMuted }]}>
+          CONNECTION GUARD · TRAIN {selectedTrain}
+        </Text>
+        <Text style={[styles.heading, { color: C.textBrand }]}>Target Destination</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
           <View style={styles.destRow}>
             {destinations.map((stn) => (
@@ -224,8 +232,13 @@ export const RescueScreen: React.FC = () => {
 
           <Pressable
             onPress={handleBookCab}
-            style={[styles.cabBtn, cabBooked && styles.cabBtnDone]}
+            style={({ pressed }) => [
+              styles.cabBtn,
+              cabBooked && styles.cabBtnDone,
+              pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+            ]}
           >
+            <Text style={{ fontSize: 17 }}>🚕</Text>
             <Text style={styles.cabBtnText}>
               {cabBooked
                 ? `${highwayLabel} Rescue Cab Reserved ✓`
@@ -275,7 +288,16 @@ const styles = StyleSheet.create({
   metricLbl: { fontSize: 11, color: '#64748B', marginTop: 2 },
   detailStrip: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 8, padding: 8, marginBottom: 12, alignItems: 'center' },
   detailStripText: { fontSize: 11, fontWeight: '700', color: '#065F46' },
-  cabBtn: { backgroundColor: '#059669', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  cabBtn: {
+    backgroundColor: '#059669',
+    borderRadius: 12,
+    minHeight: 46,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   cabBtnDone: { backgroundColor: '#065F46' },
   cabBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   disclaimer: { fontSize: 11, color: '#64748B', textAlign: 'center', marginTop: 4 },

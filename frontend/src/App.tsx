@@ -9,6 +9,7 @@ import { CabModal } from './components/rescue/CabModal';
 import { ArrivalConnectionCard } from './components/connection/ArrivalConnectionCard';
 import { VerticalTimeline } from './components/timeline/VerticalTimeline';
 import { LandingPage } from './components/landing/LandingPage';
+import { LiquidTransition } from './components/vv/liquid-transition';
 import { timeStringToMinutes } from './components/dashboard/passengerUtils';
 import { ArrowLeft, Map } from 'lucide-react';
 
@@ -190,7 +191,12 @@ export const App: React.FC = () => {
 
   // Screen 1: User first sees clean modern landing page
   if (currentView === 'landing') {
-    return <LandingPage />;
+    return (
+      <>
+        <LandingPage />
+        <LiquidTransition />
+      </>
+    );
   }
 
   // Screen 2: Real-Time Corridor Analytics & Digital Twin Dashboard (Locked Viewport, Internal Sidebar Scroll)
@@ -269,6 +275,7 @@ export const App: React.FC = () => {
       {/* Floating Modals and Presenter Drawers */}
       <CabModal />
       <DemoDrawer />
+      <LiquidTransition />
     </div>
   );
 };

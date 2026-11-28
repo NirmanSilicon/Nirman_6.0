@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { CabModal } from './src/components/CabModal';
 import { DemoModal } from './src/components/DemoModal';
+import { ThemeWaveOverlay } from './src/components/ThemeWaveOverlay';
 import { TopHeader } from './src/components/TopHeader';
+import { getThemeColors } from './src/constants/theme';
 import { MapScreen } from './src/screens/MapScreen';
 import { OverviewScreen } from './src/screens/OverviewScreen';
 import { RescueScreen } from './src/screens/RescueScreen';
@@ -14,17 +16,18 @@ import { evaluateRescue, fetchCorridorState, fetchForecast } from './src/service
 import { wsClient } from './src/services/wsClient';
 import { type MobileTab, useRailStore } from './src/stores/useRailStore';
 
-const DASHBOARD_TABS: Array<{ id: MobileTab; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'map', label: 'Live Map' },
-  { id: 'rescue', label: 'Rescue' },
+const DASHBOARD_TABS: Array<{ id: MobileTab; label: string; icon: string }> = [
+  { id: 'overview', label: 'Overview', icon: '📊' },
+  { id: 'timeline', label: 'Timeline', icon: '🚆' },
+  { id: 'map', label: 'Live Map', icon: '🗺️' },
+  { id: 'rescue', label: 'Rescue', icon: '🚕' },
 ];
 
 export default function App() {
   const {
     backendOrigin,
     currentView,
+    theme,
     activeCorridorId,
     activeTab,
     selectedTrain,
@@ -99,16 +102,18 @@ export default function App() {
     setRescue,
   ]);
 
+  const C = getThemeColors(theme);
+
   return (
     <SafeAreaProvider>
       <SafeAreaView
         style={[
           styles.safeArea,
-          currentView === 'landing' && { backgroundColor: '#F4F7FA' },
+          { backgroundColor: currentView === 'landing' ? C.bg : C.bgDashboard },
         ]}
         edges={['top', 'bottom']}
       >
-        <StatusBar style="dark" />
+        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         {currentView === 'landing' ? (
           <SearchScreen />
         ) : (
@@ -121,19 +126,42 @@ export default function App() {
               {activeTab === 'rescue' && <RescueScreen />}
             </View>
 
-            <View style={styles.tabBar}>
+            <View
+              style={[
+                styles.tabBar,
+                { backgroundColor: C.tabBarBg, borderTopColor: C.border },
+              ]}
+            >
               {DASHBOARD_TABS.map((tab) => {
                 const active = activeTab === tab.id;
                 return (
                   <Pressable
                     key={tab.id}
                     onPress={() => setActiveTab(tab.id)}
-                    style={styles.tabItem}
+                    style={({ pressed }) => [
+                      styles.tabItem,
+                      pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 },
+                    ]}
                   >
-                    <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                    <View
+                      style={[
+                        styles.tabIconWrap,
+                        active && { backgroundColor: C.tabActiveBg },
+                      ]}
+                    >
+                      <Text style={[styles.tabIcon, active && styles.tabIconActive]}>
+                        {tab.icon}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        styles.tabLabel,
+                        { color: active ? C.textBrand : C.textMuted },
+                        active && { fontWeight: '800' },
+                      ]}
+                    >
                       {tab.label}
                     </Text>
-                    {active && <View style={styles.tabIndicator} />}
                   </Pressable>
                 );
               })}
@@ -143,6 +171,7 @@ export default function App() {
             <CabModal />
           </View>
         )}
+        <ThemeWaveOverlay />
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -154,19 +183,31 @@ const styles = StyleSheet.create({
   screenArea: { flex: 1 },
   tabBar: {
     flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
-    paddingVertical: 10,
+    borderTopColor: '#E2E8F0',
+    paddingTop: 8,
+    paddingBottom: 10,
   },
-  tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabLabel: { fontSize: 12.5, fontWeight: '600', color: '#64748B' },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  tabIconWrap: {
+    width: 48,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconWrapActive: {
+    backgroundColor: '#EEF2FF',
+  },
+  tabIcon: { fontSize: 23, opacity: 0.6 },
+  tabIconActive: { opacity: 1, transform: [{ scale: 1.06 }] },
+  tabLabel: { fontSize: 11.5, fontWeight: '600', color: '#64748B' },
   tabLabelActive: { color: '#0F294A', fontWeight: '800' },
-  tabIndicator: {
-    width: 24,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: '#0F294A',
-    marginTop: 4,
-  },
 });

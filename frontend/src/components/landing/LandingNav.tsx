@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
-import { Globe, ChevronDown, Check, GitBranch } from 'lucide-react';
+import { Globe, ChevronDown, Check, GitBranch, Sun, Moon } from 'lucide-react';
 import { useRailStore } from '../../stores/useRailStore';
 import { useOutsideDismiss } from '../../hooks/useDismissible';
 import PillNav, { type PillNavItem } from '../ui/PillNav';
@@ -16,7 +16,8 @@ interface LandingNavProps {
 }
 
 export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) => {
-  const { language, setLanguage, activeCorridorId, switchCorridor } = useRailStore();
+  const { language, setLanguage, theme, toggleTheme, activeCorridorId, switchCorridor } =
+    useRailStore();
   const t = TRANSLATIONS[language];
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -114,6 +115,20 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigateToSearch }) =>
             </span>
           </button>
 
+          {/* Theme Toggle (Liquid Transition) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/85 hover:bg-white backdrop-blur-md border border-slate-200/90 shadow-sm text-slate-700 transition-colors cursor-pointer shrink-0"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-[#E0E0E0]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#0F294A]" />
+            )}
+          </button>
           <div className="relative inline-block shrink-0" ref={menuRef}>
             <button
               type="button"

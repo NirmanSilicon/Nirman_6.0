@@ -1,11 +1,10 @@
-import { NativeModules, Platform } from 'react-native';
+const LIVE_BACKEND_ORIGIN = 'https://railpulse.rohitj.in';
 
 /**
  * Default backend URL:
  * 1. Uses EXPO_PUBLIC_API_URL if explicitly set.
- * 2. Auto-detects the Metro bundler host IP from NativeModules.SourceCode.scriptURL
- *    (so physical phones on Wi-Fi automatically get http://<PC-LAN-IP>:8000).
- * 3. Falls back to 10.0.2.2:8000 (Android Emulator) or localhost:8000 (iOS/Web).
+ * 2. Defaults to the live deployed backend (https://railpulse.rohitj.in) so both
+ *    Expo Go and standalone APKs connect to real-time telemetry & ML forecasts.
  */
 export function getDefaultBackendOrigin(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
@@ -13,24 +12,7 @@ export function getDefaultBackendOrigin(): string {
     return envUrl.replace(/\/+$/, '');
   }
 
-  try {
-    const sourceCode = NativeModules?.SourceCode;
-    const scriptURL: string | undefined =
-      sourceCode?.getConstants?.()?.scriptURL ?? sourceCode?.scriptURL;
-    if (scriptURL && scriptURL.startsWith('http')) {
-      const match = scriptURL.match(/^https?:\/\/([^/:]+)/);
-      if (match?.[1]) {
-        return `http://${match[1]}:8000`;
-      }
-    }
-  } catch {
-    // Ignore and fall back to platform default
-  }
-
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:8000';
-  }
-  return 'http://localhost:8000';
+  return LIVE_BACKEND_ORIGIN;
 }
 
 export function toWsOrigin(httpOrigin: string): string {

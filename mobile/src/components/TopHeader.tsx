@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { getThemeColors } from '../constants/theme';
 import { setSpeedMultiplierApi } from '../services/api';
 import { useRailStore } from '../stores/useRailStore';
 
@@ -19,6 +20,8 @@ function formatEpochClockIST(epochSecs: number): string {
 export const TopHeader: React.FC = () => {
   const {
     backendOrigin,
+    theme,
+    toggleTheme,
     selectedTrain,
     activeCorridorId,
     activeSnapshot,
@@ -27,6 +30,8 @@ export const TopHeader: React.FC = () => {
     switchCorridor,
     setDrawerOpen,
   } = useRailStore();
+  const C = getThemeColors(theme);
+  const isDark = theme === 'dark';
 
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
   const simSpeed = activeSnapshot.speed_multiplier || 1;
@@ -75,38 +80,51 @@ export const TopHeader: React.FC = () => {
   };
 
   return (
-    <View style={styles.header}>
+    <View
+      style={[
+        styles.header,
+        {
+          backgroundColor: isDark ? 'rgba(18, 18, 18, 0.96)' : 'rgba(250, 249, 246, 0.96)',
+          borderBottomColor: C.border,
+        },
+      ]}
+    >
       <View style={styles.topRow}>
         <View style={styles.leftGroup}>
           <Pressable
             onPress={() => setCurrentView('landing')}
-            style={styles.backBtn}
+            style={[
+              styles.backBtn,
+              { backgroundColor: C.surface, borderColor: C.border },
+            ]}
             accessibilityLabel="Return to Landing Page"
           >
-            <Text style={styles.backArrow}>←</Text>
+            <Text style={[styles.backArrow, { color: C.text }]}>←</Text>
           </Pressable>
 
           <Pressable
             onPress={() => setCurrentView('landing')}
             style={styles.brandBtn}
           >
-            <View style={styles.logoCircle}>
-              <Text style={styles.logoText}>RP</Text>
+            <View style={[styles.logoCircle, { backgroundColor: C.primary }]}>
+              <Text style={[styles.logoText, { color: C.primaryText }]}>RP</Text>
             </View>
-            <Text style={styles.brandText}>RAIL-PULSE</Text>
+            <Text style={[styles.brandText, { color: C.textBrand }]}>RAIL-PULSE</Text>
           </Pressable>
 
           <Pressable
             onPress={handleCorridorToggle}
             style={[
               styles.corridorPill,
-              isKolkata ? styles.corridorPillSer : styles.corridorPillEcor,
+              isKolkata
+                ? styles.corridorPillSer
+                : { backgroundColor: C.surfaceMuted, borderColor: C.border },
             ]}
           >
             <Text
               style={[
                 styles.corridorText,
-                isKolkata ? { color: '#78350F' } : { color: '#312E81' },
+                { color: isKolkata ? '#78350F' : C.text },
               ]}
             >
               {isKolkata ? 'SER' : 'ECoR'}
@@ -115,41 +133,77 @@ export const TopHeader: React.FC = () => {
         </View>
 
         <View style={styles.rightGroup}>
-          <View style={styles.speedGroup}>
-            {[1, 10, 30].map((spd) => {
-              const active = simSpeed === spd;
-              return (
-                <Pressable
-                  key={spd}
-                  onPress={() => void handleQuickSpeed(spd)}
-                  style={[styles.speedBtn, active && styles.speedBtnActive]}
-                >
-                  <Text style={[styles.speedText, active && styles.speedTextActive]}>
-                    {spd}x
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
+          <Pressable
+            onPress={toggleTheme}
+            style={({ pressed }) => [
+              styles.themeBtn,
+              { backgroundColor: C.surface, borderColor: C.border },
+              pressed && { transform: [{ scale: 0.95 }], opacity: 0.9 },
+            ]}
+            accessibilityLabel="Toggle Dark Mode"
+          >
+            <Text style={{ fontSize: 16 }}>{isDark ? '☀️' : '🌙'}</Text>
+          </Pressable>
           <Pressable
             onPress={() => setDrawerOpen(true)}
-            style={styles.demoBtn}
+            style={({ pressed }) => [
+              styles.demoBtn,
+              { backgroundColor: C.surface, borderColor: C.border },
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 },
+            ]}
           >
-            <Text style={styles.demoBtnText}>⚙</Text>
+            <Text style={[styles.demoBtnText, { color: C.textBrand }]}>⚙</Text>
+            <Text style={[styles.demoBtnLabel, { color: C.textBrand }]}>Controls</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.subRow}>
-        <View style={styles.trainPill}>
-          <Text style={styles.trainNo}>{selectedTrain}</Text>
+        <View
+          style={[
+            styles.trainPill,
+            { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+        >
+          <Text style={[styles.trainNo, { color: C.textBrand }]}>{selectedTrain}</Text>
           <Text style={styles.dotSep}>•</Text>
-          <Text style={styles.trainName} numberOfLines={1}>
+          <Text style={[styles.trainName, { color: C.textMuted }]} numberOfLines={1}>
             {trainName}
           </Text>
         </View>
-        <Text style={styles.clockText}>{formatEpochClockIST(displayEpoch)} IST</Text>
+        <Text style={[styles.clockText, { color: C.textMuted }]}>
+          {formatEpochClockIST(displayEpoch)} IST
+        </Text>
+      </View>
+
+      {/* Large, Aligned Speed Selector Row */}
+      <View style={styles.speedRow}>
+        <Text style={[styles.speedRowLabel, { color: C.textMuted }]}>Playback Speed</Text>
+        <View style={[styles.speedGroup, { backgroundColor: C.surfaceMuted }]}>
+          {[1, 10, 30].map((spd) => {
+            const active = simSpeed === spd;
+            return (
+              <Pressable
+                key={spd}
+                onPress={() => void handleQuickSpeed(spd)}
+                style={({ pressed }) => [
+                  styles.speedBtn,
+                  active && { backgroundColor: C.primary },
+                  pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.speedText,
+                    { color: active ? C.primaryText : C.textMuted },
+                  ]}
+                >
+                  {spd}x
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -173,28 +227,28 @@ const styles = StyleSheet.create({
   },
   leftGroup: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   backBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backArrow: { fontSize: 15, fontWeight: '800', color: '#334155' },
-  brandBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  backArrow: { fontSize: 18, fontWeight: '800', color: '#334155', lineHeight: 20 },
+  brandBtn: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   logoCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#0F294A',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: '#00C4DC', fontWeight: '900', fontSize: 10 },
+  logoText: { color: '#00C4DC', fontWeight: '900', fontSize: 12 },
   brandText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '900',
     letterSpacing: 1,
     color: '#0F294A',
@@ -210,27 +264,60 @@ const styles = StyleSheet.create({
   corridorText: { fontSize: 11, fontWeight: '800' },
 
   rightGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  speedGroup: {
-    flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 8,
-    padding: 2,
-  },
-  speedBtn: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
-  speedBtnActive: { backgroundColor: '#0F294A' },
-  speedText: { fontSize: 10.5, fontWeight: '700', color: '#475569' },
-  speedTextActive: { color: '#FFFFFF' },
-  demoBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+  themeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  demoBtnText: { fontSize: 14, color: '#0F294A' },
+  demoBtn: {
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  demoBtnText: { fontSize: 17, color: '#0F294A' },
+  demoBtnLabel: { fontSize: 12, fontWeight: '700', color: '#0F294A' },
+
+  speedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  speedRowLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  speedGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E2E8F0',
+    borderRadius: 10,
+    padding: 3,
+    gap: 4,
+  },
+  speedBtn: {
+    minWidth: 52,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  speedBtnActive: { backgroundColor: '#0F294A' },
+  speedText: { fontSize: 13, fontWeight: '800', color: '#475569' },
+  speedTextActive: { color: '#FFFFFF' },
 
   subRow: {
     flexDirection: 'row',

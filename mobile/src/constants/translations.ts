@@ -8,7 +8,7 @@ interface T {
     brand: string;
   };
   hero: {
-    headline: string;
+    eyebrow: string;
     subtitle: string;
   };
   search: {
@@ -46,9 +46,9 @@ export const TRANSLATIONS: Record<Lang, T> = {
       brand: 'RAIL-PULSE',
     },
     hero: {
-      headline: 'Will your train really reach on time?',
+      eyebrow: 'PREDICTIVE RAIL INTELLIGENCE',
       subtitle:
-        "Rail-Pulse watches every train around yours, not just yours. You get a realistic arrival window, and a backup plan if you\u2019re running late.",
+        'Outsmart delays before they catch you. Live track-ahead traffic, realistic arrival windows, and instant cab rescue — all in one pulse.',
     },
     search: {
       tabTrack: 'Track Train',
@@ -86,9 +86,9 @@ export const TRANSLATIONS: Record<Lang, T> = {
       brand: 'RAIL-PULSE',
     },
     hero: {
-      headline: 'क्या आपकी ट्रेन सच में समय पर पहुंचेगी?',
+      eyebrow: 'प्रेडिक्टिव रेल इंटेलिजेंस',
       subtitle:
-        'Rail-Pulse सिर्फ आपकी ट्रेन नहीं, बल्कि आसपास की हर ट्रेन पर नज़र रखता है। आपको वास्तविक आगमन सीमा और देरी होने पर बैकअप योजना मिलती है।',
+        'देरी होने से पहले ही उससे आगे रहें। रीयल-टाइम ट्रैक ट्रैफ़िक, सटीक आगमन समय सीमा और तुरंत कैब रेस्क्यू — सब एक ही जगह।',
     },
     search: {
       tabTrack: 'ट्रेन ट्रैक करें',
@@ -126,9 +126,9 @@ export const TRANSLATIONS: Record<Lang, T> = {
       brand: 'RAIL-PULSE',
     },
     hero: {
-      headline: 'ଆପଣଙ୍କ ଟ୍ରେନ୍ ଆଦୌ ସମୟରେ ପହଞ୍ଚିବ କି?',
+      eyebrow: 'ପ୍ରେଡିକ୍ଟିଭ୍ ରେଲ୍ ଇଣ୍ଟେଲିଜେନ୍ସ',
       subtitle:
-        'Rail-Pulse କେବଳ ଆପଣଙ୍କ ଟ୍ରେନ୍ ନୁହେଁ, ଆଖପାଖ ସମସ୍ତ ଟ୍ରେନ୍ ଉପରେ ନଜର ରଖେ। ଆପଣ ବାସ୍ତବ ଆଗମନ ସମୟ ଓ ବ୍ୟାକଅପ୍ ଯୋଜନା ପାଇବେ।',
+        'ବିଳମ୍ବ ହେବା ପୂର୍ବରୁ ତା’ଠାରୁ ଆଗରେ ରୁହନ୍ତୁ। ରିଅଲ୍-ଟାଇମ୍ ଟ୍ରାକ୍ ଟ୍ରାଫିକ୍, ବାସ୍ତବ ଆଗମନ ସମୟ ଏବଂ ତୁରନ୍ତ କ୍ୟାବ୍ ରେସ୍କ୍ୟୁ — ସବୁ ଗୋଟିଏ ସ୍ଥାନରେ।',
     },
     search: {
       tabTrack: 'ଟ୍ରେନ୍ ଟ୍ରାକ୍ କରନ୍ତୁ',

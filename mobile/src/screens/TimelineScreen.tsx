@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatIstTime } from '../config/apiConfig';
+import { getThemeColors } from '../constants/theme';
 import { useRailStore } from '../stores/useRailStore';
 
 export const TimelineScreen: React.FC = () => {
   const {
+    theme,
     activeCorridorId,
     selectedTrain,
     activeSnapshot,
@@ -19,6 +21,7 @@ export const TimelineScreen: React.FC = () => {
   const [subTab, setSubTab] = useState<'journey' | 'delay'>('journey');
   const [quantile, setQuantile] = useState<'p10' | 'p50' | 'p90'>('p50');
 
+  const C = getThemeColors(theme);
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
   const liveTrain = activeSnapshot.trains?.find((t) => t.train_no === selectedTrain);
   const rawTimeline = forecast?.station_timeline ?? [];
@@ -125,7 +128,10 @@ export const TimelineScreen: React.FC = () => {
   const isAtRisk = rescue?.risk_level === 'HIGH_RISK_MISS';
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: C.bgDashboard }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Live "Where Is My Train" Location Hero Banner */}
       <View style={styles.liveLocationBanner}>
         <View style={styles.rowBetween}>
@@ -136,13 +142,13 @@ export const TimelineScreen: React.FC = () => {
       </View>
 
       {/* Train Identity & Safe-Boarding Header */}
-      <View style={styles.headerCard}>
+      <View style={[styles.headerCard, { backgroundColor: C.surface, borderColor: C.border }]}>
         <View style={styles.rowBetween}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.trainNo}>
+            <Text style={[styles.trainNo, { color: C.textMuted }]}>
               {liveTrain?.train_no ?? selectedTrain} · {dir} · {isKolkata ? 'SER' : 'ECoR'}
             </Text>
-            <Text style={styles.trainName}>
+            <Text style={[styles.trainName, { color: C.textBrand }]}>
               {liveTrain?.train_name ?? forecast?.train_name ?? 'Loading...'}
             </Text>
           </View>
@@ -274,28 +280,38 @@ export const TimelineScreen: React.FC = () => {
         <View style={styles.subTabRow}>
           <Pressable
             onPress={() => setSubTab('journey')}
-            style={[styles.subTabBtn, subTab === 'journey' && styles.subTabBtnActive]}
+            style={({ pressed }) => [
+              styles.subTabBtn,
+              subTab === 'journey' && styles.subTabBtnActive,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+            ]}
           >
+            <Text style={{ fontSize: 15 }}>🚆</Text>
             <Text
               style={[
                 styles.subTabText,
                 subTab === 'journey' && styles.subTabTextActive,
               ]}
             >
-              Journey Details ({timeline.length})
+              Journey ({timeline.length})
             </Text>
           </Pressable>
           <Pressable
             onPress={() => setSubTab('delay')}
-            style={[styles.subTabBtn, subTab === 'delay' && styles.subTabBtnActive]}
+            style={({ pressed }) => [
+              styles.subTabBtn,
+              subTab === 'delay' && styles.subTabBtnActive,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+            ]}
           >
+            <Text style={{ fontSize: 15 }}>⚠️</Text>
             <Text
               style={[
                 styles.subTabText,
                 subTab === 'delay' && styles.subTabTextActive,
               ]}
             >
-              Delay Cause ({delayCount})
+              Delays ({delayCount})
             </Text>
           </Pressable>
         </View>
@@ -522,7 +538,16 @@ const styles = StyleSheet.create({
   rescueStripText: { fontSize: 12, fontWeight: '700' },
   timelineCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' },
   subTabRow: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 10, padding: 3, marginBottom: 14 },
-  subTabBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  subTabBtn: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
   subTabBtnActive: { backgroundColor: '#FFFFFF' },
   subTabText: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   subTabTextActive: { color: '#0F294A' },

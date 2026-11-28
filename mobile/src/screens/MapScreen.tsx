@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { getThemeColors } from '../constants/theme';
 import { injectTrainDelay, resetCorridor } from '../services/api';
 import { getStationsForCorridor } from '../services/mockFallback';
 import { useRailStore } from '../stores/useRailStore';
@@ -10,6 +11,7 @@ type MapViewPreset = 'my_train' | 'delays_ahead' | 'full_journey';
 
 export const MapScreen: React.FC = () => {
   const {
+    theme,
     activeCorridorId,
     activeSnapshot,
     backendOrigin,
@@ -18,6 +20,7 @@ export const MapScreen: React.FC = () => {
     injectLocalDelay,
     resetLocalSim,
   } = useRailStore();
+  const C = getThemeColors(theme);
   const webViewRef = useRef<any>(null);
   const [cameraView, setCameraView] = useState<MapViewPreset>('full_journey');
   const trains = activeSnapshot.trains ?? [];
@@ -200,24 +203,31 @@ export const MapScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: C.bgDashboard }]}>
       {/* Top Camera Preset Bar (Matches Website CorridorMap) */}
-      <View style={styles.cameraBar}>
+      <View
+        style={[
+          styles.cameraBar,
+          { backgroundColor: C.surface, borderBottomColor: C.border },
+        ]}
+      >
         {(
           [
-            { id: 'my_train', label: 'My Train' },
-            { id: 'delays_ahead', label: 'Delays Ahead' },
-            { id: 'full_journey', label: 'Full Corridor' },
+            { id: 'my_train', label: 'My Train', icon: '🚆' },
+            { id: 'delays_ahead', label: 'Delays', icon: '⚠️' },
+            { id: 'full_journey', label: 'Corridor', icon: '🗺️' },
           ] as const
         ).map((item) => (
           <Pressable
             key={item.id}
             onPress={() => handleCameraPreset(item.id)}
-            style={[
+            style={({ pressed }) => [
               styles.camBtn,
               cameraView === item.id && styles.camBtnActive,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
             ]}
           >
+            <Text style={styles.camIcon}>{item.icon}</Text>
             <Text
               style={[
                 styles.camBtnText,
@@ -247,10 +257,24 @@ export const MapScreen: React.FC = () => {
           <Text style={styles.legendText}>🔴 Delayed  🟡 Priority  🟢 On Time</Text>
         </View>
         <View style={styles.btnRow}>
-          <Pressable style={styles.delayBtn} onPress={handleDelay}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.delayBtn,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+            ]}
+            onPress={handleDelay}
+          >
+            <Text style={styles.btnIcon}>⚡</Text>
             <Text style={styles.delayBtnText}>+15m Delay ({selectedTrain})</Text>
           </Pressable>
-          <Pressable style={styles.resetBtn} onPress={handleReset}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.resetBtn,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+            ]}
+            onPress={handleReset}
+          >
+            <Text style={styles.btnIcon}>↺</Text>
             <Text style={styles.resetBtnText}>Reset</Text>
           </Pressable>
         </View>
@@ -260,25 +284,34 @@ export const MapScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FAF9F6' },
   cameraBar: {
     flexDirection: 'row',
-    gap: 6,
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
   camBtn: {
     flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: '#F1F5F9',
+    minHeight: 40,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  camBtnActive: { backgroundColor: '#0F294A' },
-  camBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  camBtnActive: { backgroundColor: '#0F294A', borderColor: '#0F294A' },
+  camIcon: { fontSize: 15 },
+  camBtnText: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
   camBtnTextActive: { color: '#FFFFFF' },
   map: { flex: 1 },
   overlayBar: {
@@ -287,17 +320,42 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
   },
   legendRow: { marginBottom: 8 },
-  overlayTitle: { fontSize: 12, fontWeight: '800', color: '#0F294A' },
-  legendText: { fontSize: 11, color: '#64748B', marginTop: 2 },
+  overlayTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F294A' },
+  legendText: { fontSize: 11.5, color: '#64748B', marginTop: 2 },
   btnRow: { flexDirection: 'row', gap: 8 },
-  delayBtn: { flex: 1, backgroundColor: '#FEE2E2', paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
-  delayBtnText: { color: '#D92D20', fontSize: 12, fontWeight: '800' },
-  resetBtn: { backgroundColor: '#F1F5F9', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
-  resetBtnText: { color: '#0F294A', fontSize: 12, fontWeight: '800' },
+  btnIcon: { fontSize: 15 },
+  delayBtn: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#FEE2E2',
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  delayBtnText: { color: '#D92D20', fontSize: 12.5, fontWeight: '800' },
+  resetBtn: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  resetBtnText: { color: '#0F294A', fontSize: 12.5, fontWeight: '800' },
 });

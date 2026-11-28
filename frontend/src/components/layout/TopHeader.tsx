@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRailStore } from '../../stores/useRailStore';
 import { setSpeedMultiplier } from '../../services/api';
-import { Shield, Navigation, ArrowLeft, Settings, Clock, GitBranch, Train } from 'lucide-react';
+import { Shield, Navigation, ArrowLeft, Settings, Clock, GitBranch, Train, Sun, Moon } from 'lucide-react';
 import { getTrainIdentity } from '../dashboard/passengerUtils';
 
 function formatEpochClockIST(epochSecs: number): string {
@@ -27,6 +27,8 @@ export const TopHeader: React.FC = () => {
     setPassengerStatus,
     drawerOpen,
     setDrawerOpen,
+    theme,
+    toggleTheme,
     setCurrentView,
     switchCorridor,
   } = useRailStore();
@@ -237,6 +239,21 @@ export const TopHeader: React.FC = () => {
             <span className="hidden lg:inline whitespace-nowrap">On Board</span>
           </button>
         </div>
+
+        {/* Theme Toggle Button */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="flex items-center justify-center p-1.5 lg:p-2 rounded-lg bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-300 shadow-2xs transition-all duration-200 cursor-pointer shrink-0"
+        >
+          {theme === 'dark' ? (
+            <Sun className="w-4 h-4 text-[#E0E0E0]" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#0F294A]" />
+          )}
+        </button>
 
         {/* Demo Button: compact icon below lg, full label lg+ */}
         <button

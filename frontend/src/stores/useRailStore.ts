@@ -28,6 +28,9 @@ interface RailStore {
   // Navigation & View Flow
   currentView: 'landing' | 'dashboard';
   language: 'EN' | 'HI' | 'OR';
+  theme: 'light' | 'dark';
+  themeWaveNonce: number;
+  targetWaveTheme: 'light' | 'dark';
   selectedTrain: string;
   passengerStatus: 'PRE_BOARDING' | 'ON_BOARD';
   drawerOpen: boolean;
@@ -52,6 +55,8 @@ interface RailStore {
   // Actions
   setCurrentView: (view: 'landing' | 'dashboard') => void;
   setLanguage: (lang: 'EN' | 'HI' | 'OR') => void;
+  toggleTheme: () => void;
+  commitTheme: (mode: 'light' | 'dark') => void;
   navigateToDashboardWithTrain: (trainNo?: string) => void;
   setSelectedTrain: (trainNo: string) => void;
   setPassengerStatus: (status: 'PRE_BOARDING' | 'ON_BOARD') => void;
@@ -96,6 +101,9 @@ function buildCorridorSwitchState(
 export const useRailStore = create<RailStore>((set, get) => ({
   currentView: 'landing',
   language: 'EN',
+  theme: 'light',
+  themeWaveNonce: 0,
+  targetWaveTheme: 'light',
   selectedTrain: '12821',
   passengerStatus: 'ON_BOARD',
   drawerOpen: false,
@@ -117,6 +125,17 @@ export const useRailStore = create<RailStore>((set, get) => ({
 
   setCurrentView: (view) => set({ currentView: view }),
   setLanguage: (lang) => set({ language: lang }),
+  toggleTheme: () =>
+    set((state) => ({
+      themeWaveNonce: state.themeWaveNonce + 1,
+      targetWaveTheme: state.theme === 'dark' ? 'light' : 'dark',
+    })),
+  commitTheme: (mode) => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', mode === 'dark');
+    }
+    set({ theme: mode });
+  },
   navigateToDashboardWithTrain: (trainNo) =>
     set((state) => {
       const nextTrain = trainNo || state.selectedTrain;
