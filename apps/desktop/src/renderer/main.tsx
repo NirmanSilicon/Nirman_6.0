@@ -42,6 +42,7 @@ import {
 import {
   SUPPORTED_SCHEMES,
   getSchemeById,
+  isSchemeVerifiedForBindingChecks,
   matchDocumentToSlot,
   type SchemeDefinition
 } from "./utils/schemeRequirements.ts";
@@ -971,6 +972,11 @@ function App(): React.JSX.Element {
                         {currentScheme.sourceRecord.issuing_authority} &middot; Rule{" "}
                         <span style={{ fontFamily: "var(--font-mono, monospace)" }}>{currentScheme.sourceRecord.rule_id}</span>{" "}
                         v{currentScheme.sourceRecord.rule_version} &middot; Recheck: {currentScheme.sourceRecord.next_recheck_at}
+                        {!isSchemeVerifiedForBindingChecks(currentScheme) && (
+                          <div style={{ marginTop: "4px", color: "var(--ox-blood, #704C43)" }}>
+                            Advisory status: this scheme is not yet <code>OFFICIAL_SOURCE_VERIFIED</code>; verify official rules before final submission.
+                          </div>
+                        )}
                       </div>
                       <ul className="needed-docs-list" aria-label="Documents needed">
                         {currentScheme.slots.map((slot) => {

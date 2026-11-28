@@ -24,30 +24,36 @@ class SchemeConfig:
         self,
         name: str = "Odisha Post-Matric Scholarship (SC/ST/OBC)",
         target_state: str = "ODISHA",
-        income_ceiling: float = 250000.0,
+        income_ceiling: Optional[float] = 250000.0,
         min_academic_percentage: float = 50.0,
         sc_st_cutoff_policy: str = "PASS_ONLY",  # "PASS_ONLY" (Post-Matric), "RELAXED_50" (Medhabruti), "STRICT" (PM-YASASVI)
         income_cert_validity_years: int = 3,
         mandatory_documents: Optional[List[DocumentType]] = None,
         rule_max_severity: Optional[Dict[str, MaxSeverity]] = None,
         income_tolerance: float = 0.0,
+        enforce_income_ceiling: bool = True,
     ):
         self.name = name
         self.target_state = target_state.upper()
         self.income_ceiling = income_ceiling
+        self.enforce_income_ceiling = enforce_income_ceiling
         self.min_academic_percentage = min_academic_percentage
         self.sc_st_cutoff_policy = sc_st_cutoff_policy
         self.income_cert_validity_years = income_cert_validity_years
         self.rule_max_severity = dict(rule_max_severity or {})
         self.income_tolerance = float(income_tolerance)
-        self.mandatory_documents = mandatory_documents or [
-            DocumentType.INCOME_CERT,
-            DocumentType.CASTE_CERT,
-            DocumentType.RESIDENCE_CERT,
-            DocumentType.MARKSHEET,
-            DocumentType.BANK_PASSBOOK,
-            DocumentType.APPLICATION_FORM
-        ]
+        self.mandatory_documents = (
+            list(mandatory_documents)
+            if mandatory_documents is not None
+            else [
+                DocumentType.INCOME_CERT,
+                DocumentType.CASTE_CERT,
+                DocumentType.RESIDENCE_CERT,
+                DocumentType.MARKSHEET,
+                DocumentType.BANK_PASSBOOK,
+                DocumentType.APPLICATION_FORM
+            ]
+        )
 
 
 class DocuReadyValidator:
@@ -436,8 +442,10 @@ class DocuReadyValidator:
                 ))
                 score -= 20
             else:
-                # Check Ceiling Breach
-                if cert_val > self.scheme.income_ceiling:
+                # Check Ceiling Breach (only when scheme enforces an income ceiling)
+                if not self.scheme.enforce_income_ceiling or self.scheme.income_ceiling is None:
+                    pass
+                elif cert_val > self.scheme.income_ceiling:
                     if inc_f_cert.is_uncertain:
                         findings.append(Finding(
                             rule_id="RULE-INC-CEIL-UNCERTAIN",

@@ -59,6 +59,8 @@ class AuditRunRecord:
     summary_counts: Dict[str, int]
     document_slots: Dict[str, Dict[str, Any]]
     findings_snapshot: List[Dict[str, Any]]
+    rule_version: str = "2026.11-baseline"
+    approval_state: str = "HUMAN_REVIEW_REQUIRED"
     replacement_event: Optional[DocumentReplacementEvent] = None
     superseded_by_run_id: Optional[str] = None
 
@@ -71,6 +73,8 @@ class AuditRunRecord:
             "created_at": self.created_at,
             "as_of": self.as_of,
             "scheme_id": self.scheme_id,
+            "rule_version": self.rule_version,
+            "approval_state": self.approval_state,
             "status": self.status,
             "readiness_score": self.readiness_score,
             "overall_status": self.overall_status,
@@ -165,6 +169,8 @@ class AuditHistoryStore:
         public_dict: Dict[str, Any],
         as_of: str,
         scheme_id: str = "odisha_post_matric",
+        rule_version: str = "2026.11-baseline",
+        approval_state: str = "HUMAN_REVIEW_REQUIRED",
     ) -> AuditRunRecord:
         run_id = f"run-{len(self._runs_by_packet.get(packet_id, [])) + 1}-{uuid.uuid4().hex[:6]}"
         record = AuditRunRecord(
@@ -174,6 +180,8 @@ class AuditHistoryStore:
             created_at=datetime.now(timezone.utc).isoformat(),
             as_of=as_of,
             scheme_id=scheme_id,
+            rule_version=rule_version,
+            approval_state=approval_state,
             status="ACTIVE",
             readiness_score=audit_result.readiness_score,
             overall_status=audit_result.overall_status.value,
@@ -204,6 +212,8 @@ class AuditHistoryStore:
         public_dict: Dict[str, Any],
         as_of: str,
         scheme_id: str = "odisha_post_matric",
+        rule_version: str = "2026.11-baseline",
+        approval_state: str = "HUMAN_REVIEW_REQUIRED",
     ) -> Dict[str, Any]:
         runs = self._runs_by_packet.get(packet_id, [])
         parent_run = runs[-1] if runs else None
@@ -242,6 +252,8 @@ class AuditHistoryStore:
             created_at=datetime.now(timezone.utc).isoformat(),
             as_of=as_of,
             scheme_id=scheme_id,
+            rule_version=rule_version,
+            approval_state=approval_state,
             status="ACTIVE",
             readiness_score=audit_result.readiness_score,
             overall_status=audit_result.overall_status.value,

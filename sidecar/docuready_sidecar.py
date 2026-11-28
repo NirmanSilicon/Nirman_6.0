@@ -168,13 +168,15 @@ def _resolve_scheme_config(scheme_id: Any) -> Any:
         "pm_kisan_advisory": lambda: SchemeConfig(
             name="PM-KISAN Samman Nidhi (Advisory Catalogue Entry)",
             target_state="INDIA",
-            income_ceiling=0.0,
+            income_ceiling=None,
+            enforce_income_ceiling=False,
             mandatory_documents=[],
         ),
         "odisha_madhu_babu_pension_advisory": lambda: SchemeConfig(
             name="Madhu Babu Pension Yojana (Advisory Catalogue Entry)",
             target_state="ODISHA",
-            income_ceiling=0.0,
+            income_ceiling=None,
+            enforce_income_ceiling=False,
             mandatory_documents=[],
         ),
     }
@@ -273,7 +275,13 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
         if check_mode == "welfare_scheme":
             scheme_config = _resolve_scheme_config(scheme_id_param)
         else:
-            scheme_config = _resolve_scheme_config("general_scholarship")
+            from docuready.rules.validator import SchemeConfig
+            scheme_config = SchemeConfig(
+                name="Single Document Check" if check_mode == "single_document" else "Grouped Document Check",
+                income_ceiling=None,
+                enforce_income_ceiling=False,
+                mandatory_documents=[],
+            )
 
         # Advisory unverified schemes must not fail-reject on missing slots
         effective_pipeline_mode = (
@@ -365,12 +373,20 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             progress_callback=_on_pipeline_progress,
             check_mode=effective_pipeline_mode,
             explicit_document_type=explicit_doc_type,
+            requested_document_type=raw_doc_type if isinstance(raw_doc_type, str) else None,
         )
 
         # Stage 4: Redaction & Canonical Formatting
         public_result = redact_audit_result_dict(result.to_public_dict(canonical=True))
         doc_summaries = _document_summaries(extracted_docs)
         scheme_id_val = params.get("scheme_id") or "odisha_post_matric"
+        approval_map = {
+            "odisha_post_matric": ("2026.11-baseline", "HUMAN_REVIEW_REQUIRED"),
+            "general_scholarship": ("2026.11-baseline", "SECONDARY_SOURCE_ONLY"),
+            "pm_kisan_advisory": ("0.1-unverified", "UNVERIFIED"),
+            "odisha_madhu_babu_pension_advisory": ("0.1-unverified", "UNVERIFIED"),
+        }
+        rule_ver, app_state = approval_map.get(str(scheme_id_val), ("2026.11-baseline", "HUMAN_REVIEW_REQUIRED"))
         history_store = _get_history_store()
         run_record = history_store.record_initial_run(
             packet_id=packet_id,
@@ -379,6 +395,8 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             public_dict=public_result,
             as_of=effective_date.isoformat(),
             scheme_id=str(scheme_id_val),
+            rule_version=rule_ver,
+            approval_state=app_state,
         )
         evidence_graph = pipeline.last_evidence_graph.to_dict() if pipeline.last_evidence_graph else None
         duplicates = pipeline.last_duplicate_report.to_summary_dict() if pipeline.last_duplicate_report else None

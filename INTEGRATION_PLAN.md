@@ -100,3 +100,10 @@ The team may call the integration complete only when:
 4. Security/privacy and licensing decisions are documented.
 5. README, project status, architecture, testing and submission documentation agree with actual implementation.
 6. Open blockers and limitations remain explicit; no unsupported release or accuracy claims are made.
+
+---
+
+## 7. `Smarak` Branch Consolidation Addendum (2026-11-29T05:10 IST)
+- Canonical PR #103 (`87e8856`) and PR #104 (`f962591`) have been reconciled onto `Nirman_6.0:Smarak` alongside `algoryxz` (`abc95e3`) contributor work and Section 6 corrections.
+- Open Draft PR #6 (`feat/susmita-desktop-redesign`) remains untouched and deferred for explicit review.
+- `C-LIC-01` (PyMuPDF AGPLv3) and clean-machine Windows qualification remain **OPEN**.

@@ -63,6 +63,7 @@ class AuditPipeline:
         progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
         check_mode: str = "welfare_scheme",
         explicit_document_type: Optional[DocumentType] = None,
+        requested_document_type: Optional[str] = None,
     ) -> Tuple_Audit:
         """
         Ingests all PDF documents in packet_dir, extracts fields with provenance,
@@ -90,6 +91,7 @@ class AuditPipeline:
 
         extracted_docs: Dict[DocumentType, ExtractedDocument] = {}
         all_ingested_docs: List[ExtractedDocument] = []
+        slot_collisions: List[Tuple[DocumentType, str, str]] = []
 
         def _emit(payload: Dict[str, Any]) -> None:
             if progress_callback is not None:
@@ -116,6 +118,9 @@ class AuditPipeline:
                 })
                 extracted = self.extractor.extract_document(file_path, expected_type=expected_type)
                 target_slot = expected_type or extracted.doc_type
+                if target_slot in extracted_docs:
+                    prev_name = os.path.basename(extracted_docs[target_slot].file_path)
+                    slot_collisions.append((target_slot, prev_name, file_name))
                 extracted_docs[target_slot] = extracted
                 all_ingested_docs.append(extracted)
 
@@ -158,27 +163,41 @@ class AuditPipeline:
         audit_result = self.validator.validate_packet(
             pid, extracted_docs, as_of=effective_as_of, timestamp=generation_ts
         )
+        unsupported_requested_type = (
+            check_mode == "single_document"
+            and isinstance(requested_document_type, str)
+            and bool(requested_document_type.strip())
+            and explicit_document_type is None
+        )
         if check_mode == "single_document":
-            # Single Document Check: remove unrelated missing-slot and multi-doc mismatch findings
+            # Single Document Check: remove unrelated missing-slot, income-ceiling, and multi-doc mismatch findings
             uploaded_slots = {
                 (d.doc_type.value if hasattr(d.doc_type, "value") else str(d.doc_type))
                 for d in all_ingested_docs
             }
-            filtered = []
-            for f in audit_result.findings:
-                if f.rule_id == "RULE-DOC-01":
-                    continue
-                if len(f.documents_involved) >= 2:
-                    continue
-                if f.documents_involved and not (set(f.documents_involved) & uploaded_slots):
-                    continue
-                filtered.append(f)
-            audit_result.findings = filtered
+            if unsupported_requested_type:
+                # Do not silently apply rules from an auto-classified DocumentType when user picked an unsupported type
+                audit_result.findings = [f for f in audit_result.findings if f.rule_id == "RULE-DOC-02"]
+            else:
+                filtered = []
+                for f in audit_result.findings:
+                    if f.rule_id in ("RULE-DOC-01", "RULE-INC-01", "RULE-INC-CEIL-PASS"):
+                        continue
+                    if len(f.documents_involved) >= 2:
+                        continue
+                    if f.documents_involved and not (set(f.documents_involved) & uploaded_slots):
+                        continue
+                    filtered.append(f)
+                audit_result.findings = filtered
             if not audit_result.findings and all_ingested_docs:
                 from docuready.domain.models import EvidenceProvenance, Finding, Severity
                 from docuready.domain.enums import Raw, ReasonCode, Status
                 first_doc = all_ingested_docs[0]
-                dt_val = first_doc.doc_type.value if hasattr(first_doc.doc_type, "value") else str(first_doc.doc_type)
+                dt_val = (
+                    requested_document_type.strip()
+                    if unsupported_requested_type and requested_document_type
+                    else (first_doc.doc_type.value if hasattr(first_doc.doc_type, "value") else str(first_doc.doc_type))
+                )
                 advisory = Finding(
                     rule_id="RULE-SINGLE-01",
                     rule_name="Single Document Integrity & OCR Check",
@@ -188,7 +207,9 @@ class AuditPipeline:
                     field="SINGLE_DOCUMENT_CHECK",
                     documents_involved=[dt_val],
                     message=(
-                        f"File integrity and OCR extraction completed ({first_doc.extraction_method}, {first_doc.page_count} page(s))."
+                        f"File integrity and OCR extraction completed for {dt_val} ({first_doc.extraction_method}, {first_doc.page_count} page(s)); no domain-specific rules configured for this type."
+                        if unsupported_requested_type and first_doc.status == "VALID"
+                        else f"File integrity and OCR extraction completed ({first_doc.extraction_method}, {first_doc.page_count} page(s))."
                         if first_doc.status == "VALID"
                         else f"Document requires human review (status={first_doc.status})."
                     ),
@@ -205,9 +226,34 @@ class AuditPipeline:
             audit_result.readiness_score = max(0, 100 - sum(f.penalty for f in audit_result.findings))
             audit_result.derive_readiness_from_findings()
         elif check_mode == "grouped_documents":
-            # Grouped Document Check: do not invent mandatory scheme slots
-            audit_result.findings = [f for f in audit_result.findings if f.rule_id != "RULE-DOC-01"]
+            # Grouped Document Check: do not invent mandatory scheme slots or scheme income ceilings
+            audit_result.findings = [
+                f for f in audit_result.findings
+                if f.rule_id not in ("RULE-DOC-01", "RULE-INC-01", "RULE-INC-CEIL-PASS")
+            ]
             audit_result.readiness_score = max(0, 100 - sum(f.penalty for f in audit_result.findings))
+            audit_result.derive_readiness_from_findings()
+
+        # Finding #7: Surface same-slot multi-upload collisions as REVIEW instead of silent overwrite
+        if slot_collisions:
+            from docuready.domain.models import EvidenceProvenance, Finding, Severity
+            from docuready.domain.enums import Raw, ReasonCode, Status
+            for idx, (slot_dt, prev_f, next_f) in enumerate(slot_collisions, start=1):
+                cf = Finding(
+                    rule_id=f"RULE-SLOT-COLLISION-{idx:02d}",
+                    rule_name="Multiple Files Mapped to Same Document Slot",
+                    status=FindingStatus.REVIEW,
+                    severity=Severity.REVIEW,
+                    penalty=0,
+                    field="SLOT_COLLISION",
+                    documents_involved=[slot_dt.value],
+                    message=f"Multiple uploaded files mapped to {slot_dt.value}; confirm which file is authoritative.",
+                    evidence=[EvidenceProvenance(document_type=slot_dt.value, file_name=next_f, extracted_field="slot_collision", extraction_method="NATIVE_VECTOR")],
+                    remediation="Remove or reassign duplicate slot uploads before relying on automated checks.",
+                    statutory_reference="DocuReady Intake Integrity Safeguard",
+                )
+                cf.set_resolution(Raw.INDETERMINATE, Status.REVIEW, ReasonCode.EVIDENCE_UNCERTAIN.value)
+                audit_result.findings.append(cf)
             audit_result.derive_readiness_from_findings()
 
         # B4: Privacy-first duplicate detection across all ingested files

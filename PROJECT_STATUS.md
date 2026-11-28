@@ -45,3 +45,11 @@
 ## 5. Claim discipline
 
 Do not claim “100% offline”, “zero network traffic”, real-world Indic OCR accuracy, security approval, licensing clearance or release readiness unless supported by reproducible evidence tied to the exact candidate build. Synthetic evaluation remains synthetic. Missing, unreadable and ambiguous evidence must not be silently treated as contradictory or valid.
+
+---
+
+## 6. Consolidation Update on `Smarak` Branch (2026-11-29T05:10 IST)
+- **Active consolidation branch:** `Smarak` (`Smarak-padhi/Nirman_6.0`).
+- **Consolidated sources:** `algoryxz` (`abc95e3`) + canonical `Algoryxz/DocuReady` PR #103 (`87e8856`) + PR #104 (`f962591`) + 10 Section 6 corrections.
+- **Open gates:** `C-LIC-01` (`pymupdf==2.1` AGPLv3 distribution clearance) remains **OPEN**; CI on `Smarak` SHA and clean-machine Windows qualification remain **NOT RUN**.
+- **Master reports:** See `DOCUREADY_NIRMAN_MIGRATION_REPORT.md`, `DOCUREADY_NIRMAN_MASTER_ARCHITECTURE.md`, and `DOCUREADY_NIRMAN_MASTER_LOOP_LOG.md`.
