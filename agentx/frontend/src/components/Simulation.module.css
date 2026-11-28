@@ -1,0 +1,55 @@
+﻿.section { width:min(1200px,90%); margin:0 auto clamp(64px,8vw,112px); }
+.section header { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:26px; }
+.section header h2 { margin-bottom:10px; }
+.board { background:var(--mist); border-radius:24px; padding:36px clamp(16px,4vw,64px); }
+.lane { display:grid; grid-template-columns:80px 1fr; align-items:center; gap:22px; }
+.lane + .lane { margin-top:24px; }
+.lane strong,.notes b { font-weight:500; font-size:14px; }
+.track { display:flex; justify-content:space-between; position:relative; align-items:center; height:84px; padding-inline:3%; perspective:700px; }
+.track::before,.track i { content:""; position:absolute; top:50%; left:8%; height:2px; }
+.track::before { right:8%; background:#cdced0; }
+.track i { width:calc(var(--step) * 28%); background:var(--ink); transition:width .7s ease; }
+.station { display:grid; place-items:center; width:64px; height:58px; border:1px solid #d3d3d7; border-radius:16px; background:white; transform:rotateX(38deg) rotateZ(-15deg); box-shadow:0 5px 0 #d5d5d7,0 12px 12px #17191c12; transition:transform .5s,background .5s; }
+.station[data-active=true] { transform:translateY(-8px) rotateX(26deg) rotateZ(-15deg); background:var(--ink); color:white; }
+.lane:last-child .station[data-active=true] { background:var(--peach); color:var(--sienna); }
+.steps,.notes { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:18px; }
+.steps button { background:transparent; color:var(--muted); border:0; border-top:2px solid var(--line); padding:12px 2px; text-align:left; }
+.steps button[aria-pressed=true] { color:var(--ink); border-color:var(--ink); }
+.notes { grid-template-columns:1fr 1fr; }
+.notes p { max-width:480px; }
+.notes b { display:block; color:var(--ink); margin-bottom:4px; }
+@media(max-width:650px){
+.section header { align-items:flex-start; flex-direction:column; }
+.lane { grid-template-columns:1fr; gap:0; }
+.station { width:42px; height:40px; border-radius:11px; }
+.steps { grid-template-columns:1fr 1fr; }
+.notes { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce){.track i,.station { transition:none; }}
+
+.steps { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:16px; }
+.track { padding:0; display:grid; grid-template-columns:repeat(3,1fr); height:100px; }
+.stop { display:grid; justify-items:center; gap:10px; z-index:1; }
+.stop small { font-size:12px; text-align:center; }
+.track::before,.track i { left:16.67%; top:38%; }
+.track::before { right:16.67%; }
+.track i { width:calc(var(--step) * 33.33%); }
+.notes article { padding:clamp(18px,3vw,32px); border:1px solid var(--line); border-radius:20px; }
+.notes article[data-exposed=true] { background:var(--peach); color:var(--sienna); }
+.notes article>svg { vertical-align:middle; margin-right:9px; width:18px; }
+.notes article>b { display:inline; }
+.notes article h3 { margin:16px 0 10px; }
+.notes article code { display:block; font-size:13px; margin-bottom:12px; }
+.notes article[data-exposed=true] p { color:inherit; }
+@media(max-width:650px){.steps button,.stop small {font-size:12px;}.track{height:84px}}
+.scene {display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);background:var(--mist);border-radius:24px;padding:clamp(16px,3vw,40px);align-items:center;gap:24px}
+.map strong,.controls span {font-weight:500;font-size:14px}
+.map svg {display:block;width:100%;overflow:visible}
+.map text {font:12px var(--sans);paint-order:stroke;stroke:var(--mist);stroke-width:4px;fill:var(--ink)}
+.packet {transition:transform .85s ease-in-out}
+.controls {display:grid;gap:4px}
+.controls span {padding:8px 12px}
+.controls button {background:transparent;border:0;text-align:left;padding:9px 12px;border-radius:12px;color:var(--muted)}
+.controls button[aria-pressed=true] {background:white;color:var(--ink);box-shadow:0 1px 4px #17191c12}
+@media(max-width:650px){.scene{grid-template-columns:1fr;gap:8px}.controls{grid-template-columns:1fr 1fr}.controls span{grid-column:1/-1}.controls button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.packet{transition:none}}

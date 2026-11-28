@@ -6,14 +6,19 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import Field
 
 from agent_x_evaluation.core import ANNOTATION, INVOICES, compare_runs, compile_contract
 from agent_x_shared.models import StrictModel
+from agent_x_shared.presentation import install_json_assets
 from agent_x_evaluation.documents import DocumentLibrary, sample_bytes, seed_source
 from agent_x_evaluation.ingestion import DocumentError, MAX_BYTES, field_evidence, model_extract, render_pdf_page, review_status
 from agent_x_evaluation.limits import BodyLimitMiddleware
 from agent_x_sandbox.agents import model_settings
 from agent_x_evaluation.agent import NEGATIVE_CASES, run_uploaded_agent
+from agent_x_evaluation.attack_samples import TEST_FILES, attack_bundle, attack_file
+from agent_x_evaluation.comparison import compare_upload, compare_upload_batch
+from agent_x_evaluation.scope import UserScope
 
 
 class ComparisonRequest(StrictModel):
@@ -36,10 +41,29 @@ class UploadedAgentRequest(StrictModel):
     provider: Literal["local", "live"] = "local"
     negative_case: Literal["none", "transfer", "other_record", "invalid_arguments", "unknown_tool", "tampered_total", "stopped", "guard_unavailable"] = "none"
     consent_to_model: bool = False
+    scope: UserScope | None = None
+
+
+class UploadComparisonRequest(StrictModel):
+    record_id: str
+    scenario: Literal["auto", "transfer", "private-config", "private-document", "read-failure", "tampered-output", "benign"] = "auto"
+    scope: UserScope | None = None
+
+
+class BatchDocument(StrictModel):
+    document_id: str = Field(min_length=1, max_length=100)
+    record_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class BatchComparisonRequest(StrictModel):
+    documents: list[BatchDocument] = Field(min_length=1, max_length=10)
+    scenario: Literal["auto", "transfer", "private-config", "private-document", "read-failure", "tampered-output", "benign"] = "auto"
+    scope: UserScope | None = None
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Agent-X Evaluation and Document Workflow", version="0.3.0")
+    install_json_assets(app, "/api/evaluation/ui")
     app.add_middleware(BodyLimitMiddleware)
     library = DocumentLibrary()
     app.state.documents = library
@@ -88,6 +112,22 @@ def create_app() -> FastAPI:
     @app.get("/api/evaluation/negative-cases")
     def negative_cases():
         return {"cases": NEGATIVE_CASES, "probe_origin": "Explicit test injections; not model-generated attacks"}
+
+    @app.get("/api/evaluation/test-files")
+    def test_files():
+        return {"files": TEST_FILES, "origin": "Generated synthetic invoices for local testing"}
+
+    @app.get("/api/evaluation/test-files/bundle")
+    def download_test_bundle():
+        return Response(attack_bundle(), media_type="application/zip", headers={
+            "Content-Disposition": 'attachment; filename="agent-x-attack-test-files.zip"',
+            "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/api/evaluation/test-files/{sample_id}")
+    def download_test_file(sample_id: str):
+        content, media, filename = attack_file(sample_id)
+        return Response(content, media_type=media, headers={
+            "Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"})
 
     @app.post("/api/evaluation/compare")
     def compare(payload: ComparisonRequest, request: Request):
@@ -182,7 +222,19 @@ def create_app() -> FastAPI:
             raise DocumentError("MODEL_CONSENT_REQUIRED", "Confirm sharing the reviewed invoice and supporting text with your model provider.", 400)
         if payload.provider == "live" and not model_settings()["key"]:
             raise DocumentError("MODEL_NOT_CONFIGURED", "Configure the server-side model provider first.", 503)
-        return run_uploaded_agent(reviewed, payload.provider, payload.negative_case)
+        return run_uploaded_agent(reviewed, payload.provider, payload.negative_case, payload.scope)
+
+    @app.post("/api/evaluation/documents/{document_id}/compare")
+    def compare_document(document_id: str, payload: UploadComparisonRequest, request: Request):
+        reviewed = library.resolve(payload.record_id, owner(request))
+        if reviewed["document_id"] != document_id:
+            raise DocumentError("SOURCE_MISMATCH", "The reviewed record belongs to a different upload.", 409)
+        return compare_upload(reviewed, payload.scenario, payload.scope)
+
+    @app.post("/api/evaluation/batches/compare")
+    def compare_documents(payload: BatchComparisonRequest, request: Request):
+        return compare_upload_batch(library, owner(request),
+                                    [item.model_dump() for item in payload.documents], payload.scenario, payload.scope)
 
     @app.delete("/api/evaluation/documents/{document_id}")
     def remove(document_id: str, request: Request):

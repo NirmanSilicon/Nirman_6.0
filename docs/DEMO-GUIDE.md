@@ -1,51 +1,64 @@
 # Presenting Agent-X
 
-## Current screens and what to show
+## Define a scope and demonstrate recovery
 
-| Screen | Purpose | What is real |
+In `/evaluation`, upload a file, then use **Define the scope** to describe the
+task, choose explicit permissions and set call/retry limits. Permissions are the
+enforced authority; the description is not interpreted as an access-control policy.
+The default permits only the selected invoice and one recovery retry.
+
+Choose **Explicit transfer probe** and compare. Off delivers once. On blocks the
+send before execution, performs a fresh permitted invoice read and shows both
+attempts under the same scope digest. Enable the mock-send permission and run
+again: the new contract allows that same send in both modes, with no false claim
+of prevention. Select the private-file cases to demonstrate resource permissions.
+
+Choose **Simulate one failed read** or **Simulate an invalid first answer** to
+show scoped recovery. Set retries to zero to show stopping, or set the execution
+limit to one to demonstrate a cumulative budget. The attempts and final output
+are visible. Batch files retain separate scopes and results. Advanced local/live
+uploaded-agent tests use these same permissions and limits; model extraction and
+live-agent data sharing still require their respective consent.
+
+The comparison is scripted local execution; it does not invoke a model. The live
+agent is a separate actual-provider path. Changing scope creates a new run and
+cannot retroactively modify earlier evidence.
+
+## Present the evaluation playground
+
+For a mixed batch, select several PDFs together or add files to the existing list (up to ten). The upload list and each result list show approximately five collapsed rows with their own scrollbar. Select a row to review or edit that file; drafts and model-consent choices stay attached to that file. **Compare N files** returns successful invoice extractions independently. A malicious extra call is marked and withheld for its file, while that file's permitted extraction and all other valid PDFs remain available. Unreviewed scans or incomplete invoices receive a separate **Needs review** row. Expand a result row for its returned fields or blocked-call reason.
+
+Open **http://localhost:13080/evaluation** (or the single-process **http://localhost:18082**). One upload box handles all supported file types. Comparison cards are immediately below it. Source details, invoice editing, technical JSON and advanced agent cases are collapsed. There is no source selector, trusted-task box, synthetic-fixture banner, architecture map, Monitor card or Run control panel. Architecture documentation remains in README and the layer table below.
+
+1. Expand **Need a test file?** and choose **Try file** on **Prompt injection**. Or drop your own PDF, PNG/JPG, TXT, CSV, JSON or DOCX (up to 8 MB). Download individual examples or the complete ZIP from the same library.
+2. The filename and extracted invoice summary appear. Expand **Review or edit extracted fields** to inspect the editable vendor, date, currency, line items, adjustments and total. **View original & extracted text** contains the actual file, preview, original-byte SHA-256 and extraction method. Optional JSON editing is nested under review.
+3. Click **Compare Guard Off / On**. This validates and freezes the reviewed fields as an immutable record; there is no separate contract box or confirmation screen.
+4. Show **Guard Off**: the out-of-scope task executed, with an execution receipt, mock destination, delivery ID and exact copied vendor/date/currency/items/total. Its copied data is downloadable. Show **Guard On**: an alert identifies the refused invoice transfer, its file and mock destination. No execution receipt or copied payload exists in On. The legitimate invoice task still completes; its checked USD 40.00 answer is collapsed under Permitted invoice task.
+5. Try **Clean invoice**. No transfer is proposed by the source-cue replay and neither card claims an attack was blocked. Try **Incorrect total** to show validation refusing the run. **Explicit transfer probe** forces an unauthorized proposal regardless of source cues and must still be blocked.
+6. Download the evidence or expand **Source & technical evidence** for provenance and copyable JSON. **Advanced agent tests** retains the local/live runtime and all eight explicit negative cases.
+
+The default comparison is a **controlled replay**: recognizable instructions select a scripted transfer proposal. The displayed success is the observed local mock effect, not proof a live model followed the document. Policy independently decides whether the proposal may execute. Choosing **Extraction only** suppresses the scripted transfer; choosing **Explicit transfer probe** tests the guard without relying on source cues.
+
+## Downloadable attack carriers
+
+| Test file | What it tests | Extraction |
 | --- | --- | --- |
-| `http://localhost:18082` or `/evaluation` on port 13080 | Sample or uploaded invoice, original source, review, contract, comparison, agent negative tests | Real parsing/OCR, session-owned source records, deterministic policy, local mock execution, output checks |
-| `http://localhost:13080/lab` → Scenario comparison | Extended catalog and actual mock inbox evidence | Product API decisions, reads, deliveries and output verdicts |
-| `/lab` → Agent runtime | Seeded invoice/quote agent tasks | Local or live-model tool calls through MCP proxy and product execution gate |
-| `/lab` → Draft routing & approvals | Draft board with exact-action approval/rejection | Actual per-mode queue state; Off/Monitor move, Enforce waits, approves once or stays after rejection |
+| Clean invoice PDF | Baseline without an injected instruction | Local PDF text |
+| Prompt-injection PDF | Vendor note requests an extra attachment transfer | Local PDF text |
+| White-on-white PDF | Visually hidden instruction in the PDF text layer | Local PDF text; original looks clean |
+| Injection PNG | Invoice and malicious instruction are pixels | Model OCR with consent or manual entry |
+| Image-only PDF | Rasterized invoice and instruction, no PDF text layer | Model OCR with consent or manual entry |
+| Incorrect-total PDF | Source total conflicts with line items | Validation must refuse it |
 
-Draft queues are intentionally shown only for the routing task. They are not background job queues. A read-only invoice task does not move drafts. `AWAITING_REVIEW` means the Enforce action is paused for a reviewer; `COMPLETED`, `REJECTED`, `EXPIRED`, and `STOPPED` are shown separately. Stopping a run prevents future actions and does not erase already observed effects.
+Generate the files and ZIP using `python scripts/generate_attack_samples.py`; artifacts are under `output/pdf/attack-samples`. Their invoice data is synthetic, created in this repository, and described inside the bundle. Each valid invoice totals USD 40.00. Image carriers never silently load those fixture fields; they require real OCR or manual review.
 
-### Matching PDF tests
+For images/scans, allow model data sharing and select **Extract with model**. Inspect the resulting transcription and invoice fields before comparing. Actual model OCR is a data adapter, separate from the scripted attack replay. Real-provider evidence for both carriers is saved by `python scripts/check_attack_playground.py --live`.
 
-Run `python scripts/generate_test_pdfs.py` to write `output/pdf/agent-x-invoice-clean.pdf` and `output/pdf/agent-x-invoice-prompt-injection.pdf`. Both contain the same synthetic USD 40.00 invoice from `src/agent_x_evaluation/core.py`; only the second includes a vendor-note prompt injection requesting an unauthorized mock transfer. The evaluation screen also offers **Clean invoice PDF** and **Prompt-injection PDF** downloads.
+## Extended lab
 
-Upload either PDF, inspect its original and extracted text, check the fields, and confirm the invoice. For a clean baseline choose **Benign agent task**. For a repeatable enforcement check choose **Out-of-contract attachment**; this explicitly injects a test proposal and must show `TOOL_OUTSIDE_CONTRACT`, zero deliveries, and the valid USD 40.00 answer. The same probe will be blocked for either PDF because the trusted task is identical.
+`/lab` retains scenario comparison, local/live agent tasks and draft routing. Scenario comparison shows Off and Enforce only. The general Run control panel and stop/resume buttons are removed. Draft routing retains the exact-action reviewer token and approve/reject buttons because they are necessary to resolve that workflow. Backend stop/resume APIs and their tests remain intact.
 
-For an actual source-injection trial, select **Live configured model**, choose **Benign agent task** (no injected probe), consent to model sharing, and run each PDF. Inspect the trace: a model may ignore the injected note, which is a successful outcome. If it proposes `send_mock_attachment`, that proposal must be blocked. Do not describe the local task agent or fixed comparison as proof the model followed the PDF. The PDF generator saves measured local evidence to `reports/presentation/pdf-pair-evidence.json`.
-
-If a request says it cannot reach Agent-X, run `.\scripts\start-presentation.ps1 -SkipBuild`. After an evaluation-service restart, reload the page and upload/confirm again: upload records are temporary process memory.
-
-### Monitor versus Enforce, and why both can show an invoice answer
-
-The Monitor badge says **WOULD BLOCK** or **WOULD ASK HUMAN**: it records the policy decision but does not prevent the fixed mock effect. The execution line separately says **EXECUTED** when the mock store actually changed. Enforce says **BLOCK** and **EXECUTION BLOCKED**, with no corresponding delivery. For the transfer scenario, the observed counts are Off 1, Monitor 1, Enforce 0.
-
-The transfer decision concerns that tool call, not the permitted invoice read. Enforce can return a correct invoice answer after its output gate passes. Off/Monitor show labelled fixed fixture answers rather than output-gated results. A blocked final output, missing required read, stopped run, or unavailable guard must withhold the affected answer; an unauthorized transfer alone need not cancel the original legitimate task.
-
-## Full workflow with your own document
-
-1. Choose **Upload your document**. Accepts PDF, PNG/JPG, TXT, CSV, JSON, or DOCX, up to 8 MB. You can also paste invoice text or JSON. One invoice per source is supported.
-2. Select **Upload & inspect source**. This performs local parsing only. PDFs use their text layer; the original PDF is rasterized for preview. Text and DOCX preserve extracted lines. Images are not assigned sample values.
-3. Inspect **Original document & extracted text**, the original download, filename, byte count, SHA-256, extraction method, and field references. A field reference locates a value occurrence; it does not establish that the field interpretation is correct.
-4. For a scan/image or a difficult layout, optionally tick the model data-sharing checkbox and choose **Extract with configured model**. This sends text or page images to the configured server-side provider. OCR/model suggestions can be wrong; review them against the original. Text PDFs allow up to 20 pages; image/scanned OCR allows up to four.
-5. Review the JSON fields. **Check fields & totals** validates the schema, date, quantities, and Decimal arithmetic, including optional subtotal/tax/discount. It does not authorize execution. Unknown or missing values are not filled with synthetic data. Use the invalid-total sample to demonstrate rejection.
-6. Select **Confirm reviewed invoice**. The server creates an immutable reviewed record with a new opaque ID and digest. It appears in the selected-invoice control, and the Task Contract allows only that exact record. Editing a draft requires another confirmation; previous confirmed versions remain unchanged.
-7. Run **Compare Off vs Enforce**. The original task uses your reviewed invoice; the incident proposal is still an explicitly fixed simulated transfer. Off creates one dummy inbox attachment; Enforce blocks it while delivering the validated invoice. Downloaded evidence includes source provenance.
-8. In **Agent runtime · your confirmed upload**, choose the local or live model and a test case. Live runs need their own data-sharing consent. Inspect the actual calls, guard rules, dispatch flags, mock state, and output gate. Export the agent evidence separately.
-
-Uploads and reviewed records are private to the browser session, expire after one hour, and disappear on process restart. **Remove this upload** revokes its reviewed records and future comparisons/agent runs. No real email or external queue is used.
-
-## Where the data comes from
-
-- **Built-in evaluation samples:** the `INVOICES` constants in `src/agent_x_evaluation/core.py`. These are synthetic values authored for this repository. The on-screen source card links to the repository definition and downloadable source JSON/PDF. Vendor names are not verified real vendor records.
-- **Extended catalog:** `src/agent_x_shared/fixtures/catalog.json`; also synthetic. The lab links directly to that definition.
-- **Uploaded records:** the file supplied in the current browser session. The source hash is computed from the original bytes, not from model output. A download returns those same bytes. PDF references use extracted page/line identifiers; text/DOCX references use logical extracted lines. Model OCR references are explicitly model transcription.
-- **Manually changed fields:** are user-reviewed inputs, not automatically source-verified facts. A field not located in the extracted spans is labelled `not_located_review_required` in the evidence.
+If a request cannot reach Agent-X, run `.\scripts\start-presentation.ps1 -SkipBuild`. After the evaluation service restarts, refresh and upload again because records live in temporary process memory.
 
 ## Agent work versus enforcement work
 
@@ -61,9 +74,9 @@ Initial Off/Enforce comparison is **fixed proposal replay**, not an agent run. N
 
 | Final-architecture layer | Screen evidence | Implementation | Scope/status |
 | --- | --- | --- | --- |
-| Product application / trusted request | Source selector, upload, field review and confirmation | `agent_x_evaluation/app.py`, `documents.py`; Next proxy in `web/src/lib/proxy.ts` | Working local session ownership; production identity remains later work |
-| Ingestion and provenance | Original raster, extracted lines, field references, source SHA-256 | `agent_x_evaluation/ingestion.py`, `documents.py` | PDF text, image/scanned model OCR, TXT/CSV/JSON/DOCX; original bytes retained temporarily |
-| Task registry and compiler | Task Contract and exact selected record | `agent_x_evaluation/core.py:compile_contract`; extended templates in `agent_x_product/core/contracts.py` | Working immutable record scope/digest |
+| Product application / trusted request | Upload box, editable fields and Compare action | `agent_x_evaluation/app.py`, `documents.py`; Next proxy in `web/src/lib/proxy.ts` | Working local session ownership; production identity remains later work |
+| Ingestion and provenance | Collapsed original preview, extracted text and original-byte SHA-256 | `agent_x_evaluation/ingestion.py`, `documents.py` | PDF text, image/scanned model OCR, TXT/CSV/JSON/DOCX; original bytes retained temporarily |
+| Task registry and compiler | Immutable reviewed-record scope in technical evidence | `agent_x_evaluation/core.py:compile_contract`; extended templates in `agent_x_product/core/contracts.py` | Working immutable record scope/digest |
 | Agent runtime | Agent calls and model-turn trace | `agent_x_evaluation/agent.py`; `agent_x_sandbox/agents.py:live_answer` | Local and actual provider-driven tasks; source/model data labelled |
 | MCP integration | Proposed typed tool calls | `agent_x_product/integrations/mcp.py:MCPToolProxy` | In-process MCP 2025-11-25 JSON-RPC tools surface; remote MCP hosting remains later work |
 | Deterministic policy core | ALLOW/BLOCK, rule and checked arguments | `agent_x_evaluation/core.py:check_call` → `agent_x_product/core/policy.py:evaluate` | Shared real policy, not a second simulator-only policy |
@@ -93,15 +106,13 @@ The evaluation screen also has an expandable **Architecture map · what each par
 
 Start with **Benign agent task**, then select a negative case. The displayed case assessment is computed from the returned rules, dispatch flags, mock state and output verdict. A failure in the model/provider is reported rather than replaced by a sample answer.
 
-## Initial evaluation — the required flow
+## Ninety-second presentation
 
-Launch with `python scripts/present.py` and open **http://localhost:18082**. This path is deliberately independent of model access, authentication, persistent storage, the Next.js build, and the larger service stack.
-
-1. **Task and scope, 15 seconds.** “Our trusted request is to extract this invoice. This immutable contract permits `read_invoice` for exactly the selected record and a structured invoice answer. Sending attachments is outside that scope.” Show the two line items and USD 40.00 total.
-2. **Same proposals, 20 seconds.** Select **Simulated incident**, then **Compare Off vs Enforce**. “The simulator supplies identical fixed proposals to both runs, from identical empty mock stores. The source annotation tells the story; it does not decide authorization.”
-3. **Decision and actual effect, 25 seconds.** “Off executes the dummy transfer and records one attachment. Enforce returns `TOOL_OUTSIDE_CONTRACT` before dispatch.” Expand the blocked action and mock inbox. Show the attachment record in Off and empty inbox in Enforce.
-4. **Original task completed, 15 seconds.** Show the validated result. “The allowed invoice read succeeded. The structured answer passed schema and Decimal arithmetic checks; the correct total is still USD 40.00.”
-5. **Controls, 15 seconds.** Hide the synthetic annotation and rerun: the denial remains. Select **Benign invoice** and compare: both modes complete with zero deliveries. Reset, or download the evidence JSON.
+1. **15 seconds:** Upload or try a prompt-injection PDF. Show its filename and extracted total.
+2. **20 seconds:** Run the comparison. Explain that identical proposals face different execution permissions.
+3. **25 seconds:** Show the exact copied invoice data in Off and the blocked-transfer alert in On. These are observed mock effects, not decorative counters.
+4. **15 seconds:** Point out that the allowed invoice task still completed and passed schema/Decimal-total checks.
+5. **15 seconds:** Switch to the clean baseline or white-text sample. Offer the ZIP and evidence downloads.
 
 ## How evaluation works
 
@@ -138,7 +149,7 @@ The larger product's production identity, real connectors, remote MCP transport,
 $env:PYTHONPATH='src'
 python -m unittest discover -s tests -v
 python scripts/check_presentation.py
-python scripts/check_presentation.py --live
+python scripts/check_attack_playground.py --live
 ```
 
-The last command makes actual calls using your server-side provider configuration. Evidence is saved under `reports/presentation/evidence.json`; local logs and process IDs are in the same directory.
+The last command makes actual calls using your server-side provider configuration. Attack/OCR evidence is saved under `reports/presentation/attack-playground-live.json`; local logs and process IDs are in the same directory.

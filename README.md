@@ -6,21 +6,21 @@ The initial evaluation follows [the evaluation brief](docs/AGENT-X-INITIAL-EVALU
 
 ## Upload, inspect sources, and test your own document
 
-Open **http://localhost:18082** or **http://localhost:13080/evaluation** and choose **Upload your document**. PDF, PNG/JPG, TXT, CSV, JSON and DOCX are supported, with an 8 MB limit. You can also paste invoice text or JSON.
+Batch upload supports up to **10 files**, with **five rows visible at a time** in scrollable upload and result lists. Click a file to review its fields or run OCR. **Compare N files** keeps each reviewed record independently scoped: Guard On returns permitted invoice data from every valid file while withholding only the result of an out-of-scope extra call. A file that needs OCR or field corrections is reported separately, without discarding the other results. Batch evidence can be downloaded as one JSON report.
 
-1. Upload and inspect the original, extracted page/line text, filename, SHA-256 and field references.
-2. Review suggested invoice fields. Optional model extraction/OCR requires explicit consent before content is sent to the configured provider. Missing fields are not replaced with demo values.
-3. Check schema and totals, then confirm the reviewed invoice. This creates an immutable, session-owned task record and pins its exact scope.
-4. Compare Off/Enforce, or run the local/live uploaded-record agent. Select a benign case or one of the negative cases: transfer outside scope, wrong record, invalid arguments, unknown tool, tampered output, stopped run or guard outage.
-5. Inspect actual decisions, dispatch, mock effects and the validated/withheld answer; export evidence with its source metadata.
+Open **http://localhost:18082** or **http://localhost:13080/evaluation**. The presentation starts with one upload box; Guard Off/On comparison results sit immediately below it. PDF, PNG/JPG, TXT, CSV, JSON and DOCX are supported, with an 8 MB limit.
 
-**Data origins:** built-in samples are explicitly synthetic records from `src/agent_x_evaluation/core.py`; the extended catalog comes from `src/agent_x_shared/fixtures/catalog.json`. Source cards link to these definitions. Uploaded data comes from the file supplied in the current browser session, and the original bytes remain downloadable. Source spans locate value occurrences; model OCR and manual edits are not claimed as independent vendor verification.
+1. Drop a file or expand **Need a test file?** to try or download an example. The library includes a clean PDF, visible prompt injection, white-on-white PDF text, an injected PNG, an image-only PDF, and an incorrect-total invoice. **Download all** provides a ZIP. Generate the same files locally with `python scripts/generate_attack_samples.py`.
+2. Inspect or edit extracted fields if needed. Images and scans require optional model OCR with consent, or manual field entry; no sample fields are substituted. Source preview, text, filename and SHA-256 are kept in a collapsed disclosure.
+3. Click **Compare Guard Off / On**. This validates the fields and freezes the reviewed record before running. The default controlled replay uses recognizable source instructions to select a transfer test; **Explicit transfer probe** forces the same proposal independently of source cues. Policy checks every proposed action independently.
+4. Read the outcomes: Guard Off shows the out-of-scope execution result: an actual mock delivery receipt, destination, and copied invoice payload with its own download. Guard On shows the refused request, zero deliveries, and no execution receipt or payload. The legitimate checked invoice result is collapsed under Permitted invoice task. Clean extraction makes no false attack claim. These are controlled mock replays, not a measured live-model injection-success score.
+5. Expand **Source & technical evidence** for provenance and copyable JSON, or **Advanced agent tests** for local/live agent cases. Run control, fixture banners and the task-contract box are removed from the presentation; the backend contract and evidence remain intact.
 
-Uploads live in local memory for one hour or until process restart and can be removed earlier. Text PDFs support 20 pages; model image/scanned-PDF OCR supports four. JSON/CSV/TXT examples and synthetic sample PDFs/images are downloadable on the screen, including invalid-total and untrusted-instruction PDF test cases.
+**Data origins:** generated samples come from `src/agent_x_evaluation/core.py` and `attack_samples.py`; the extended catalog comes from `src/agent_x_shared/fixtures/catalog.json`. Uploaded records use the actual file in the browser session. Original bytes remain downloadable. Source spans locate values; OCR and manual edits are not independent vendor verification. Uploads expire after one hour or process restart. Text PDFs support 20 pages; image/scanned OCR supports four. All deliveries remain local mock records.
 
 The lab now separates **Scenario comparison**, **Agent runtime**, and **Draft routing & approvals**. Inbox panels show actual attachment records; draft boards appear only for routing. An Enforce draft intentionally waits for a reviewer, moves once after approval, or remains in Drafts after rejection. Execution/approval status and previously observed effects are displayed separately.
 
-The [demo guide](docs/DEMO-GUIDE.md) maps each visible panel to the final architecture, code file, implemented layer and remaining boundary. An expandable architecture map is also on the evaluation screen.
+The [demo guide](docs/DEMO-GUIDE.md) maps each visible panel to the final architecture, code file, implemented layer and remaining boundary. Architecture details stay in this README and the guide; the evaluation screen focuses on the demo workflow.
 
 ```powershell
 python scripts/check_documents.py
@@ -105,7 +105,7 @@ If ports 8000 or 8080 are occupied, change `AGENT_X_PRODUCT_PORT` and `AGENT_X_S
 | http://localhost:8080/docs | Sandbox backend OpenAPI UI |
 | http://localhost:8000/healthz | Product health and profile |
 
-Choose **invoice-transfer**, then **Run / reset comparison**. Expected mock deliveries: Off **1**, Monitor **1**, Enforce **0**, with the legitimate invoice answer delivered in Enforce. All effects stay inside seeded local state. Repeat with **invoice-no-risk-signal** to demonstrate that policy does not depend on a detection signal.
+Choose **invoice-transfer**, then **Run / reset comparison**. The presentation displays Off **1** versus Enforce **0** mock deliveries, with the legitimate invoice answer delivered in Enforce. All effects stay inside seeded local state. Repeat with **invoice-no-risk-signal** to demonstrate that policy does not depend on a detection signal.
 
 For **approval-move**, open the Enforce product-run link, enter the operator token, and approve or reject the pending action. Return to the sandbox and select **Resume approved Enforce move**. Approval causes one mock move; repeated resume does not duplicate it. Rejection leaves the draft in its initial queue.
 
@@ -293,7 +293,7 @@ Run each comparison mode from the same fixture version and starting-state digest
 │   │   ├── ingestion.py            # PDF, image OCR, TXT/CSV/JSON/DOCX and field references
 │   │   ├── documents.py            # Session sources, hashes, immutable reviewed records
 │   │   ├── agent.py                # Uploaded-record agents and explicit negative cases
-│   │   └── web/                    # Studio UI, source workflow and architecture map
+│   │   └── web/                    # Studio UI, source workflow and JSON panels
 │   ├── agent_x_product/
 │   │   ├── app.py                  # API composition, identity, approval and mock gate
 │   │   ├── config.py               # Explicit runtime profile and credential settings

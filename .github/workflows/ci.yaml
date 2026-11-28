@@ -32,6 +32,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Browser workflow tests
         working-directory: web
+        env:
+          E2E_PRODUCT_URL: http://127.0.0.1:8000
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
