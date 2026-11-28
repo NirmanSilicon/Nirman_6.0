@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --weather-accent: #22c55e;
+  --weather-accent-strong: #166534;
+  --weather-glass-bg: rgba(11, 22, 15, 0.56);
+  --weather-glass-bg-elevated: rgba(15, 31, 21, 0.72);
+  --weather-glass-border: rgba(255, 255, 255, 0.15);
+  --weather-glass-radius: 22px;
+  --weather-tile-radius: 16px;
+  --weather-glass-blur: 14px;
+  --weather-space-panel: 1.25rem;
+  --weather-text-primary: #ffffff;
+  --weather-text-secondary: rgba(229, 231, 235, 0.78);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'Inter', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', system-ui, -apple-system, sans-serif;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+@layer components {
+  .weather-glass-shell {
+    border-radius: var(--weather-glass-radius);
+    border: 1px solid var(--weather-glass-border);
+  }
+
+  .weather-glass-panel {
+    background: var(--weather-glass-bg);
+    backdrop-filter: blur(var(--weather-glass-blur));
+    -webkit-backdrop-filter: blur(var(--weather-glass-blur));
+    border: 1px solid var(--weather-glass-border);
+    border-radius: var(--weather-glass-radius);
+    padding: var(--weather-space-panel);
+    color: var(--weather-text-primary);
+  }
+
+  .weather-glass-tile {
+    background: var(--weather-glass-bg-elevated);
+    backdrop-filter: blur(var(--weather-glass-blur));
+    -webkit-backdrop-filter: blur(var(--weather-glass-blur));
+    border: 1px solid var(--weather-glass-border);
+    border-radius: var(--weather-tile-radius);
+    color: var(--weather-text-primary);
+  }
+}
+
+@layer utilities {
+  .animate-fade-in-up {
+    animation: fadeInUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .stagger-1 { animation-delay: 0ms; }
+  .stagger-2 { animation-delay: 25ms; }
+  .stagger-3 { animation-delay: 50ms; }
+  .stagger-4 { animation-delay: 75ms; }
+  .stagger-5 { animation-delay: 100ms; }
+  .stagger-6 { animation-delay: 125ms; }
+
+  .card-interactive {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98];
+  }
+
+  .press-feedback {
+    @apply transition-transform duration-150 active:scale-[0.98];
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "farmsaathi",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FarmSaathi - Zero-cost multilingual digital farming companion for Indian farmers",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "node server/index.js",
+    "dev:all": "concurrently -n API,WEB -c green,cyan \"npm run server\" \"npm run dev\"",
+    "preview:all": "concurrently -n API,PREVIEW -c green,cyan \"npm run server\" \"npm run preview\"",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check:tips": "node scripts/check-tips.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^10.0.7",
+    "postcss": "^8.4.49",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^3.4.15"
+  }
+}

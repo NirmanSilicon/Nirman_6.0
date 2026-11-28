@@ -1,0 +1,2893 @@
+[
+  {
+    "id": "water-morning-evening-irrigation",
+    "category": "water",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "zaid",
+      "rabi",
+      "all"
+    ],
+    "weatherTriggers": [
+      "hot",
+      "dry-spell",
+      "any"
+    ],
+    "title": {
+      "en": "Irrigate During Cool Morning or Evening Hours",
+      "hi": "सुबह जल्दी या शाम के ठंडे समय सिंचाई करें",
+      "od": "ସକାଳୁ କିମ୍ବା ସନ୍ଧ୍ୟାରେ ଥଣ୍ଡା ସମୟରେ ଜଳସେଚନ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Watering crops between early morning and late afternoon cuts evaporation loss and helps roots absorb moisture steadily. Always feel soil moisture about 5 cm deep before starting irrigation.",
+      "hi": "सुबह जल्दी या शाम को सिंचाई करने से पानी भाप बनकर कम उड़ता है और जड़ों को पूरी नमी मिलती है। पानी चलाने से पहले लगभग 5 सेमी गहराई में मिट्टी की नमी जरूर जांचें।",
+      "od": "ସକାଳୁ କିମ୍ବା ସନ୍ଧ୍ୟାରେ ପାଣି ଦେଲେ ବାଷ୍ପୀଭବନ କମିଯାଏ ଏବଂ ଚେର ସହଜରେ ପାଣି ଶୋଷିପାରେ। ପାଣି ଦେବା ପୂର୍ବରୁ ପ୍ରାୟ ୫ ସେ.ମି. ତଳର ମାଟି ଆର୍ଦ୍ରତା ହାତରେ ପରୀକ୍ଷା କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Lower air temperatures and gentler sunlight reduce water vapor loss from soil surfaces and leaves.",
+      "hi": "कम तापमान और हल्की धूप में मिट्टी की सतह से पानी का वाष्पीकरण काफी कम हो जाता है।",
+      "od": "କମ୍ ତାପମାତ୍ରା ଓ ହାଲୁକା ଖରାରେ ମାଟି ପୃଷ୍ଠରୁ ଜଳ ବାଷ୍ପୀଭବନ ବହୁତ କମିଯାଏ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-morning-evening-irrigation.webp",
+      "alt": {
+        "en": "Sprinkler irrigation watering green farm fields in morning light in India",
+        "hi": "भारत में सुबह के समय हरे खेत में स्प्रिंकलर सिंचाई",
+        "od": "ଭାରତର ସବୁଜ କ୍ଷେତରେ ସକାଳୁ ସ୍ପ୍ରିଙ୍କଲର ଜଳସେଚନ"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "water-rice-awd",
+    "category": "water",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "dry-spell",
+      "any"
+    ],
+    "title": {
+      "en": "Use Alternate Wetting and Drying in Paddy",
+      "hi": "धान में बारी-बारी सिंचाई व हल्की सुखाई अपनाएं",
+      "od": "ଧାନରେ ଅଦଳବଦଳ ଶୁଷ୍କ-ଆର୍ଦ୍ର ଜଳସେଚନ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Instead of keeping deep standing water all season, allow paddy fields to dry until surface water disappears for a couple of days before re-irrigating to shallow depth. Avoid drying during active flowering.",
+      "hi": "पूरे समय गहरा पानी भरने के बजाय सतह का पानी सूखने के 1–2 दिन बाद फिर हल्की सिंचाई करें। हालांकि फूल और बाली निकलने के समय खेत को सूखने न दें।",
+      "od": "ସବୁବେଳେ ଗଭୀର ପାଣି ରଖିବା ବଦଳରେ ପାଣି ଶୁଖିବାର ୧–୨ ଦିନ ପରେ ପୁଣି ହାଲୁକା ପାଣି ଦିଅନ୍ତୁ। କିନ୍ତୁ ଥୋଡ଼ ଓ ଫୁଲ ଆସିବା ସମୟରେ କ୍ଷେତ ଶୁଖିବାକୁ ଦିଅନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Periodic soil aeration encourages deeper, healthier rice roots and saves irrigation water without cutting yield.",
+      "hi": "बीच-बीच में हवा मिलने से धान की जड़ें गहरी व मजबूत होती हैं और सिंचाई का पानी बचता है।",
+      "od": "ମଝିରେ ମଝିରେ ମାଟିକୁ ପବନ ମିଳିଲେ ଧାନ ଚେର ଗଭୀର ଓ ମଜବୁତ ହୁଏ ଏବଂ ଜଳ ସଞ୍ଚୟ ହୁଏ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-rice-awd.webp",
+      "alt": {
+        "en": "Irrigated paddy fields in rural India with shallow water",
+        "hi": "भारत में हल्के पानी से सिंचित धान के खेत",
+        "od": "ଭାରତରେ ହାଲୁକା ପାଣି ଥିବା ଧାନ କ୍ଷେତ"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "water-rice-critical-stages",
+    "category": "water",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "hot",
+      "dry-spell",
+      "any"
+    ],
+    "title": {
+      "en": "Maintain 2–5 cm Water During Rice Flowering",
+      "hi": "धान में बाली व फूल आने पर 2–5 सेमी पानी रखें",
+      "od": "ଧାନ ଫୁଲ ଓ ଥୋଡ଼ ସମୟରେ ୨–୫ ସେ.ମି. ପାଣି ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "Tillering, panicle initiation, and flowering are critical moisture stages for paddy. Keep a thin 2–5 cm water layer in the field so grains fill properly without chaffiness.",
+      "hi": "कल्ले निकलने, बाली बनने और फूल आने की अवस्था में धान को नमी की सख्त जरूरत होती है। खेत में 2–5 सेमी हल्का पानी बनाए रखें ताकि दाने पूरे भरें।",
+      "od": "ପିଲ ବାହାରିବା, ଥୋଡ଼ ଓ ଫୁଲ ଆସିବା ଧାନର ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଅବସ୍ଥା। କ୍ଷେତରେ ୨–୫ ସେ.ମି. ପାଣି ରଖିଲେ ଧାନ ଅଗାଡ଼ି ନ ହୋଇ ଭଲ ଦାନା ଭରିଥାଏ।"
+    },
+    "whyItWorks": {
+      "en": "Moisture stress during flowering causes spikelet sterility and empty grains at harvest.",
+      "hi": "फूल अवस्था में पानी की कमी से बाली में दाने खाली रह जाते हैं और उपज घटती है।",
+      "od": "ଫୁଲ ସମୟରେ ପାଣି ଅଭାବ ହେଲେ ଧାନ ଅଗାଡ଼ି ହୁଏ ଏବଂ ଅମଳ କମିଯାଏ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-rice-critical-stages.webp",
+      "alt": {
+        "en": "Rice crop at the flowering panicle stage in a paddy field",
+        "hi": "धान के खेत में फूल और बाली अवस्था की फसल",
+        "od": "ଧାନ କ୍ଷେତରେ ଫୁଲ ଓ କେଣ୍ଡା ଆସିଥିବା ଅବସ୍ଥା"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "water-potato-furrow-ridges",
+    "category": "water",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Water Potato Furrows Only Up to Half Ridge Height",
+      "hi": "आलू में सिंचाई केवल मेड़ की आधी ऊंचाई तक करें",
+      "od": "ଆଳୁ ଶିଆରର କେବଳ ଅଧା ଉଚ୍ଚତା ପର୍ଯ୍ୟନ୍ତ ପାଣି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Give light furrow irrigations so water reaches halfway up the potato ridge and seeps inward without submerging the ridge top. Drain excess water immediately if unseasonal rain occurs.",
+      "hi": "आलू की नालियों में हल्का पानी चलाएं ताकि पानी मेड़ की आधी ऊंचाई तक ही रहे और ऊपर न चढ़े। बेमौसम बारिश होने पर अतिरिक्त पानी तुरंत बाहर निकालें।",
+      "od": "ଆଳୁ ନାଳିରେ ହାଲୁକା ପାଣି ଦିଅନ୍ତୁ ଯେପରି ପାଣି ଶିଆରର ଅଧା ଉଚ୍ଚତା ପର୍ଯ୍ୟନ୍ତ ରହିବ। ଅଦିନିଆ ବର୍ଷା ହେଲେ ଅତିରିକ୍ତ ପାଣି ତୁରନ୍ତ ବାହାର କରିଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Keeping the upper ridge loose and aerated prevents tuber rot and helps tubers expand evenly.",
+      "hi": "मेड़ के ऊपरी हिस्से में हवा बनी रहने से कंद सड़ते नहीं हैं और आकार अच्छा बनता है।",
+      "od": "ଶିଆରର ଉପର ଅଂଶରେ ପବନ ଚଳାଚଳ ରହିଲେ ଆଳୁ ସଢ଼େ ନାହିଁ ଏବଂ ସମାନ ଆକାରର ହୁଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-potato-furrow-ridges.webp",
+      "alt": {
+        "en": "Raised soil ridges and furrows in a cultivated potato field",
+        "hi": "आलू के खेत में बनी हुई मेड़ें और सिंचाई नालियां",
+        "od": "ଆଳୁ କ୍ଷେତରେ ତିଆରି ହୋଇଥିବା ଶିଆର ଓ ନାଳି"
+      },
+      "credit": "geograph.org.uk Contributor (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "water-ladyfinger-drip-summer",
+    "category": "water",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "flowering",
+      "vegetative"
+    ],
+    "seasons": [
+      "zaid",
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "hot",
+      "dry-spell"
+    ],
+    "title": {
+      "en": "Keep Steady Moisture in Summer Ladyfinger",
+      "hi": "गर्मी की भिंडी में नियमित और संतुलित नमी रखें",
+      "od": "ଖରାଦିନିଆ ଭେଣ୍ଡିରେ ନିୟମିତ ଓ ସମାନ ଆର୍ଦ୍ରତା ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "During dry summer months, irrigate ladyfinger beds every 5–7 days (or use drip lines where available). Avoid sudden flooding followed by long dry gaps during flowering.",
+      "hi": "गर्मियों में भिंडी के खेत में हर 5–7 दिन पर हल्की सिंचाई करें (संभव हो तो ड्रिप सिंचाई अपनाएं)। फूल आते समय खेत को ज्यादा सूखने या भरने न दें।",
+      "od": "ଖରାଦିନେ ଭେଣ୍ଡି କିଆରିରେ ପ୍ରତି ୫–୭ ଦିନରେ ହାଲୁକା ପାଣି ଦିଅନ୍ତୁ (ସୁବିଧା ଥିଲେ ଡ୍ରିପ୍ ଜଳସେଚନ କରନ୍ତୁ)। ଫୁଲ ସମୟରେ ଅତ୍ୟଧିକ ଶୁଖିବା ବା ପାଣି ଜମିବାକୁ ଦିଅନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Even root-zone moisture stops flower drop and keeps okra pods tender rather than woody.",
+      "hi": "समान नमी से भिंडी के फूल झड़ते नहीं हैं और फलियां नरम व मुलायम रहती हैं।",
+      "od": "ସମାନ ଆର୍ଦ୍ରତା ରହିଲେ ଭେଣ୍ଡି ଫୁଲ ଝଡ଼େ ନାହିଁ ଏବଂ କଷି ଭେଣ୍ଡି କୋମଳ ରହେ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-ladyfinger-drip-summer.webp",
+      "alt": {
+        "en": "Drip irrigation tube delivering water directly to vegetable crop rows",
+        "hi": "सब्जी की कतारों में ड्रिप सिंचाई प्रणाली",
+        "od": "ପରିବା ଧାଡ଼ିରେ ଡ୍ରିପ୍ ଜଳସେଚନ ପାଇପ୍"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY 2.0"
+    }
+  },
+  {
+    "id": "water-farm-bunds-pond",
+    "category": "water",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "kharif",
+      "all"
+    ],
+    "weatherTriggers": [
+      "rain-expected",
+      "dry-spell"
+    ],
+    "title": {
+      "en": "Repair Field Bunds & Dig Small Farm Ponds",
+      "hi": "खेत की मेड़ मजबूत करें और छोटे तालाब बनाएं",
+      "od": "କ୍ଷେତ ହିଡ଼ ମଜବୁତ କରି ଛୋଟ କ୍ଷେତ ପୋଖରୀ ଖୋଳନ୍ତୁ"
+    },
+    "body": {
+      "en": "Before monsoon onset, raise and compact earthen field bunds and channel surplus runoff into a small farm pond at the lowest corner of your plot for dry-spell lifesaving irrigation.",
+      "hi": "मानसून से पहले खेत की मेड़ों को ऊंचा व मजबूत करें और अतिरिक्त बारिश का पानी खेत के निचले कोने में छोटे तालाब में जमा करें ताकि सूखे समय सिंचाई हो सके।",
+      "od": "ମୌସୁମୀ ପୂର୍ବରୁ କ୍ଷେତ ହିଡ଼କୁ ଉଚ୍ଚ ଓ ମଜବୁତ କରନ୍ତୁ ଏବଂ ଅତିରିକ୍ତ ବର୍ଷା ଜଳକୁ କ୍ଷେତର ତଳ କୋଣରେ ଏକ ଛୋଟ ପୋଖରୀରେ ସଞ୍ଚୟ କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Bunding prevents fertile topsoil runoff while stored rainwater protects crops during monsoon breaks.",
+      "hi": "मेड़बंदी से उपजाऊ मिट्टी बहने से बचती है और जमा पानी सूखे दिनों में फसल बचाता है।",
+      "od": "ହିଡ଼ ବାନ୍ଧିଲେ ଉର୍ବର ମାଟି ବୋହିଯାଏ ନାହିଁ ଏବଂ ସଞ୍ଚିତ ଜଳ ମରୁଡ଼ି ସମୟରେ ଫସଲ ବଞ୍ଚାଏ।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/water-farm-bunds-pond.webp",
+      "alt": {
+        "en": "Rainwater harvesting farm pond storing water beside agricultural land",
+        "hi": "खेती की जमीन के पास वर्षा जल संचयन तालाब",
+        "od": "ଚାଷ ଜମି ପାଖରେ ବର୍ଷା ଜଳ ସଂରକ୍ଷଣ ପୋଖରୀ"
+      },
+      "credit": "Shree Krishna Dhital (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "soil-health-card-2yr",
+    "category": "soil",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Test Soil Every 2 Years Under Soil Health Card",
+      "hi": "मृदा स्वास्थ्य कार्ड योजना में हर 2 वर्ष में मिट्टी जांच कराएं",
+      "od": "ମୃତ୍ତିକା ସ୍ୱାସ୍ଥ୍ୟ କାର୍ଡ ଯୋଜନାରେ ପ୍ରତି ୨ ବର୍ଷରେ ମାଟି ପରୀକ୍ଷା କରାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Collect composite soil samples from your plot after harvest and before sowing under the government 2-year Soil Health Card cycle. Check pH, organic carbon, and nutrient gaps before buying fertilizer.",
+      "hi": "सरकार के 2-वर्षीय मृदा स्वास्थ्य कार्ड चक्र के अनुसार कटाई के बाद और बुवाई से पहले मिट्टी के नमूने की जांच कराएं। खाद खरीदने से पहले pH, जैविक कार्बन और पोषक तत्वों की रिपोर्ट देखें।",
+      "od": "ସରକାରଙ୍କ ୨-ବର୍ଷିଆ ମୃତ୍ତିକା ସ୍ୱାସ୍ଥ୍ୟ କାର୍ଡ ଚକ୍ର ଅନୁଯାୟୀ ଅମଳ ପରେ ଓ ବୁଣିବା ପୂର୍ବରୁ ମାଟି ପରୀକ୍ଷା କରାନ୍ତୁ। ସାର କିଣିବା ପୂର୍ବରୁ pH, ଜୈବିକ ଅଙ୍ଗାରକ ଓ ପୋଷକ ତତ୍ତ୍ୱ ଦେଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Targeted nutrient application prevents wasted spending on excess urea and corrects hidden deficiencies.",
+      "hi": "जांच आधारित खाद देने से अनावश्यक यूरिया का खर्च बचता है और सही कमी पूरी होती है।",
+      "od": "ମାଟି ପରୀକ୍ଷା ଅନୁଯାୟୀ ସାର ଦେଲେ ଅଯଥା ଖର୍ଚ୍ଚ କମେ ଏବଂ ପ୍ରକୃତ ଅଭାବ ପୂରଣ ହୁଏ।"
+    },
+    "source": {
+      "name": "Soil Health Card Portal",
+      "url": "https://soilhealth.dac.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-health-card-2yr.webp",
+      "alt": {
+        "en": "Soil sample preparation for agricultural laboratory fertility testing",
+        "hi": "कृषि प्रयोगशाला में उर्वरता जांच के लिए मिट्टी के नमूने",
+        "od": "କୃଷି ପରୀକ୍ଷାଗାରରେ ଉର୍ବରତା ଯାଞ୍ଚ ପାଇଁ ମାଟି ନମୁନା"
+      },
+      "credit": "Alandmanson (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "soil-summer-deep-ploughing",
+    "category": "soil",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "hot",
+      "dry-spell"
+    ],
+    "title": {
+      "en": "Practise Summer Ploughing to Cut Weeds & Pests",
+      "hi": "गर्मियों की गहरी जुताई से खरपतवार व कीट कम करें",
+      "od": "ଖରାଦିନିଆ ଗଭୀର ଚାଷ କରି ଘାସ ଓ ପୋକ କମାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Plough empty fields once or twice during hot summer months (April–May) after pre-monsoon showers. Leave clods exposed to strong sunlight before final harrowing.",
+      "hi": "गर्मियों (अप्रैल–मई) में खाली खेत की एक-दो गहरी जुताई करें। खेत के ढेलों को तेज धूप में खुला छोड़ दें ताकि मिट्टी में छिपे कीट समाप्त हों।",
+      "od": "ଖରାଦିନେ (ଅପ୍ରେଲ–ମେ) ଖାଲି ଜମିକୁ ୧–୨ ଥର ଗଭୀର ଚାଷ କରି ଖରାରେ ଖୋଲା ଛାଡ଼ି ଦିଅନ୍ତୁ, ଯାହାଫଳରେ ମାଟି ଭିତରର ପୋକ ନଷ୍ଟ ହୁଅନ୍ତି।"
+    },
+    "whyItWorks": {
+      "en": "Solar heat kills dormant insect pupae, fungal spores, and perennial weed rhizomes naturally.",
+      "hi": "तेज धूप मिट्टी में छिपे कीड़ों के प्यूपा, फफूंद और खरपतवार की जड़ों को नष्ट कर देती है।",
+      "od": "ପ୍ରଖର ଖରାରେ ମାଟିରେ ଲୁଚିଥିବା ପୋକର କୋଷ, ଫିମ୍ପି ଓ ଅନାବନା ଘାସର ମୂଳ ନଷ୍ଟ ହୋଇଯାଏ।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-summer-deep-ploughing.webp",
+      "alt": {
+        "en": "Tractor deep ploughing dry agricultural soil under clear sky",
+        "hi": "खेत में ट्रैक्टर द्वारा गहरी जुताई",
+        "od": "କ୍ଷେତରେ ଟ୍ରାକ୍ଟର ସାହାଯ୍ୟରେ ଗଭୀର ଚାଷ"
+      },
+      "credit": "abhiriksh (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "soil-acidic-liming-odisha",
+    "category": "soil",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Correct Acidic Soils Using Soil-Test-Based Liming",
+      "hi": "अम्लीय मिट्टी में जांच के अनुसार चूना प्रबंधन करें",
+      "od": "ଅମ୍ଳୀୟ ମାଟିରେ ପରୀକ୍ଷା ଅନୁଯାୟୀ ଚୂନ ପ୍ରୟୋଗ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Many upland and coastal soils in Odisha are acidic (low pH), which locks up phosphorus and reduces fertilizer efficiency. Ask your local KVK about agricultural lime application based on your Soil Health Card.",
+      "hi": "ओडिशा की कई ऊपरी और तटीय मिट्टी अम्लीय (कम pH) होती हैं, जिससे फॉस्फोरस पौधों को नहीं मिल पाता। मृदा कार्ड के आधार पर कृषि चूने की सलाह के लिए अपने स्थानीय KVK से संपर्क करें।",
+      "od": "ଓଡ଼ିଶାର ଅନେକ ଢିପ ଓ ଉପକୂଳ ମାଟି ଅମ୍ଳୀୟ (କମ୍ pH), ଯାହା ଫସଫରସ୍ ଗ୍ରହଣରେ ବାଧା ଦିଏ। ମାଟି ପରୀକ୍ଷା କାର୍ଡ ଅନୁଯାୟୀ କୃଷି ଚୂନ ପାଇଁ ନିକଟସ୍ଥ KVK ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Raising acidic soil pH toward neutral unlocks soil phosphorus and improves beneficial microbe activity.",
+      "hi": "मिट्टी का pH संतुलित होने से फॉस्फोरस उपलब्ध होता है और लाभकारी सूक्ष्मजीव बढ़ते हैं।",
+      "od": "ମାଟିର pH ସନ୍ତୁଳିତ ହେଲେ ଫସଫରସ୍ ଉପଲବ୍ଧ ହୁଏ ଏବଂ ଉପକାରୀ ଜୀବାଣୁ ବଢ଼ନ୍ତି।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-acidic-liming-odisha.webp",
+      "alt": {
+        "en": "Experimental crop trial comparing soil amendments on acidic farmland",
+        "hi": "अम्लीय मिट्टी सुधार के बाद फसलों का प्रदर्शन खेत",
+        "od": "ଅମ୍ଳୀୟ ମାଟି ସଂସ୍କାର ପରେ ଫସଲ ପ୍ରଦର୍ଶନ କ୍ଷେତ"
+      },
+      "credit": "Alandmanson (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "soil-rice-puddling-leveling",
+    "category": "soil",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Level Paddy Plots Evenly Before Transplanting",
+      "hi": "रोपाई से पहले धान के खेत को बराबर समतल करें",
+      "od": "ତଳି ରୋଇବା ପୂର୍ବରୁ ଧାନ କ୍ଷେତକୁ ଭଲ ଭାବେ ସମାନ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "After puddling, use a wooden plank or leveler to remove high and low patches in the paddy field. Uniform leveling keeps water depth consistent across the whole plot.",
+      "hi": "मचाई (पडलिंग) के बाद पाटा चलाकर खेत के ऊंचे-नीचे हिस्से बराबर करें। समतल खेत में पानी की गहराई हर कोने में एक समान बनी रहती है।",
+      "od": "କାଦୁଅ କରିବା ପରେ ମଇ ଦେଇ କ୍ଷେତର ଉଚ୍ଚା-ଖାଲୁଆ ସ୍ଥାନକୁ ସମାନ କରନ୍ତୁ। ସମାନ ଜମିରେ ପାଣି ସବୁଠି ସମାନ ଉଚ୍ଚତାରେ ରହେ।"
+    },
+    "whyItWorks": {
+      "en": "Even water depth suppresses weeds uniformly and helps young rice seedlings establish at the same pace.",
+      "hi": "समान पानी रहने से खरपतवार दबते हैं और सभी पौधे एक साथ तेजी से बढ़ते हैं।",
+      "od": "ସମାନ ପାଣି ରହିଲେ ଅନାବନା ଘାସ ଉଠେ ନାହିଁ ଏବଂ ସବୁ ତଳି ଏକାସାଙ୍ଗରେ ବଢ଼େ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-rice-puddling-leveling.webp",
+      "alt": {
+        "en": "Evenly leveled and puddled paddy plots prepared for rice transplanting",
+        "hi": "रोपाई के लिए तैयार समतल व मचाई किया हुआ धान का खेत",
+        "od": "ତଳି ରୋଇବା ପାଇଁ ପ୍ରସ୍ତୁତ ସମାନ ଧାନ କ୍ଷେତ"
+      },
+      "credit": "Judgefloro (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "soil-potato-sandy-loam",
+    "category": "soil",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Prepare Fine, Loose Soil Beds for Potato Tubers",
+      "hi": "आलू के लिए भुरभुरी और अच्छी जल-निकासी वाली मिट्टी तैयार करें",
+      "od": "ଆଳୁ ପାଇଁ ଗୁଣ୍ଡ ଓ ଉତ୍ତମ ଜଳ ନିଷ୍କାସନ ଥିବା ମାଟି ପ୍ରସ୍ତୁତ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Choose sandy loam or loamy fields that drain well and pulverize clods finely before making ridges. Heavy, sticky clay soils restrict tuber expansion and increase rotting risk.",
+      "hi": "आलू के लिए अच्छी जल-निकासी वाली बलुई-दोमट मिट्टी चुनें और मेड़ बनाने से पहले ढेलों को अच्छी तरह भुरभुरा करें। भारी चिकनी मिट्टी में कंद छोटे रहते हैं और सड़ने का डर रहता है।",
+      "od": "ଆଳୁ ଚାଷ ପାଇଁ ଭଲ ପାଣି ନିଷ୍କାସନ ଥିବା ବାଲିଆ-ଦୋରସା ମାଟି ବାଛନ୍ତୁ ଏବଂ ଶିଆର କରିବା ପୂର୍ବରୁ ମାଟିକୁ ଭଲ ଭାବେ ଗୁଣ୍ଡ କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Loose, aerated soil lets developing potato stolons swell into clean, well-shaped tubers.",
+      "hi": "भुरभुरी और हवादार मिट्टी में आलू के कंद बिना रुकावट के साफ व बड़े आकार में बढ़ते हैं।",
+      "od": "ଗୁଣ୍ଡ ଓ ଫମ୍ପା ମାଟିରେ ଆଳୁ ବିନା ବାଧାରେ ବଡ଼ ଓ ସୁନ୍ଦର ଆକାରର ହୋଇଥାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-potato-sandy-loam.webp",
+      "alt": {
+        "en": "Loose tilled sandy loam soil prepared for potato planting",
+        "hi": "आलू की बुवाई के लिए तैयार भुरभुरी मिट्टी",
+        "od": "ଆଳୁ ଲଗାଇବା ପାଇଁ ପ୍ରସ୍ତୁତ ଗୁଣ୍ଡ ମାଟି"
+      },
+      "credit": "Adrian S Pye (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "soil-potato-earthing-up",
+    "category": "soil",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "vegetative"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Earth Up Potato Ridges at 25–30 Days After Planting",
+      "hi": "बुवाई के 25–30 दिन बाद आलू पर मिट्टी जरूर चढ़ाएं",
+      "od": "ଲଗାଇବାର ୨୫–୩୦ ଦିନ ପରେ ଆଳୁ ମୂଳରେ ମାଟି ଟେକି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Pull loose soil from the furrow onto the base of potato stems around 25–30 days after planting so ridges stay broad and tall, covering all developing tubers.",
+      "hi": "बुवाई के लगभग 25–30 दिन बाद नाली की भुरभुरी मिट्टी पौधों की जड़ों के पास चढ़ाएं (अर्थिंग-अप) ताकि मेड़ ऊंची रहे और सभी कंद मिट्टी से ढके रहें।",
+      "od": "ଲଗାଇବାର ୨୫–୩୦ ଦିନ ପରେ ନାଳିରୁ ଗୁଣ୍ଡ ମାଟି ଆଣି ଗଛ ମୂଳରେ ଚଢ଼ାଇ ଦିଅନ୍ତୁ ଯେପରି ସବୁ ଆଳୁ ମାଟି ତଳେ ଘୋଡ଼ାଇ ହୋଇ ରହିବ।"
+    },
+    "whyItWorks": {
+      "en": "Covering stolons prevents sunlight from turning exposed potatoes green and inedible (solanine buildup).",
+      "hi": "मिट्टी से ढके रहने पर कंद धूप से हरे नहीं पड़ते और कीटों से भी सुरक्षित रहते हैं।",
+      "od": "ମାଟି ଘୋଡ଼ାଇ ରହିଲେ ଖରା ପଡ଼ି ଆଳୁ ସବୁଜ ହୁଏ ନାହିଁ ଏବଂ ପୋକରୁ ରକ୍ଷା ପାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/soil-potato-earthing-up.webp",
+      "alt": {
+        "en": "Earthed-up potato plant rows with tall protective soil ridges",
+        "hi": "मिट्टी चढ़ाने के बाद आलू की ऊंची मेड़ें",
+        "od": "ମାଟି ଟେକିବା ପରେ ଆଳୁ କ୍ଷେତର ଉଚ୍ଚ ଶିଆର"
+      },
+      "credit": "Michael Trolove (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "organic-paddy-straw-mulch",
+    "category": "organic",
+    "crops": [
+      "potato",
+      "ladyfinger"
+    ],
+    "stages": [
+      "vegetative",
+      "seedling"
+    ],
+    "seasons": [
+      "rabi",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "hot",
+      "dry-spell"
+    ],
+    "title": {
+      "en": "Mulch Vegetable & Potato Beds with Dry Paddy Straw",
+      "hi": "आलू और भिंडी में धान के पुआल की मल्चिंग करें",
+      "od": "ଆଳୁ ଓ ଭେଣ୍ଡି କିଆରିରେ ଶୁଖିଲା ଧାନ ନଡ଼ା ବିଛାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Spread a clean layer of dry paddy straw between potato or ladyfinger rows instead of burning crop residue. It keeps soil moist, cools roots in heat, and blocks weed seedlings.",
+      "hi": "पराली जलाने के बजाय आलू और भिंडी की कतारों के बीच सूखे धान का पुआल बिछाएं। इससे मिट्टी में नमी बनी रहती है, जड़ें ठंडी रहती हैं और खरपतवार कम उगते हैं।",
+      "od": "ନଡ଼ା ପୋଡ଼ିବା ବଦଳରେ ଆଳୁ ଓ ଭେଣ୍ଡି ଧାଡ଼ି ମଝିରେ ଶୁଖିଲା ଧାନ ନଡ଼ା ବିଛାନ୍ତୁ। ଏହା ମାଟିକୁ ଥଣ୍ଡା ଓ ଓଦା ରଖେ ଏବଂ ଘାସ ଉଠିବାକୁ ଦିଏ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Straw blocks direct sunlight on bare soil, reducing surface evaporation and slowly adding organic carbon.",
+      "hi": "पुआल मिट्टी को सीधी धूप से बचाता है, नमी रोकता है और सड़कर जैविक खाद बनता है।",
+      "od": "ନଡ଼ା ମାଟିକୁ ସିଧାସଳଖ ଖରାରୁ ବଞ୍ଚାଏ, ଜଳ ବାଷ୍ପୀଭବନ କମାଏ ଏବଂ ପଚି ଜୈବିକ ଖତ ହୁଏ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-paddy-straw-mulch.webp",
+      "alt": {
+        "en": "Organic straw mulch covering soil around vegetable beds",
+        "hi": "सब्जी की क्यारियों में पुआल की मल्चिंग",
+        "od": "ପରିବା କିଆରିରେ ଧାନ ନଡ଼ା ମଲ୍‌ଚିଂ"
+      },
+      "credit": "USDAgov (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "organic-vermicompost-beds",
+    "category": "organic",
+    "crops": [
+      "ladyfinger",
+      "potato"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Boost Vegetable Soil with Vermicompost",
+      "hi": "सब्जी की क्यारियों में वर्मीकम्पोस्ट (केंचुआ खाद) मिलाएं",
+      "od": "ପରିବା କିଆରିରେ ଜିଆଖତ (ଭର୍ମିକମ୍ପୋଷ୍ଟ) ପ୍ରୟୋଗ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Mix sieved vermicompost into planting ridges or nursery beds before sowing okra and potato. You can produce vermicompost on the farm using cattle dung and crop residues.",
+      "hi": "भिंडी और आलू लगाने से पहले क्यारियों या मेड़ों में छना हुआ वर्मीकम्पोस्ट मिलाएं। आप खेत के कचरे और गोबर से स्वयं भी वर्मीकम्पोस्ट तैयार कर सकते हैं।",
+      "od": "ଭେଣ୍ଡି ଓ ଆଳୁ ଲଗାଇବା ପୂର୍ବରୁ କିଆରିରେ ଜିଆଖତ ମିଶାନ୍ତୁ। କ୍ଷେତର ଆବର୍ଜନା ଓ ଗୋବରରୁ ଚାଷୀ ନିଜେ ମଧ୍ୟ ଜିଆଖତ ପ୍ରସ୍ତୁତ କରିପାରିବେ।"
+    },
+    "whyItWorks": {
+      "en": "Vermicompost supplies gentle, slow-release nutrients and beneficial microbes that strengthen seedling roots.",
+      "hi": "वर्मीकम्पोस्ट धीरे-धीरे पोषक तत्व देता है और लाभकारी सूक्ष्मजीवों से जड़ों को मजबूत बनाता है।",
+      "od": "ଜିଆଖତ ଧୀରେ ଧୀରେ ପୋଷକ ତତ୍ତ୍ୱ ଯୋଗାଏ ଏବଂ ଚେରକୁ ଶକ୍ତିଶାଳୀ କରେ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-vermicompost-beds.webp",
+      "alt": {
+        "en": "Earthworms converting organic waste into dark vermicompost",
+        "hi": "वर्मीकम्पोस्ट ट्रे में केंचुए और जैविक खाद",
+        "od": "ଜିଆଖତ ଟ୍ରେରେ କेंଚୁଆ ଓ ଜୈବିକ ଖତ"
+      },
+      "credit": "Wilfredor (Wikimedia Commons)",
+      "license": "CC0"
+    }
+  },
+  {
+    "id": "organic-green-manure-dhaincha",
+    "category": "organic",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "zaid",
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Incorporate Dhaincha Green Manure Before Kharif Rice",
+      "hi": "खरीफ धान से पहले ढैंचा हरी खाद खेत में मिलाएं",
+      "od": "ଖରିଫ ଧାନ ପୂର୍ବରୁ ଧନିଚା ସବୁଜ ସାର ମାଟିରେ ମିଶାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Sow dhaincha (Sesbania) after pre-monsoon showers and plough the tender green crop into puddled soil around 40–45 days after sowing, before transplanting rice.",
+      "hi": "मानसून पूर्व बारिश के बाद ढैंचा बोएं और लगभग 40–45 दिन बाद जब पौधे नरम हों, तब धान रोपाई से पहले मचाई के समय खेत में पलट दें।",
+      "od": "ମୌସୁମୀ ପୂର୍ବ ବର୍ଷା ପରେ ଧନିଚା ବୁଣନ୍ତୁ ଏବଂ ପ୍ରାୟ ୪୦–୪୫ ଦିନରେ କଅଁଳ ଥିବାବେଳେ ଧାନ ରୋଇବା ପୂର୍ବରୁ କାଦୁଅରେ ମିଶାଇ ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Legume root nodules fix atmospheric nitrogen naturally and improve soil structure for paddy.",
+      "hi": "ढैंचा की जड़ों की गांठें हवा से नाइट्रोजन लेकर मिट्टी में मिलाती हैं और भूमि को उपजाऊ बनाती हैं।",
+      "od": "ଧନିଚା ଚେରର ଗଣ୍ଠି ବାୟୁମଣ୍ଡଳରୁ ଯବକ୍ଷାରଜାନ ସଂଗ୍ରହ କରି ମାଟିକୁ ଉର୍ବର କରେ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-green-manure-dhaincha.webp",
+      "alt": {
+        "en": "Sesbania green manure legume plants growing in agricultural field",
+        "hi": "खेत में उगी हुई ढैंचा (सेसबेनिया) हरी खाद की फसल",
+        "od": "କ୍ଷେତରେ ବଢ଼ୁଥିବା ଧନିଚା ସବୁଜ ସାର ଗଛ"
+      },
+      "credit": "Dinesh Valke from Thane, India (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "organic-azolla-paddy",
+    "category": "organic",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Grow Azolla Biofertilizer in Flooded Paddy",
+      "hi": "धान के खेत में एजोला जैव उर्वरक का उपयोग करें",
+      "od": "ଧାନ କ୍ଷେତରେ ଆଜୋଲା ଜୈବିକ ସାର ବ୍ୟବହାର କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Release fresh Azolla fern into standing water about a week after rice transplanting. Once it forms a green mat, incorporate it during weeding or let it decompose naturally.",
+      "hi": "धान रोपाई के लगभग एक सप्ताह बाद खेत के खड़े पानी में ताजा एजोला डालें। जब यह पानी पर हरी चादर बना ले, तो निराई के समय मिट्टी में दबा दें।",
+      "od": "ଧାନ ରୋଇବାର ପ୍ରାୟ ଏକ ସପ୍ତାହ ପରେ ଠିଆ ପାଣିରେ ତାଜା ଆଜୋଲା ଛାଡ଼ନ୍ତୁ। ଏହା ସବୁଜ ଆସ୍ତରଣ ହେଲେ ଘାସ ବାଛିବା ବେଳେ ମାଟିରେ ମିଶାଇ ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Azolla hosts nitrogen-fixing cyanobacteria and shades out aquatic weeds in paddy fields.",
+      "hi": "एजोला प्राकृतिक नाइट्रोजन बनाता है और धान के खेत में खरपतवार उगने से भी रोकता है।",
+      "od": "ଆଜୋଲା ପ୍ରାକୃତିକ ଯବକ୍ଷାରଜାନ ଯୋଗାଏ ଏବଂ ଧାନ କ୍ଷେତରେ ଅନାବନା ଘାସ କମାଏ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-azolla-paddy.webp",
+      "alt": {
+        "en": "Azolla floating aquatic biofertilizer fern growing in water",
+        "hi": "पानी की सतह पर तैरता हुआ एजोला जैव उर्वरक",
+        "od": "ପାଣି ଉପରେ ଭାସୁଥିବା ଆଜୋଲା ଜୈବିକ ସାର"
+      },
+      "credit": "Tpa2067 (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "organic-fym-incorporation",
+    "category": "organic",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Use Only Well-Decomposed Farmyard Manure",
+      "hi": "बुवाई से पहले हमेशा अच्छी सड़ी गोबर खाद मिलाएं",
+      "od": "ବୁଣିବା ପୂର୍ବରୁ ସର୍ବଦା ଭଲ ପଚା ଗୋବର ଖତ ପ୍ରୟୋଗ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Mix fully decomposed, dark, crumbly farmyard manure (FYM) into soil 2–3 weeks before sowing. Fresh, uncomposted dung heats the root zone and attracts white grubs and termites.",
+      "hi": "बुवाई से 2–3 सप्ताह पहले भुरभुरी और पूरी तरह सड़ी हुई गोबर खाद मिट्टी में मिलाएं। कच्ची गोबर खाद जड़ों को नुकसान पहुंचाती है और दीमक व सफेद लट को बुलाती है।",
+      "od": "ବୁଣିବାର ୨–୩ ସପ୍ତାହ ପୂର୍ବରୁ ଭଲ ଭାବେ ପଚିଥିବା ଗୋବର ଖତ ମାଟିରେ ମିଶାନ୍ତୁ। କଞ୍ଚା ଗୋବର ଚେରକୁ ଗରମ କରେ ଏବଂ ଉଇ ପୋକ ବଢ଼ାଏ।"
+    },
+    "whyItWorks": {
+      "en": "Proper composting kills weed seeds and stabilizes organic nutrients for steady plant uptake.",
+      "hi": "पूरी तरह सड़ी खाद में खरपतवार के बीज नष्ट हो जाते हैं और पोषक तत्व आसानी से पौधों को मिलते हैं।",
+      "od": "ଭଲ ପଚା ଖତରେ ଘାସ ମଞ୍ଜି ନଷ୍ଟ ହୋଇଯାଏ ଏବଂ ପୋଷକ ତତ୍ତ୍ୱ ସହଜରେ ଗଛକୁ ମିଳେ।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-fym-incorporation.webp",
+      "alt": {
+        "en": "Decomposed organic farmyard manure compost ready for field application",
+        "hi": "खेत में डालने के लिए तैयार सड़ी हुई गोबर खाद",
+        "od": "କ୍ଷେତରେ ପକାଇବା ପାଇଁ ପ୍ରସ୍ତୁତ ପଚା ଗୋବର ଖତ"
+      },
+      "credit": "Gwasheya (Wikimedia Commons)",
+      "license": "CC0"
+    }
+  },
+  {
+    "id": "organic-legume-crop-rotation",
+    "category": "organic",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "harvest",
+      "seedling"
+    ],
+    "seasons": [
+      "rabi",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Rotate Kharif Paddy with Pulses Like Moong or Urid",
+      "hi": "खरीफ धान के बाद मूंग या उड़द से फसल चक्र अपनाएं",
+      "od": "ଖରିଫ ଧାନ ପରେ ମୁଗ ବା ବିରି ଚାଷ କରି ଫସଲ ପର୍ଯ୍ୟାୟ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Follow Kharif rice with short-duration pulses such as green gram (moong) or black gram (urid) on residual soil moisture instead of leaving land fallow or growing cereal after cereal.",
+      "hi": "खरीफ धान की कटाई के बाद बची नमी पर मूंग या उड़द जैसी कम अवधि की दलहन फसल लगाएं। लगातार एक ही फसल लेने से मिट्टी की शक्ति कम होती है।",
+      "od": "ଖରିଫ ଧାନ ଅମଳ ପରେ ମାଟିର ବଳକା ଆର୍ଦ୍ରତାରେ ମୁଗ ବା ବିରି ଭଳି କମ୍ ଦିନିଆ ଡାଲି ଜାତୀୟ ଫସଲ କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Pulses naturally enrich soil nitrogen with Rhizobium bacteria and break rice pest and disease cycles.",
+      "hi": "दलहन फसलें मिट्टी में प्राकृतिक नाइट्रोजन बढ़ाती हैं और धान के कीट-रोग का चक्र तोड़ती हैं।",
+      "od": "ଡାଲି ଫସଲ ମାଟିରେ ପ୍ରାକୃତିକ ଯବକ୍ଷାରଜାନ ବଢ଼ାଏ ଏବଂ ଧାନ ରୋଗ-ପୋକ ଚକ୍ର ଭାଙ୍ଗିଦିଏ।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/organic-legume-crop-rotation.webp",
+      "alt": {
+        "en": "Green gram (moong) pulse sprouts grown in crop rotation after rice",
+        "hi": "फसल चक्र में उगाई जाने वाली हरी मूंग के अंकुरित बीज",
+        "od": "ଫସଲ ପର୍ଯ୍ୟାୟରେ ଚାଷ ହେଉଥିବା ମୁଗ ଗଜା"
+      },
+      "credit": "Edukeralam Navaneeth Krishnan S (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "pest-leaf-underside-scouting",
+    "category": "pest",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "humid",
+      "any"
+    ],
+    "title": {
+      "en": "Check Leaf Undersides Twice a Week for Early Pests",
+      "hi": "सप्ताह में दो बार पत्तियों के निचले हिस्से की जांच करें",
+      "od": "ସପ୍ତାହରେ ଦୁଇଥର ପତ୍ରର ତଳ ପାଖ ପରୀକ୍ଷା କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Walk diagonally through your plot twice every week and inspect the undersides of 10–15 random leaves for aphid colonies, whiteflies, or egg masses before infestations spread.",
+      "hi": "सप्ताह में दो बार खेत के बीच घूमकर 10–15 पौधों की पत्तियों के नीचे देखें ताकि माहू, सफेद मक्खी या अंडों की शुरुआती पहचान हो सके।",
+      "od": "ସପ୍ତାହରେ ଦୁଇଥର କ୍ଷେତ ଭିତରେ ବୁଲି ୧୦–୧୫ଟି ଗଛର ପତ୍ର ତଳ ପାଖ ଦେଖନ୍ତୁ, ଯେପରି ଜଉପୋକ, ଧଳା ମାଛି ବା ଅଣ୍ଡା ଆରମ୍ଭରୁ ଚିହ୍ନିହେବ।"
+    },
+    "whyItWorks": {
+      "en": "Spotting pests at egg or early nymph stage lets you manage them with low-cost mechanical or neem methods.",
+      "hi": "शुरुआती अवस्था में कीट दिखने पर बिना महंगी दवा के नियंत्रण आसान होता है।",
+      "od": "ଆରମ୍ଭରୁ ପୋକ ଦେଖିଲେ କମ୍ ଖର୍ଚ୍ଚରେ ନିମ୍ବ ବା ଯାନ୍ତ୍ରିକ ଉପାୟରେ ନିୟନ୍ତ୍ରଣ କରିହୁଏ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-leaf-underside-scouting.webp",
+      "alt": {
+        "en": "Close-up of green aphids on the underside of a crop leaf",
+        "hi": "पत्ती की निचली सतह पर माहू कीट का नजदीकी दृश्य",
+        "od": "ପତ୍ରର ତଳ ପାଖରେ ଲାଗିଥିବା ଜଉପୋକ"
+      },
+      "credit": "Jules Verne Times Two (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "pest-yellow-sticky-traps",
+    "category": "pest",
+    "crops": [
+      "ladyfinger",
+      "potato"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Hang Yellow Sticky Traps to Monitor Whiteflies & Aphids",
+      "hi": "सफेद मक्खी व माहू के लिए पीले चिपचिपे जाल लगाएं",
+      "od": "ଧଳା ମାଛି ଓ ଜଉପୋକ ପାଇଁ ହଳଦିଆ ଅଠାଳିଆ ଯନ୍ତା ଲଗାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Place yellow sticky cards just above the crop canopy in ladyfinger and potato plots. Check them regularly to spot sap-sucking whiteflies and aphids early before viruses spread.",
+      "hi": "भिंडी और आलू के खेत में पौधों की ऊंचाई से थोड़ा ऊपर पीले चिपचिपे कार्ड लगाएं। इससे रस चूसने वाले कीटों की संख्या का समय पर पता चलता है।",
+      "od": "ଭେଣ୍ଡି ଓ ଆଳୁ କ୍ଷେତରେ ଗଛ ଉଚ୍ଚତା ପାଖରେ ହଳଦିଆ ଅଠାଳିଆ କାର୍ଡ ଟାଙ୍ଗନ୍ତୁ। ଏହା ରସ ଶୋଷୁଥିବା ପୋକଙ୍କୁ ଧରି ରଖେ ଏବଂ ସଂଖ୍ୟା ଜାଣିବାରେ ସାହାଯ୍ୟ କରେ।"
+    },
+    "whyItWorks": {
+      "en": "Sucking pests are strongly attracted to bright yellow wavelengths and get trapped before laying eggs.",
+      "hi": "सफेद मक्खी और माहू पीले रंग की ओर आकर्षित होकर चिपक जाते हैं और प्रजनन रुकता है।",
+      "od": "ଧଳା ମାଛି ଓ ଜଉପୋକ ହଳଦିଆ ରଙ୍ଗ ପ୍ରତି ଆକର୍ଷିତ ହୋଇ ଅଠାରେ ଲାଗିଯାନ୍ତି।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-yellow-sticky-traps.webp",
+      "alt": {
+        "en": "Close-up of adult whitefly pest that affects okra and vegetable crops",
+        "hi": "भिंडी और सब्जियों को नुकसान पहुंचाने वाली सफेद मक्खी",
+        "od": "ଭେଣ୍ଡି ଓ ପରିବା ଫସଲକୁ କ୍ଷତି କରୁଥିବା ଧଳା ମାଛି"
+      },
+      "credit": "Wikimedia Commons Contributor (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "pest-rice-pheromone-traps",
+    "category": "pest",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Install Pheromone Traps for Paddy Stem Borer",
+      "hi": "धान में तना छेदक की निगरानी के लिए फेरोमोन जाल लगाएं",
+      "od": "ଧାନ ମଞ୍ଜୀ ପୋକ ନିୟନ୍ତ୍ରଣ ପାଇଁ ଫେରୋମୋନ୍ ଯନ୍ତା ଲଗାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Set up pheromone funnel traps with yellow stem borer lures at canopy height after transplanting. If moth catches rise suddenly, consult your local KVK for timely action.",
+      "hi": "धान रोपाई के बाद फसल की ऊंचाई पर तना छेदक के लिए फेरोमोन जाल लगाएं। यदि जाल में पतंगों की संख्या अचानक बढ़े, तो नजदीकी KVK से तुरंत सलाह लें।",
+      "od": "ଧାନ ରୋଇବା ପରେ ଗଛ ଉଚ୍ଚତାରେ ମଞ୍ଜୀ ପୋକ ପାଇଁ ଫେରୋମୋନ୍ ଯନ୍ତା ଲଗାନ୍ତୁ। ଯଦି ପୋକ ସଂଖ୍ୟା ବଢ଼େ, ତେବେ KVK ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Pheromone lures attract male moths specifically, interrupting mating and giving early pest warnings.",
+      "hi": "फेरोमोन जाल नर पतंगों को पकड़कर प्रजनन रोकते हैं और प्रकोप की पूर्व चेतावनी देते हैं।",
+      "od": "ଫେରୋମୋନ୍ ଯନ୍ତା ଅଣ୍ଡିରା ପୋକଙ୍କୁ ଧରି ବଂଶବୃଦ୍ଧି ରୋକେ ଏବଂ ଆଗୁଆ ସୂଚନା ଦିଏ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-rice-pheromone-traps.webp",
+      "alt": {
+        "en": "Agricultural pheromone funnel trap mounted in a crop field",
+        "hi": "खेत में लगा हुआ कीट नियंत्रण फेरोमोन जाल",
+        "od": "କ୍ଷେତରେ ଲାଗିଥିବା ପୋକ ନିୟନ୍ତ୍ରଣ ଫେରୋମୋନ୍ ଯନ୍ତା"
+      },
+      "credit": "Patrick Mackie (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "pest-neem-oil-early",
+    "category": "pest",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Prefer Neem-Based Sprays First & Follow Product Labels",
+      "hi": "शुरुआती कीटों पर नीम आधारित स्प्रे व लेबल निर्देश अपनाएं",
+      "od": "ପ୍ରାରମ୍ଭିକ ପୋକ ପାଇଁ ନିମ୍ବ ଆଧାରିତ ଔଷଧ ଓ ପ୍ୟାକେଟ୍ ନିର୍ଦ୍ଦେଶ ମାନନ୍ତୁ"
+    },
+    "body": {
+      "en": "For mild early sucking pests or caterpillars, start with neem-based (azadirachtin) sprays during calm evening hours. Always follow the product label or consult your local KVK before mixing any spray.",
+      "hi": "हल्के शुरुआती कीटों के लिए शाम के शांत समय में नीम आधारित स्प्रे का प्रयोग करें। किसी भी कीटनाशक के उपयोग से पहले पैकेट के लेबल का पालन करें या स्थानीय KVK से सलाह लें।",
+      "od": "ଅଳ୍ପ ପୋକ ଦେଖାଦେଲେ ସନ୍ଧ୍ୟାରେ ନିମ୍ବ ତେଲ ଆଧାରିତ ସିଞ୍ଚନ କରନ୍ତୁ। ଯେକୌଣସି ଔଷଧ ବ୍ୟବହାର ପୂର୍ବରୁ ପ୍ୟାକେଟ୍ ଲେବଲ୍ ପଢ଼ନ୍ତୁ କିମ୍ବା KVK ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Neem repels feeding pests and disrupts molting while sparing helpful ladybird beetles and bees.",
+      "hi": "नीम कीटों का भोजन और विकास रोकता है तथा मित्र कीटों (लेडीबर्ड और मधुमक्खी) को सुरक्षित रखता है।",
+      "od": "ନିମ୍ବ ଶତ୍ରୁ ପୋକଙ୍କୁ ଦୂରେଇ ରଖେ ଏବଂ ଉପକାରୀ ପୋକ ଓ ମହୁମାଛିଙ୍କୁ ସୁରକ୍ଷିତ ରଖେ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-neem-oil-early.webp",
+      "alt": {
+        "en": "Neem tree (Azadirachta indica) leaves and fruits used in organic pest control",
+        "hi": "जैविक कीट नियंत्रण के लिए उपयोगी नीम की पत्तियां और निबोली",
+        "od": "ଜୈବିକ ପୋକ ନିୟନ୍ତ୍ରଣ ପାଇଁ ନିମ୍ବ ପତ୍ର ଓ ଫଳ"
+      },
+      "credit": "Kevinsooryan (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "pest-potato-late-blight",
+    "category": "pest",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "humid",
+      "cold"
+    ],
+    "title": {
+      "en": "Watch Potato Leaves for Late Blight in Foggy Weather",
+      "hi": "कोहरे व नमी में आलू के झुलसा रोग की तुरंत पहचान करें",
+      "od": "କୁହୁଡ଼ି ଓ ଆର୍ଦ୍ର ପାଗରେ ଆଳୁ ପତ୍ରପୋଡ଼ା (ବ୍ଲାଇଟ୍) ରୋଗ ଯାଞ୍ଚ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "During cool, cloudy, or foggy Rabi mornings, check lower potato leaves for dark water-soaked blotches with white downy growth underneath. Remove heavily infected leaves and contact your KVK promptly for protective spray advice.",
+      "hi": "ठंडी, बदली या कोहरे वाली सुबह में आलू की निचली पत्तियों पर काले-भूरे पानी जैसे धब्बे और नीचे सफेद फफूंद देखें। संक्रमित पत्तियां हटाएं और सुरक्षात्मक छिड़काव के लिए तुरंत KVK से संपर्क करें।",
+      "od": "ଥଣ୍ଡା ଓ କୁହୁଡ଼ିଆ ସକାଳେ ଆଳୁ ତଳ ପତ୍ରରେ କଳା-ବାଦାମୀ ଓଦା ଦାଗ ଏବଂ ତଳେ ଧଳା ଫିମ୍ପି ଅଛି କି ଦେଖନ୍ତୁ। ରୋଗାକ୍ରାନ୍ତ ପତ୍ର ହଟାଇ ତୁରନ୍ତ KVK ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Late blight spreads rapidly across an entire potato crop within days under cool, humid air.",
+      "hi": "ठंडी और नम हवा में पछेती झुलसा रोग कुछ ही दिनों में पूरे आलू के खेत में फैल सकता है।",
+      "od": "ଥଣ୍ଡା ଓ ଆର୍ଦ୍ର ପାଗରେ ବ୍ଲାଇଟ୍ ରୋଗ ଅଳ୍ପ ଦିନରେ ପୂରା ଆଳୁ କ୍ଷେତକୁ ବ୍ୟାପିଯାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-potato-late-blight.webp",
+      "alt": {
+        "en": "Potato leaf showing dark water-soaked lesions of late blight disease",
+        "hi": "आलू की पत्ती पर पछेती झुलसा रोग के धब्बे",
+        "od": "ଆଳୁ ପତ୍ରରେ ହୋଇଥିବା ଲେଟ୍ ବ୍ଲାଇଟ୍ ରୋଗର ଦାଗ"
+      },
+      "credit": "Howard F. Schwartz, Colorado State University, United States (Wikimedia Commons)",
+      "license": "CC BY 3.0 us"
+    }
+  },
+  {
+    "id": "pest-ladyfinger-yvmv-rogue",
+    "category": "pest",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "seedling",
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Rogue Out Yellow Vein Mosaic Virus Okra Plants Early",
+      "hi": "पीत शिरा मोजेक रोग से ग्रस्त भिंडी के पौधे तुरंत उखाड़ें",
+      "od": "ହଳଦିଆ ଶିରା ରୋଗ ଆକ୍ରାନ୍ତ ଭେଣ୍ଡି ଗଛକୁ ତୁରନ୍ତ ଉପାଡ଼ି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Choose YVMV-tolerant okra varieties recommended for Odisha. If any young plant develops bright yellow leaf veins and stunted pods, uproot and bury it outside the field immediately.",
+      "hi": "ओडिशा के लिए अनुशंसित पीत शिरा मोजेक (YVMV) रोधी भिंडी किस्में चुनें। यदि किसी पौधे की पत्तियों की नसें पीली पड़ें, तो उसे तुरंत उखाड़कर खेत से दूर दबा दें।",
+      "od": "ରୋଗ ପ୍ରତିରୋଧୀ ଭେଣ୍ଡି କିସମ ଲଗାନ୍ତୁ। ଯଦି କୌଣସି ଗଛ ପତ୍ରର ଶିରା ହଳଦିଆ ପଡ଼େ, ତେବେ ତାକୁ ତୁରନ୍ତ ଉପାଡ଼ି କ୍ଷେତ ବାହାରେ ପୋତି ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Removing virus-infected plants eliminates the source from which whiteflies carry disease to healthy plants.",
+      "hi": "रोगी पौधे हटाने से सफेद मक्खी स्वस्थ पौधों तक वायरस नहीं फैला पाती।",
+      "od": "ରୋଗୀ ଗଛ କାଢ଼ିଦେଲେ ଧଳା ମାଛି ସୁସ୍ଥ ଗଛକୁ ଭୂତାଣୁ ବ୍ୟାପାଇପାରେ ନାହିଁ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/pest-ladyfinger-yvmv-rogue.webp",
+      "alt": {
+        "en": "Healthy flowering okra (Abelmoschus esculentus) plant with green leaves",
+        "hi": "स्वस्थ हरी पत्तियों और फूल के साथ भिंडी का पौधा",
+        "od": "ସୁସ୍ଥ ସବୁଜ ପତ୍ର ଓ ଫୁଲ ଥିବା ଭେଣ୍ଡି ଗଛ"
+      },
+      "credit": "Steffen Bauer (www.saatpilot.de) (Wikimedia Commons)",
+      "license": "CC BY 4.0"
+    }
+  },
+  {
+    "id": "nutrients-rice-split-nitrogen",
+    "category": "nutrients",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Split Paddy Nitrogen Across Basal, Tillering & Panicle Stages",
+      "hi": "धान में नाइट्रोजन खाद एक साथ नहीं, तीन भागों में बांटकर दें",
+      "od": "ଧାନରେ ଯବକ୍ଷାରଜାନ ସାର ଏକାଥରେ ନ ଦେଇ ତିନି ଭାଗରେ ବାଣ୍ଟି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Avoid dumping all nitrogen fertilizer at transplanting. Apply it in splits across basal, active tillering, and panicle initiation stages as per your Soil Health Card or OUAT recommendation.",
+      "hi": "सारी नाइट्रोजन (यूरिया) रोपाई के समय एक साथ न डालें। इसे मृदा स्वास्थ्य कार्ड या OUAT सलाह के अनुसार रोपाई, कल्ले और बाली अवस्था में बांटकर दें।",
+      "od": "ସମସ୍ତ ଯବକ୍ଷାରଜାନ ରୋଇବା ବେଳେ ଏକାଥରେ ଦିଅନ୍ତୁ ନାହିଁ। ମାଟି ପରୀକ୍ଷା କାର୍ଡ ବା OUAT ପରାମର୍ଶ ଅନୁଯାୟୀ ରୋଇବା, ପିଲ ଓ ଥୋଡ଼ ସମୟରେ ଭାଗ କରି ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Split feeding matches rice uptake timing, cutting leaching losses and reducing pest attraction.",
+      "hi": "बांटकर खाद देने से पानी के साथ खाद बहती नहीं है और अधिक नरम पत्तियों से कीट भी कम लगते हैं।",
+      "od": "ଭାଗ କରି ଦେଲେ ସାର ପାଣିରେ ଧୋଇଯାଏ ନାହିଁ ଏବଂ ଗଛରେ ପୋକ ଆକ୍ରମଣ କମେ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-rice-split-nitrogen.webp",
+      "alt": {
+        "en": "Healthy green rice plants developing tillers and panicles in paddy",
+        "hi": "खेत में स्वस्थ कल्ले और बालियों के साथ धान के पौधे",
+        "od": "କ୍ଷେତରେ ସୁସ୍ଥ ପିଲ ଓ କେଣ୍ଡା ସହିତ ଧାନ ଗଛ"
+      },
+      "credit": "Wikimedia Commons Contributor (Wikimedia Commons)",
+      "license": "CC BY 2.0"
+    }
+  },
+  {
+    "id": "nutrients-rice-leaf-color-chart",
+    "category": "nutrients",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Check Rice Leaf Greenness Before Top-Dressing Nitrogen",
+      "hi": "यूरिया देने से पहले धान की पत्तियों का हरा रंग जांचें",
+      "od": "ୟୁରିଆ ଦେବା ପୂର୍ବରୁ ଧାନ ପତ୍ରର ସବୁଜ ରଙ୍ଗ ପରୀକ୍ଷା କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Compare the topmost fully expanded rice leaf against a Leaf Colour Chart (LCC) available through KVKs before top-dressing nitrogen. Skip nitrogen if leaves are already dark green.",
+      "hi": "यूरिया की टॉप-ड्रेसिंग से पहले KVK से उपलब्ध लीफ कलर चार्ट (LCC) से धान की ऊपरी पत्ती का रंग मिलाएं। यदि पत्तियां पहले से गहरी हरी हैं, तो अतिरिक्त यूरिया न दें।",
+      "od": "ୟୁରିଆ ଦେବା ପୂର୍ବରୁ KVK ରୁ ମିଳୁଥିବା ଲିଫ୍ କଲର ଚାର୍ଟ (LCC) ସହ ଧାନ ପତ୍ରର ରଙ୍ଗ ମିଳାନ୍ତୁ। ପତ୍ର ଗାଢ଼ ସବୁଜ ଥିଲେ ଅତିରିକ୍ତ ୟୁରିଆ ଦିଅନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Avoiding excess nitrogen prevents lodging, saves money, and reduces blast and brown planthopper risk.",
+      "hi": "अतिरिक्त यूरिया न देने से फसल गिरती नहीं है, पैसे बचते हैं और ब्लास्ट व माहू रोग कम होते हैं।",
+      "od": "ଅତିରିକ୍ତ ୟୁରିଆ ନ ଦେଲେ ଗଛ ନଇଁପଡ଼େ ନାହିଁ, ଖର୍ଚ୍ଚ ବଞ୍ଚେ ଏବଂ ବ୍ଲାଷ୍ଟ ଓ BPH ପୋକ କମେ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-rice-leaf-color-chart.webp",
+      "alt": {
+        "en": "Vibrant green paddy field foliage under natural sunlight",
+        "hi": "धूप में धान की हरी पत्तियों का नजदीकी दृश्य",
+        "od": "ଖରାରେ ଧାନ କ୍ଷେତର ସବୁଜ ପତ୍ର"
+      },
+      "credit": "R trisha (Wikimedia Commons)",
+      "license": "CC BY 4.0"
+    }
+  },
+  {
+    "id": "nutrients-zinc-deficiency-rice",
+    "category": "nutrients",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling",
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Watch for Rusty Brown Spots (Zinc Deficiency) in Young Paddy",
+      "hi": "छोटे धान में जस्ते (जिंक) की कमी के भूरे धब्बे पहचानें",
+      "od": "କଅଁଳ ଧାନରେ ଜିଙ୍କ ଅଭାବ (ଖଇରା) ର ବାଦାମୀ ଦାଗ ଚିହ୍ନନ୍ତୁ"
+    },
+    "body": {
+      "en": "If young transplanted paddy shows stunted growth and dusty brown/rusty patches on older leaves (khaira), get a soil/leaf check at your local KVK before applying zinc sulfate per recommendation.",
+      "hi": "रोपाई के बाद यदि धान का विकास रुक जाए और पुरानी पत्तियों पर जंग जैसे भूरे धब्बे (खैरा) दिखें, तो KVK की सलाह के अनुसार जिंक सल्फेट का उपयोग करें।",
+      "od": "ରୋଇବା ପରେ ଯଦି ଧାନ ଗଛ ବଢ଼େ ନାହିଁ ଏବଂ ତଳ ପତ୍ରରେ କଳଙ୍କି ଭଳି ବାଦାମୀ ଦାଗ ଦେଖାଯାଏ, ତେବେ KVK ପରାମର୍ଶ ଅନୁଯାୟୀ ଜିଙ୍କ ସଲଫେଟ୍ ବ୍ୟବହାର କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Waterlogged soils often limit zinc availability, and timely correction restores tillering quickly.",
+      "hi": "जलभराव वाली मिट्टी में जिंक की कमी आम है; समय पर सुधार से कल्ले तेजी से निकलते हैं।",
+      "od": "ପାଣି ଜମି ରହୁଥିବା ମାଟିରେ ଜିଙ୍କ ଅଭାବ ଦେଖାଯାଏ; ଠିକ୍ ସମୟରେ ପ୍ରୟୋଗ କଲେ ପିଲ ଭଲ ବାହାରେ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-zinc-deficiency-rice.webp",
+      "alt": {
+        "en": "Young rice seedlings growing in flooded paddy soil",
+        "hi": "गीली मिट्टी में उगे हुए छोटे धान के पौधे",
+        "od": "କାଦୁଅ ମାଟିରେ ବଢ଼ୁଥିବା କଅଁଳ ଧାନ ତଳି"
+      },
+      "credit": "Undeka 11 (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "nutrients-potato-potash-quality",
+    "category": "nutrients",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Balance Potassium Nutrition for Better Potato Tuber Size",
+      "hi": "आलू के अच्छे आकार व गुणवत्ता के लिए पोटाश संतुलित रखें",
+      "od": "ଆଳୁ ଆକାର ଓ ମାନ ବଢ଼ାଇବା ପାଇଁ ସନ୍ତୁଳିତ ପଟାସ୍ ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Potato is a heavy potassium feeder. Follow your Soil Health Card and ICAR-CPRI/OUAT potassium guidelines at basal planting rather than relying on nitrogen alone.",
+      "hi": "आलू की फसल को पोटाश की अधिक आवश्यकता होती है। केवल यूरिया पर निर्भर रहने के बजाय मृदा स्वास्थ्य कार्ड व OUAT सलाह के अनुसार बुवाई पर संतुलित पोटाश दें।",
+      "od": "ଆଳୁ ଫସଲକୁ ପଟାସ୍ ଅଧିକ ଦରକାର ହୁଏ। କେବଳ ୟୁରିଆ ନ ଦେଇ ମାଟି ପରୀକ୍ଷା କାର୍ଡ ଓ OUAT ପରାମର୍ଶ ଅନୁଯାୟୀ ସନ୍ତୁଳିତ ପଟାସ୍ ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Potassium drives starch movement into tubers and improves skin firmness, drought tolerance, and storage life.",
+      "hi": "पोटाश कंदों में स्टार्च भरता है तथा आलू का छिलका मजबूत कर भंडारण क्षमता बढ़ाता है।",
+      "od": "ପଟାସ୍ ଆଳୁରେ ଶ୍ୱେତସାର ବଢ଼ାଏ ଏବଂ ଚୋପା ମଜବୁତ କରି ସାଇତିବା କ୍ଷମତା ବଢ଼ାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-potato-potash-quality.webp",
+      "alt": {
+        "en": "Well-formed potato tubers freshly harvested from fertile soil",
+        "hi": "अच्छे आकार के ताजे खोदे गए आलू के कंद",
+        "od": "ଉର୍ବର ମାଟିରୁ ଖୋଳାଯାଇଥିବା ସୁନ୍ଦର ଆକାରର ଆଳୁ"
+      },
+      "credit": "Ayotte, Gilles, 1948- (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "nutrients-ladyfinger-top-dress",
+    "category": "nutrients",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Give Light Nitrogen Top-Dressing at ~30 Days in Okra",
+      "hi": "भिंडी में बुवाई के ~30 दिन बाद हल्की टॉप-ड्रेसिंग करें",
+      "od": "ଭେଣ୍ଡିରେ ବୁଣିବାର ~୩୦ ଦିନ ପରେ ହାଲୁକା ଯବକ୍ଷାରଜାନ ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Along with organic manure and basal NPK at sowing, give a light nitrogen top-dressing around 30 days after sowing when soil is moist, following Soil Health Card or KVK recommendations.",
+      "hi": "बुवाई पर गोबर खाद और आधार खाद के साथ, लगभग 30 दिन बाद खेत में नमी रहने पर KVK या मृदा कार्ड सलाह अनुसार हल्की नाइट्रोजन दें।",
+      "od": "ମୂଳ ସାର ଓ ଗୋବର ଖତ ସହିତ ବୁଣିବାର ପ୍ରାୟ ୩୦ ଦିନ ପରେ ମାଟି ଓଦା ଥିବାବେଳେ KVK ପରାମର୍ଶ ଅନୁଯାୟୀ ହାଲୁକା ଯବକ୍ଷାରଜାନ ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "A balanced mid-season boost supports continuous flowering and repeated tender pod picking.",
+      "hi": "मध्य अवस्था में संतुलित पोषण से लगातार फूल आते हैं और लंबे समय तक फलियां मिलती हैं।",
+      "od": "ମଝି ଅବସ୍ଥାରେ ସନ୍ତୁଳିତ ସାର ଦେଲେ ନିୟମିତ ଫୁଲ ଓ କଅଁଳ ଭେଣ୍ଡି ମିଳିଥାଏ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-ladyfinger-top-dress.webp",
+      "alt": {
+        "en": "Yellow okra (ladyfinger) flower blooming on a healthy plant",
+        "hi": "भिंडी के स्वस्थ पौधे पर खिला हुआ पीला फूल",
+        "od": "ସୁସ୍ଥ ଭେଣ୍ଡି ଗଛରେ ଫୁଟିଥିବା ହଳଦିଆ ଫୁଲ"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "nutrients-boron-micronutrients",
+    "category": "nutrients",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling",
+      "vegetative"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Apply Boron or Sulphur Only When Soil Tests Show Deficiency",
+      "hi": "बोरॉन व सूक्ष्म पोषक तत्व केवल मिट्टी जांच में कमी होने पर दें",
+      "od": "ମାଟି ପରୀକ୍ଷାରେ ଅଭାବ ଦେଖାଗଲେ ହିଁ ବୋରନ୍ ବା ସୂକ୍ଷ୍ମ ପୋଷକ ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Micronutrients like boron, zinc, and sulphur are needed in very small amounts. Check your 2-year Soil Health Card report or consult your KVK before applying any micronutrient mixture.",
+      "hi": "बोरॉन, जिंक और सल्फर जैसे सूक्ष्म तत्व बहुत कम मात्रा में चाहिए होते हैं। बिना मिट्टी जांच रिपोर्ट या KVK सलाह के इनका छिड़काव या प्रयोग न करें।",
+      "od": "ବୋରନ୍, ଜିଙ୍କ ଓ ସଲଫର୍ ଭଳି ସୂକ୍ଷ୍ମ ପୋଷକ ଅତି କମ୍ ପରିମାଣରେ ଦରକାର ହୁଏ। ମାଟି ପରୀକ୍ଷା ରିପୋର୍ଟ ବା KVK ପରାମର୍ଶ ବିନା ଏଗୁଡ଼ିକ ବ୍ୟବହାର କରନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Over-applying boron or trace elements can cause leaf-tip burn and harm sensitive seedlings.",
+      "hi": "बोरॉन या सूक्ष्म तत्वों की अधिकता से पत्तियां झुलस सकती हैं और पौधों को नुकसान हो सकता है।",
+      "od": "ଅଧିକ ବୋରନ୍ ବା ସୂକ୍ଷ୍ମ ପୋଷକ ପଡ଼ିଲେ ପତ୍ର ପୋଡ଼ିଯାଏ ଏବଂ ଗଛ ନଷ୍ଟ ହୋଇପାରେ।"
+    },
+    "source": {
+      "name": "Soil Health Card Portal",
+      "url": "https://soilhealth.dac.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/nutrients-boron-micronutrients.webp",
+      "alt": {
+        "en": "Granular agricultural fertilizers blended for balanced soil nutrition",
+        "hi": "संतुलित पोषण के लिए दानेदार कृषि उर्वरक",
+        "od": "ସନ୍ତୁଳିତ ମାଟି ପୋଷଣ ପାଇଁ ଦାନାଦାର ସାର"
+      },
+      "credit": "Wee Hong (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "seeds-certified-seed-tag",
+    "category": "seeds",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Buy Certified Seeds with Intact Tag & Purchase Bill",
+      "hi": "हमेशा प्रमाणित बीज नीले टैग और पक्के बिल के साथ खरीदें",
+      "od": "ସର୍ବଦା ଟ୍ୟାଗ୍ ଓ ପକ୍କା ବିଲ୍ ସହିତ ପ୍ରମାଣିତ ବିହନ କିଣନ୍ତୁ"
+    },
+    "body": {
+      "en": "Purchase seeds from authorized dealers, cooperatives, or state seed outlets. Check the germination date on the certification tag and keep the purchase receipt safely.",
+      "hi": "बीज हमेशा अधिकृत विक्रेता, सहकारी समिति या सरकारी केंद्र से लें। पैकेट पर लगे टैग में अंकुरण तिथि जरूर देखें और रसीद संभालकर रखें।",
+      "od": "ବିହନ ସର୍ବଦା ସରକାରୀ କେନ୍ଦ୍ର, ସମବାୟ ସମିତି କିମ୍ବା ଅନୁମୋଦିତ ଦୋକାନରୁ କିଣନ୍ତୁ। ଟ୍ୟାଗ୍‌ରେ ଗଜା ତାରିଖ ଦେଖନ୍ତୁ ଏବଂ ରସିଦ ସାଇତି ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Certified seed guarantees genetic purity, high germination rate, and freedom from seed-borne weeds.",
+      "hi": "प्रमाणित बीज से शुद्ध किस्म, बेहतर अंकुरण और रोग-मुक्त फसल की गारंटी मिलती है।",
+      "od": "ପ୍ରମାଣିତ ବିହନରୁ ଶୁଦ୍ଧ କିସମ, ଉତ୍ତମ ଗଜା ଏବଂ ରୋଗମୁକ୍ତ ଫସଲ ମିଳିଥାଏ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-certified-seed-tag.webp",
+      "alt": {
+        "en": "Clean sorted agricultural seeds prepared for quality sowing",
+        "hi": "बुवाई के लिए तैयार स्वच्छ व छांटे हुए कृषि बीज",
+        "od": "ବୁଣିବା ପାଇଁ ପ୍ରସ୍ତୁତ ସଫା ଓ ପ୍ରମାଣିତ ବିହନ"
+      },
+      "credit": "Shuhrataxmedov (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "seeds-rice-salt-water-selection",
+    "category": "seeds",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Separate Chaffy Paddy Seeds by Water Flotation",
+      "hi": "नर्सरी से पहले हल्के व खोखले धान के बीज पानी से अलग करें",
+      "od": "ତଳି ପକାଇବା ପୂର୍ବରୁ ପାଣିରେ ଭସାଇ ଅଗାଡ଼ି ଧାନ ଅଲଗା କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Before soaking paddy seeds for nursery sowing, stir them in clean water (or recommended salt solution) and skim off light, floating unfilled grains. Wash heavy sunken seeds thoroughly before soaking.",
+      "hi": "नर्सरी में बुवाई से पहले धान के बीज साफ पानी या अनुशंसित नमक के घोल में डालें और ऊपर तैरने वाले हल्के बीज हटा दें। नीचे बैठे भारी बीजों को धोकर ही भिगोएं।",
+      "od": "ତଳି ଘରାରେ ପକାଇବା ପୂର୍ବରୁ ଧାନ ବିହନକୁ ପାଣିରେ ବୁଡ଼ାଇ ଉପରେ ଭାସୁଥିବା ହାଲୁକା ଅଗାଡ଼ି ଧାନକୁ ବାହାର କରିଦିଅନ୍ତୁ। ତଳେ ବସିଥିବା ଭଲ ଧାନକୁ ଧୋଇ ଭିଜାନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Heavy, well-filled seeds produce vigorous seedlings that survive transplanting shock better.",
+      "hi": "भारी और स्वस्थ बीजों से मजबूत पौध निकलती है जो रोपाई के बाद जल्दी जड़ पकड़ती है।",
+      "od": "ଓଜନିଆ ଓ ଭଲ ବିହନରୁ ମଜବୁତ ତଳି ବାହାରେ ଯାହା ରୋଇବା ପରେ ଶୀଘ୍ର ବଢ଼େ।"
+    },
+    "source": {
+      "name": "OUAT Odisha",
+      "url": "https://ouat.nic.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-rice-salt-water-selection.webp",
+      "alt": {
+        "en": "Close-up of plump paddy rice grains selected for nursery sowing",
+        "hi": "नर्सरी के लिए चुने गए स्वस्थ धान के बीज",
+        "od": "ତଳି ଘରା ପାଇଁ ବଛାଯାଇଥିବା ସୁସ୍ଥ ଧାନ ବିହନ"
+      },
+      "credit": "Photo by David J. Stang (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "seeds-rice-21day-seedlings",
+    "category": "seeds",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Transplant Healthy 21–25 Day Old Rice Seedlings",
+      "hi": "धान की रोपाई 21–25 दिन की स्वस्थ पौध से ही करें",
+      "od": "୨୧–୨୫ ଦିନର ସୁସ୍ଥ ଧାନ ତଳି ରୋଇବା ଉଚିତ"
+    },
+    "body": {
+      "en": "Transplant 2–3 healthy 21–25 day old seedlings per hill at shallow depth (2–3 cm) in lines. Over-aged seedlings produce fewer tillers and lower grain yield.",
+      "hi": "लगभग 21–25 दिन की स्वस्थ पौध को कतारों में 2–3 सेमी गहराई पर प्रति स्थान 2–3 पौधे लगाएं। बहुत पुरानी पौध लगाने से कल्ले कम निकलते हैं।",
+      "od": "ପ୍ରାୟ ୨୧–୨୫ ଦିନର ସୁସ୍ଥ ତଳିକୁ ଧାଡ଼ିରେ ୨–୩ ସେ.ମି. ଗଭୀରତାରେ ଗୋଟିଏ ଜାଗାରେ ୨–୩ଟି ଲେଖାଏଁ ରୁଅନ୍ତୁ। ଅଧିକ ବୟସ୍କ ତଳିରେ ପିଲ କମ୍ ବାହାରେ।"
+    },
+    "whyItWorks": {
+      "en": "Young seedlings recover quickly after transplanting and maximize productive tillering.",
+      "hi": "कम उम्र की पौध रोपाई के बाद जल्दी संभलती है और अधिक कल्ले बनाती है।",
+      "od": "କଅଁଳ ତଳି ରୋଇବା ପରେ ଶୀଘ୍ର ଚେର ଧରେ ଏବଂ ଅଧିକ ପିଲ ଦିଏ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-rice-21day-seedlings.webp",
+      "alt": {
+        "en": "Vigorous green rice nursery seedlings ready for transplanting",
+        "hi": "रोपाई के लिए तैयार हरे धान के नर्सरी पौधे",
+        "od": "ରୋଇବା ପାଇଁ ପ୍ରସ୍ତୁତ ସବୁଜ ଧାନ ତଳି"
+      },
+      "credit": "Desmanthus4food (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0 us"
+    }
+  },
+  {
+    "id": "seeds-potato-healthy-tubers",
+    "category": "seeds",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Plant Disease-Free Sprouted Seed Potato Tubers",
+      "hi": "आलू बुवाई के लिए स्वस्थ, अंकुरित और रोग-मुक्त बीज कंद चुनें",
+      "od": "ଆଳୁ ଲଗାଇବା ପାଇଁ ସୁସ୍ଥ, ଗଜା ହୋଇଥିବା ରୋଗମୁକ୍ତ ବିହନ ଆଳୁ ବାଛନ୍ତୁ"
+    },
+    "body": {
+      "en": "Use certified disease-free whole seed tubers (about 25–50 g) with short, sturdy sprouts. Discard any tubers showing soft rot, black scurf, or shriveled skin, and consult KVK on seed treatment.",
+      "hi": "बुवाई के लिए लगभग 25–50 ग्राम के स्वस्थ, साबुत और छोटे मजबूत अंकुर वाले प्रमाणित बीज कंद चुनें। सड़े या धब्बेदार कंद छांटकर अलग कर दें।",
+      "od": "ଲଗାଇବା ପାଇଁ ପ୍ରାୟ ୨୫–୫୦ ଗ୍ରାମ୍‌ର ସୁସ୍ଥ, ଗୋଟା ଓ ଛୋଟ ଗଜା ଥିବା ପ୍ରମାଣିତ ବିହନ ଆଳୁ ବାଛନ୍ତୁ। ପଚା ବା ଦାଗ ଥିବା ଆଳୁ ଅଲଗା କରିଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Whole sprouted tubers emerge faster and avoid soil-borne rot that enters through cut surfaces.",
+      "hi": "साबुत और अंकुरित कंद तेजी से उगते हैं और कटे हिस्से से होने वाली सड़न से बचे रहते हैं।",
+      "od": "ଗୋଟା ଓ ଗଜା ଆଳୁ ଶୀଘ୍ର ଉଠେ ଏବଂ କଟା ଅଂଶ ଦେଇ ହେଉଥିବା ସଢ଼ା ରୋଗରୁ ରକ୍ଷା ପାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-potato-healthy-tubers.webp",
+      "alt": {
+        "en": "Chitted seed potato tubers with healthy short sprouts ready for planting",
+        "hi": "बुवाई के लिए तैयार स्वस्थ अंकुरित बीज आलू",
+        "od": "ଲଗାଇବା ପାଇଁ ପ୍ରସ୍ତୁତ ଗଜା ହୋଇଥିବା ବିହନ ଆଳୁ"
+      },
+      "credit": "Kangarooth (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "seeds-ladyfinger-presoak",
+    "category": "seeds",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "zaid",
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Pre-Soak Ladyfinger Seeds for 8–12 Hours Before Sowing",
+      "hi": "बुवाई से पहले भिंडी के बीजों को 8–12 घंटे पानी में भिगोएं",
+      "od": "ବୁଣିବା ପୂର୍ବରୁ ଭେଣ୍ଡି ମଞ୍ଜିକୁ ୮–୧୨ ଘଣ୍ଟା ପାଣିରେ ଭିଜାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Soak okra seeds in clean water for 8–12 hours, then shade-dry briefly before sowing in moist soil. This softens the hard seed coat and gives even field emergence.",
+      "hi": "भिंडी के बीजों को बुवाई से 8–12 घंटे पहले साफ पानी में भिगोएं और छाया में हल्का सुखाकर नमी वाली मिट्टी में बोएं। इससे कठिन छिलका नरम होकर अंकुरण तेज होता है।",
+      "od": "ଭେଣ୍ଡି ମଞ୍ଜିକୁ ବୁଣିବା ପୂର୍ବରୁ ୮–୧୨ ଘଣ୍ଟା ସଫା ପାଣିରେ ଭିଜାଇ ଛାଇରେ ଟିକିଏ ଶୁଖାଇ ଓଦା ମାଟିରେ ଲଗାନ୍ତୁ। ଏହାଦ୍ୱାରା ମଞ୍ଜି ଶୀଘ୍ର ଗଜା ହୁଏ।"
+    },
+    "whyItWorks": {
+      "en": "Pre-soaking breaks seed-coat impermeability so seedlings sprout uniformly across rows.",
+      "hi": "भिगोने से बीज का कड़ा आवरण नरम पड़ता है और पूरे खेत में पौधे एक साथ उगते हैं।",
+      "od": "ଭିଜାଇବା ଦ୍ୱାରା ମଞ୍ଜିର ଟାଣ ଚୋପା ନରମ ହୁଏ ଏବଂ ସବୁ ଧାଡ଼ିରେ ଗଛ ଏକାସାଙ୍ଗରେ ଉଠେ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-ladyfinger-presoak.webp",
+      "alt": {
+        "en": "Okra (Abelmoschus esculentus) seeds ready for pre-soaking and sowing",
+        "hi": "भिगोने और बुवाई के लिए तैयार भिंडी के बीज",
+        "od": "ଭିଜାଇବା ଓ ବୁଣିବା ପାଇଁ ପ୍ରସ୍ତୁତ ଭେଣ୍ଡି ମଞ୍ଜି"
+      },
+      "credit": "Steffen Bauer (www.saatpilot.de) (Wikimedia Commons)",
+      "license": "CC BY 4.0"
+    }
+  },
+  {
+    "id": "seeds-flood-tolerant-rice",
+    "category": "seeds",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "rain-expected"
+    ],
+    "title": {
+      "en": "Select Flood-Tolerant Rice Varieties in Low-Lying Odisha",
+      "hi": "जलभराव वाले निचले क्षेत्रों में बाढ़-सहिष्णु धान किस्में चुनें",
+      "od": "ପାଣି ଜମୁଥିବା ଖାଲୁଆ ଜମିରେ ବନ୍ୟା-ସହନଶୀଳ ଧାନ କିସମ ବାଛନ୍ତୁ"
+    },
+    "body": {
+      "en": "For flood-prone coastal or lowland Odisha plots, ask your KVK or seed centre for submergence-tolerant varieties such as Swarna-Sub1 recommended by ICAR-NRRI and OUAT.",
+      "hi": "ओडिशा के निचले और बाढ़-प्रभावित इलाकों में स्वर्णा-सब1 (Swarna-Sub1) जैसी जलमग्नता-सहिष्णु किस्मों के लिए अपने KVK या बीज केंद्र से संपर्क करें।",
+      "od": "ଓଡ଼ିଶାର ଖାଲୁଆ ଓ ବନ୍ୟା ପ୍ରବଣ ଅଞ୍ଚଳରେ ସ୍ୱର୍ଣ୍ଣା-ସବ୍୧ (Swarna-Sub1) ଭଳି ବନ୍ୟା ସହନଶୀଳ କିସମ ବିଷୟରେ KVK ରୁ ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Sub1 varieties survive up to two weeks of complete submergence and recover quickly once water recedes.",
+      "hi": "सब-1 किस्में लगभग दो सप्ताह तक पानी में डूबे रहने के बाद भी जीवित रहकर फिर बढ़ जाती हैं।",
+      "od": "ସବ୍-୧ କିସମ ପ୍ରାୟ ଦୁଇ ସପ୍ତାହ ପାଣିରେ ବୁଡ଼ି ରହିଲେ ମଧ୍ୟ ବଞ୍ଚିପାରେ ଏବଂ ପାଣି କମିଲେ ପୁଣି ବଢ଼େ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/seeds-flood-tolerant-rice.webp",
+      "alt": {
+        "en": "Submerged lowland rice paddy field during monsoon rains",
+        "hi": "मानसून के पानी से भरा निचला धान का खेत",
+        "od": "ବର୍ଷା ପାଣିରେ ଭରିଥିବା ଖାଲୁଆ ଧାନ କ୍ଷେତ"
+      },
+      "credit": "Basile Morin (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "harvest-rice-drain-early",
+    "category": "harvest",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Drain Paddy Fields 10–15 Days Before Harvesting",
+      "hi": "धान कटाई से 10–15 दिन पहले खेत का पानी निकाल दें",
+      "od": "ଧାନ ଅମଳର ୧୦–୧୫ ଦିନ ପୂର୍ବରୁ କ୍ଷେତରୁ ପାଣି କାଟି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Open field bund outlets once paddy grains reach the hard-dough stage, about 10–15 days before cutting. This dries the soil surface for clean manual or combine harvesting.",
+      "hi": "दाने सख्त होने पर कटाई से लगभग 10–15 दिन पहले खेत की मेड़ खोलकर सारा पानी निकाल दें ताकि मिट्टी सूख जाए और कटाई साफ-सुथरी हो।",
+      "od": "ଧାନ କ୍ଷୀର ଶୁଖି ଟାଣ ହେବା ପରେ ଅମଳର ୧୦–୧୫ ଦିନ ପୂର୍ବରୁ ହିଡ଼ ଖୋଲି ପାଣି କାଟି ଦିଅନ୍ତୁ, ଯାହାଫଳରେ କ୍ଷେତ ଶୁଖି ଅମଳ ସହଜ ହୁଏ।"
+    },
+    "whyItWorks": {
+      "en": "Draining promotes uniform grain ripening and prevents lodged paddy from rotting in mud.",
+      "hi": "पानी निकालने से दाने एक साथ पकते हैं और गिरी हुई फसल कीचड़ में सड़ने से बचती है।",
+      "od": "ପାଣି କାଟିଦେଲେ ଧାନ ସମାନ ଭାବେ ପାଚେ ଏବଂ ନଇଁପଡ଼ିଥିବା ଧାନ କାଦୁଅରେ ନଷ୍ଟ ହୁଏ ନାହିଁ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-rice-drain-early.webp",
+      "alt": {
+        "en": "Golden ripening paddy fields ready for pre-harvest draining",
+        "hi": "कटाई से पहले सुनहरा पकता हुआ धान का खेत",
+        "od": "ଅମଳ ପୂର୍ବରୁ ପାଚି ସୁନେଲି ଦେଖାଯାଉଥିବା ଧାନ କ୍ଷେତ"
+      },
+      "credit": "Sasmit Adhikari (Wikimedia Commons)",
+      "license": "CC BY 4.0"
+    }
+  },
+  {
+    "id": "harvest-rice-80-percent-golden",
+    "category": "harvest",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Harvest Paddy When 80–85% of Grains Turn Golden",
+      "hi": "जब बाली के 80–85% दाने सुनहरे हों, तब धान की कटाई करें",
+      "od": "କେଣ୍ଡାର ୮୦–୮୫% ଧାନ ସୁନେଲି ହେଲେ ଅମଳ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Do not wait until every grain is over-dry on the stalk. Harvest when 80–85% of spikelets turn straw-yellow and the lower grains feel firm when pressed between teeth.",
+      "hi": "पूरी फसल के ज्यादा सूखने का इंतजार न करें। जब बाली के 80–85% दाने सुनहरे पीले और सख्त हो जाएं, तब कटाई कर लें।",
+      "od": "ସବୁ ଧାନ ଅତ୍ୟଧିକ ଶୁଖି ଝଡ଼ିଯିବା ପର୍ଯ୍ୟନ୍ତ ଅପେକ୍ଷା କରନ୍ତୁ ନାହିଁ। କେଣ୍ଡାର ୮୦–୮୫% ଧାନ ସୁନେଲି ଓ ଟାଣ ହେଲେ ଅମଳ କରିନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Harvesting at 80–85% maturity prevents field shattering losses and reduces broken grains during milling.",
+      "hi": "सही समय पर कटाई से दाने खेत में झड़ते नहीं हैं और मिलिंग में चावल टूटता नहीं है।",
+      "od": "ଠିକ୍ ସମୟରେ ଅମଳ କଲେ କ୍ଷେତରେ ଧାନ ଝଡ଼େ ନାହିଁ ଏବଂ ମିଲ୍‌ରେ ଚାଉଳ କମ୍ ଭାଙ୍ଗେ।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-rice-80-percent-golden.webp",
+      "alt": {
+        "en": "Farmer harvesting golden ripe paddy crop in rural India",
+        "hi": "भारत में सुनहरी धान फसल की कटाई करते किसान",
+        "od": "ଭାରତରେ ସୁନେଲି ପାଚିଲା ଧାନ କାଟୁଥିବା ଚାଷୀ"
+      },
+      "credit": "Nanditha Gogate, WELL Labs (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "harvest-potato-dehaulm",
+    "category": "harvest",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Cut Potato Haulms 10–15 Days Before Digging",
+      "hi": "आलू खुदाई से 10–15 दिन पहले पौधों का ऊपरी तना काटें",
+      "od": "ଆଳୁ ଖୋଳିବାର ୧୦–୧୫ ଦିନ ପୂର୍ବରୁ ଗଛର ଉପର ଡାଳ କାଟି ଦିଅନ୍ତୁ"
+    },
+    "body": {
+      "en": "Stop irrigation about 10 days before harvest and cut yellowing potato vines at ground level (dehaulming). Wait 10–15 days with tubers inside the soil before digging.",
+      "hi": "खुदाई से लगभग 10 दिन पहले सिंचाई बंद कर दें और पीली पड़ रही पत्तियों-तनों को जमीन की सतह से काट दें। इसके 10–15 दिन बाद आलू की खुदाई करें।",
+      "od": "ଖୋଳିବାର ପ୍ରାୟ ୧୦ ଦିନ ପୂର୍ବରୁ ପାଣି ବନ୍ଦ କରି ହଳଦିଆ ଗଛର ଉପର ଅଂଶ କାଟି ଦିଅନ୍ତୁ। ଏହାର ୧୦–୧୫ ଦିନ ପରେ ଆଳୁ ଖୋଳନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Waiting after dehaulming lets potato skins harden naturally, preventing peeling and rot in storage.",
+      "hi": "तना काटकर कुछ दिन मिट्टी में छोड़ने से आलू का छिलका सख्त हो जाता है और भंडारण में नहीं सड़ता।",
+      "od": "ଡାଳ କାଟି ମାଟି ଭିତରେ ରଖିଲେ ଆଳୁ ଚୋପା ଟାଣ ହୁଏ ଏବଂ ସାଇତିବା ବେଳେ ପଚେ ନାହିଁ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-potato-dehaulm.webp",
+      "alt": {
+        "en": "Potato field with dried haulms ready for tuber harvest",
+        "hi": "खुदाई के लिए तैयार सूखे तने वाला आलू का खेत",
+        "od": "ଖୋଳିବା ପାଇଁ ପ୍ରସ୍ତୁତ ଶୁଖିଲା ଡାଳ ଥିବା ଆଳୁ କ୍ଷେତ"
+      },
+      "credit": "Richard Webb (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "harvest-potato-avoid-bruising",
+    "category": "harvest",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Dig Potatoes Gently on Dry Days to Avoid Bruising",
+      "hi": "आलू की खुदाई सूखे दिन में सावधानी से करें ताकि चोट न लगे",
+      "od": "ଆଳୁ ଖୋଳା ଶୁଖିଲା ଦିନରେ ସାବଧାନତାର ସହ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Harvest potatoes when soil is dry enough to crumble away cleanly. Handle tubers gently, avoid dropping them into hard baskets, and sort out any cut or damaged tubers immediately.",
+      "hi": "जब मिट्टी भुरभुरी व सूखी हो तब खुदाई करें। आलू को पटकें नहीं, सावधानी से इकट्ठा करें और कटे या चोट लगे आलुओं को तुरंत अलग कर दें।",
+      "od": "ମାଟି ଶୁଖିଲା ଥିବାବେଳେ ଆଳୁ ଖୋଳନ୍ତୁ। ଆଳୁକୁ କଚାଡ଼ନ୍ତୁ ନାହିଁ ଏବଂ କଟା ବା ଦବିଯାଇଥିବା ଆଳୁକୁ ତୁରନ୍ତ ଅଲଗା କରିଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Even small skin bruises let rot fungi and bacteria enter healthy potatoes during storage.",
+      "hi": "हल्की खरोंच या चोट से भी भंडारण के दौरान स्वस्थ आलुओं में सड़न फैल जाती है।",
+      "od": "ସାମାନ୍ୟ କ୍ଷତ ବା ଖଣ୍ଡିଆ ହେଲେ ସାଇତିବା ସମୟରେ ସେଥିରେ ସଢ଼ା ରୋଗ ଲାଗିଯାଏ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-potato-avoid-bruising.webp",
+      "alt": {
+        "en": "Farmers digging and gathering harvested potatoes in dry field conditions",
+        "hi": "सूखे खेत में आलू की खुदाई और छंटाई",
+        "od": "ଶୁଖିଲା କ୍ଷେତରେ ଆଳୁ ଖୋଳା ଓ ସଂଗ୍ରହ"
+      },
+      "credit": "Philip Pankhurst (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "harvest-ladyfinger-tender-pods",
+    "category": "harvest",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Pick Ladyfinger Pods Every 2–3 Days at 7–10 cm",
+      "hi": "भिंडी की तुड़ाई हर 2–3 दिन पर 7–10 सेमी लंबाई में करें",
+      "od": "ଭେଣ୍ଡି ୭–୧୦ ସେ.ମି. ହୋଇଥିବାବେଳେ ପ୍ରତି ୨–୩ ଦିନରେ ତୋଳନ୍ତୁ"
+    },
+    "body": {
+      "en": "Harvest okra pods frequently (every 2–3 days) when they are bright green, 7–10 cm long, and snap easily at the tip. Leaving oversized fibrous pods on the plant cuts future yield.",
+      "hi": "भिंडी को हर 2–3 दिन में तोड़ें जब फलियां 7–10 सेमी लंबी, हरी और मुलायम हों। पौधे पर बड़ी व सख्त भिंडी छोड़ने से नए फूल आना कम हो जाता है।",
+      "od": "ପ୍ରତି ୨–୩ ଦିନରେ ଭେଣ୍ଡି ୭–୧୦ ସେ.ମି. ଲମ୍ବା, ସବୁଜ ଓ କୋମଳ ଥିବାବେଳେ ତୋଳନ୍ତୁ। ଗଛରେ ବୁଢ଼ା ଭେଣ୍ଡି ଛାଡ଼ିଲେ ନୂଆ ଫୁଲ ଆସିବା କମିଯାଏ।"
+    },
+    "whyItWorks": {
+      "en": "Regular picking stimulates the plant to keep setting new flowers and tender pods.",
+      "hi": "नियमित तुड़ाई से पौधा ऊर्जा नई कलियों और मुलायम फलियों के उत्पादन में लगाता है।",
+      "od": "ନିୟମିତ ତୋଳିଲେ ଗଛ ନୂଆ କଢ଼ି ଓ କୋମଳ ଭେଣ୍ଡି ତିଆରି କରିବା ଜାରି ରଖେ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-ladyfinger-tender-pods.webp",
+      "alt": {
+        "en": "Fresh green tender okra (ladyfinger) pods harvested at peak quality",
+        "hi": "ताजी, हरी और मुलायम भिंडी की फलियां",
+        "od": "ତାଜା, ସବୁଜ ଓ କୋମଳ ଭେଣ୍ଡି"
+      },
+      "credit": "Jmprouty. (Wikimedia Commons)",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  {
+    "id": "harvest-cool-morning-picking",
+    "category": "harvest",
+    "crops": [
+      "ladyfinger",
+      "all"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "zaid",
+      "kharif"
+    ],
+    "weatherTriggers": [
+      "hot"
+    ],
+    "title": {
+      "en": "Harvest Vegetables in Cool Early Morning Hours",
+      "hi": "सब्जियों की तुड़ाई सुबह के ठंडे समय में करें",
+      "od": "ପରିବା ତୋଳା ସକାଳର ଥଣ୍ଡା ସମୟରେ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Pick ladyfinger and fresh produce early in the morning before field heat builds up, and move baskets straight into shade. Avoid leaving harvested crates in direct sun.",
+      "hi": "भिंडी और ताजी सब्जियां सुबह धूप तेज होने से पहले तोड़ें और तुरंत छाया में रखें। भरी हुई टोकरियों को सीधी धूप में न छोड़ें।",
+      "od": "ଭେଣ୍ଡି ଓ ତାଜା ପରିବାକୁ ସକାଳୁ ଖରା ଟାଣ ହେବା ପୂର୍ବରୁ ତୋଳି ତୁରନ୍ତ ଛାଇରେ ରଖନ୍ତୁ। ଖରାରେ ଝୁଡ଼ି ଛାଡ଼ନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Lower field heat slows respiration, keeping pods crisp, green, and fresh longer for market.",
+      "hi": "ठंडे समय में तुड़ाई से सब्जियों की नमी बनी रहती है और वे मंडी तक ताजी रहती हैं।",
+      "od": "ଥଣ୍ଡା ସମୟରେ ତୋଳିଲେ ପରିବାର ଆର୍ଦ୍ରତା ରହେ ଏବଂ ବଜାର ପର୍ଯ୍ୟନ୍ତ ତାଜା ରହିଥାଏ।"
+    },
+    "source": {
+      "name": "NHB / ICAR-IIVR",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/harvest-cool-morning-picking.webp",
+      "alt": {
+        "en": "Baskets of freshly picked vegetables shaded at morning market collection",
+        "hi": "सुबह के समय टोकरियों में एकत्र ताजी तोड़ी गई सब्जियां",
+        "od": "ସକାଳୁ ତୋଳାଯାଇ ଝୁଡ଼ିରେ ରଖାଯାଇଥିବା ତାଜା ପରିବା"
+      },
+      "credit": "Friday musa (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "storage-rice-dry-13-14",
+    "category": "storage",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Dry Threshed Paddy to 13–14% Moisture Before Storage",
+      "hi": "भंडारण से पहले धान को 13–14% नमी तक अच्छी तरह सुखाएं",
+      "od": "ସାଇତିବା ପୂର୍ବରୁ ଧାନକୁ ୧୩–୧୪% ଆର୍ଦ୍ରତା ପର୍ଯ୍ୟନ୍ତ ଭଲ ଭାବେ ଶୁଖାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Spread threshed paddy in thin layers on a clean tarpaulin or drying floor and turn regularly until grain moisture reaches 13–14% (grains crack crisply when bitten). Cool grains in shade before bagging.",
+      "hi": "मड़ाई के बाद धान को साफ तिरपाल पर पतली परत में फैलाकर 13–14% नमी (दांत से दबाने पर कट से टूटे) तक सुखाएं। बोरे में भरने से पहले छाया में ठंडा करें।",
+      "od": "ମଳାଇ ସାରିବା ପରେ ଧାନକୁ ସଫା ପାଲରେ ପତଳା କରି ଶୁଖାନ୍ତୁ ଯେପରି ଆର୍ଦ୍ରତା ୧୩–୧୪% (ଦାନ୍ତରେ କାମୁଡ଼ିଲେ କଟ୍‌ କରି ଭାଙ୍ଗିବ) ରହିବ। ବସ୍ତାରେ ଭରିବା ପୂର୍ବରୁ ଥଣ୍ଡା କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Storing warm or damp paddy breeds mold, discolors rice, and attracts storage insects rapidly.",
+      "hi": "गर्म या नम धान रखने से फफूंद लगती है, दाने काले पड़ते हैं और कीड़े तेजी से बढ़ते हैं।",
+      "od": "ଓଦା ବା ଗରମ ଧାନ ସାଇତିଲେ ଫିମ୍ପି ଲାଗେ, ଚାଉଳ କଳା ପଡ଼େ ଏବଂ ପୋକ ଲାଗନ୍ତି।"
+    },
+    "source": {
+      "name": "ICAR-NRRI Cuttack",
+      "url": "https://icar-crri.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-rice-dry-13-14.webp",
+      "alt": {
+        "en": "Sun-drying harvested paddy rice spread thinly on clean mats",
+        "hi": "साफ सतह पर धूप में सुखाया जा रहा धान",
+        "od": "ସଫା ଚଟାଣରେ ଖରାରେ ଶୁଖାଯାଉଥିବା ଧାନ"
+      },
+      "credit": "IMG1952 (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "storage-hermetic-grain-bags",
+    "category": "storage",
+    "crops": [
+      "rice"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "humid"
+    ],
+    "title": {
+      "en": "Store Dried Grains in Clean Airtight / Hermetic Bags",
+      "hi": "सूखे अनाज को साफ एयरटाइट (हर्मेटिक) बैग या बंद डिब्बों में रखें",
+      "od": "ଶୁଖିଲା ଧାନକୁ ସଫା ବାୟୁରୋଧୀ (ହର୍ମେଟିକ୍) ବ୍ୟାଗ୍ ବା ପାତ୍ରରେ ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "Seal properly dried rice seeds or grain inside clean airtight triple-layer hermetic bags or metal bins rather than old torn sacks. Keep containers tightly closed.",
+      "hi": "अच्छी तरह सूखे धान या बीज को पुराने फटे बोरों के बजाय साफ एयरटाइट (हर्मेटिक) बैग या मजबूत धातु की कोठी में कसकर बंद कर रखें।",
+      "od": "ଭଲ ଶୁଖିଥିବା ଧାନକୁ ପୁରୁଣା ଚିରା ବସ୍ତା ବଦଳରେ ସଫା ବାୟୁରୋଧୀ (ହର୍ମେଟିକ୍) ବ୍ୟାଗ୍ କିମ୍ବା ଟିଣ ଡ୍ରମ୍‌ରେ ଟାଇଟ୍ କରି ବନ୍ଦ ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Airtight storage starves grain weevils of oxygen and blocks coastal monsoon humidity without chemicals.",
+      "hi": "हवा बंद रहने से घुन व कीड़े ऑक्सीजन की कमी से मर जाते हैं और मानसूनी नमी अंदर नहीं जाती।",
+      "od": "ବାୟୁରୋଧୀ ସ୍ଥାନରେ ଅମ୍ଳଜାନ ଅଭାବରୁ ପୋକ ମରିଯାନ୍ତି ଏବଂ ବର୍ଷା ଆର୍ଦ୍ରତା ଭିତରକୁ ପଶେ ନାହିଁ।"
+    },
+    "source": {
+      "name": "FAO / ICAR",
+      "url": "https://www.fao.org"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-hermetic-grain-bags.webp",
+      "alt": {
+        "en": "Cleanly stacked sacks of dried grain inside an agricultural storage facility",
+        "hi": "गोदाम में सुरक्षित रखे गए सूखे अनाज के बोरे",
+        "od": "ଗୋଦାମରେ ସୁରକ୍ଷିତ ଭାବେ ରଖାଯାଇଥିବା ଶୁଖିଲା ଧାନ ବସ୍ତା"
+      },
+      "credit": "Wikimedia Commons Contributor (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "storage-potato-shade-curing",
+    "category": "storage",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Cure Freshly Harvested Potatoes in Cool Shade",
+      "hi": "खुदाई के बाद आलू को 10–14 दिन ठंडी छाया में सुखाएं (क्योरिंग)",
+      "od": "ଖୋଳିବା ପରେ ଆଳୁକୁ ୧୦–୧୪ ଦିନ ଥଣ୍ଡା ଛାଇରେ ରଖି ଶୁଖାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Spread harvested potatoes in shallow heaps under a cool, shaded shed for 10–14 days so surface moisture dries and minor scrapes heal before grading and storing.",
+      "hi": "खुदाई के तुरंत बाद आलुओं को 10–14 दिन तक हवादार छाया में फैलाकर रखें ताकि मिट्टी सूख जाए और हल्के घाव भर जाएं।",
+      "od": "ଖୋଳି ସାରିବା ପରେ ଆଳୁକୁ ୧୦–୧୪ ଦିନ ପର୍ଯ୍ୟନ୍ତ ବାୟୁ ଚଳାଚଳ ଥିବା ଛାଇ ଜାଗାରେ ପତଳା କରି ରଖନ୍ତୁ ଯେପରି ଚୋପା ଶୁଖି ମଜବୁତ ହେବ।"
+    },
+    "whyItWorks": {
+      "en": "Shade curing toughens the potato skin and seals small wounds against rot organisms.",
+      "hi": "छाया में क्योरिंग करने से आलू का छिलका मजबूत होता है और सड़ने वाले जीवाणु अंदर नहीं जा पाते।",
+      "od": "ଛାଇରେ ଶୁଖାଇଲେ ଆଳୁ ଚୋପା ଟାଣ ହୁଏ ଏବଂ ଛୋଟ କ୍ଷତ ଶୁଖି ରୋଗମୁକ୍ତ ରହେ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-potato-shade-curing.webp",
+      "alt": {
+        "en": "Freshly harvested potatoes piled in shade for skin curing",
+        "hi": "छिलका सख्त करने के लिए छाया में रखे गए ताजे आलू",
+        "od": "ଚୋପା ମଜବୁତ କରିବା ପାଇଁ ଛାଇରେ ରଖାଯାଇଥିବା ତାଜା ଆଳୁ"
+      },
+      "credit": "Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - © CC BY-SA  (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "storage-potato-ventilated-dark",
+    "category": "storage",
+    "crops": [
+      "potato"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "rabi",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "hot"
+    ],
+    "title": {
+      "en": "Keep Stored Potatoes in Cool, Dark, Ventilated Racks",
+      "hi": "आलू को ठंडी, अंधेरी और हवादार जगह पर जालीदार रैक में रखें",
+      "od": "ଆଳୁକୁ ଥଣ୍ଡା, ଅନ୍ଧାରୁଆ ଓ ବାୟୁ ଚଳାଚଳ ଥିବା ସ୍ଥାନରେ ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "For short-term farm storage, spread cured potatoes thinly on raised bamboo or slatted racks in a cool, dark, airy room—or use cold storage for long-term holding.",
+      "hi": "घर पर कुछ समय भंडारण के लिए आलुओं को ठंडे, अंधेरे और हवादार कमरे में बांस या जाली की रैक पर पतली परत में फैलाएं। लंबे समय के लिए कोल्ड स्टोरेज उपयोग करें।",
+      "od": "ଘରେ କିଛି ଦିନ ରଖିବା ପାଇଁ ଆଳୁକୁ ଥଣ୍ଡା, ଅନ୍ଧାରୁଆ ଓ ପବନ ଚଳାଚଳ ଥିବା ଘରେ ବାଉଁଶ ବା ଜାଲି ଭାଡ଼ିରେ ପତଳା କରି ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Darkness stops greening while airflow removes heat and moisture that trigger sprouting and rot.",
+      "hi": "अंधेरे में आलू हरे नहीं होते और हवा चलते रहने से अंकुरण व सड़न रुकती है।",
+      "od": "ଅନ୍ଧାରରେ ଆଳୁ ସବୁଜ ହୁଏ ନାହିଁ ଏବଂ ପବନ ଚଳାଚଳ ଯୋଗୁଁ ଗଜା ବା ସଢ଼ିବା କମେ।"
+    },
+    "source": {
+      "name": "ICAR-CPRI Shimla",
+      "url": "https://icarcpri.res.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-potato-ventilated-dark.webp",
+      "alt": {
+        "en": "Stored potatoes arranged loosely in a cool, ventilated storage area",
+        "hi": "हवादार भंडारण कक्ष में रखे गए आलू",
+        "od": "ବାୟୁ ଚଳାଚଳ ଥିବା ଘରେ ସାଇତା ହୋଇଥିବା ଆଳୁ"
+      },
+      "credit": "Maksym Kozlenko (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "storage-ladyfinger-shaded-crates",
+    "category": "storage",
+    "crops": [
+      "ladyfinger"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "hot"
+    ],
+    "title": {
+      "en": "Pack Fresh Okra in Ventilated Crates Away from Sun",
+      "hi": "ताजी भिंडी को हवादार क्रेट में रखें और धूप से बचाएं",
+      "od": "ତାଜା ଭେଣ୍ଡିକୁ ଜାଲି କ୍ରେଟ୍‌ରେ ରଖି ଖରାରୁ ଦୂରେଇ ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "Grade ladyfinger pods gently, discard damaged ones, and pack them loosely in perforated plastic crates or lined bamboo baskets—never stuffed tightly into airtight sacks.",
+      "hi": "ताजी भिंडी को छांटकर छिद्रदार प्लास्टिक क्रेट या हवादार टोकरी में हल्के हाथ से पैक करें। इसे कसकर बोरों में न भरें और धूप से दूर रखें।",
+      "od": "ତାଜା ଭେଣ୍ଡିକୁ ବାଛି ଛିଦ୍ରଯୁକ୍ତ ପ୍ଲାଷ୍ଟିକ୍ କ୍ରେଟ୍ ବା ବାଉଁଶ ଝୁଡ଼ିରେ ହାଲୁକା ଭାବେ ରଖନ୍ତୁ। ବସ୍ତାରେ ଚିପି କରି ଭରନ୍ତୁ ନାହିଁ।"
+    },
+    "whyItWorks": {
+      "en": "Ventilated crates prevent internal heat buildup, blackening, and friction bruising during transport.",
+      "hi": "हवादार क्रेट में गर्मी नहीं बनती और मंडी ले जाते समय भिंडी काली या खराब नहीं होती।",
+      "od": "ଜାଲି କ୍ରେଟ୍‌ରେ ଗରମ ଜମେ ନାହିଁ ଏବଂ ବଜାରକୁ ନେବା ବେଳେ ଭେଣ୍ଡି କଳା ପଡ଼େ ନାହିଁ।"
+    },
+    "source": {
+      "name": "ICAR-IIVR Varanasi",
+      "url": "https://icariivr.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-ladyfinger-shaded-crates.webp",
+      "alt": {
+        "en": "Fresh green okra pods packed neatly in open harvest baskets",
+        "hi": "खुली टोकरियों में पैक की गई ताजी हरी भिंडी",
+        "od": "ଖୋଲା ଝୁଡ଼ିରେ ସଜା ହୋଇଥିବା ତାଜା ସବୁଜ ଭେଣ୍ଡି"
+      },
+      "credit": "ChisomAchukwu (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "storage-clean-godown-pallets",
+    "category": "storage",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "humid",
+      "rain-expected"
+    ],
+    "title": {
+      "en": "Stack Grain Sacks on Wooden Pallets Away from Walls",
+      "hi": "अनाज के बोरे जमीन और दीवार से हटाकर लकड़ी के पटरे पर रखें",
+      "od": "ଧାନ ବସ୍ତାକୁ ମାଟି ଓ କାନ୍ଥରୁ ଦୂରେଇ କାଠ ପଟା ଉପରେ ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "Clean and whitewash storage rooms before harvest, and always stack grain bags on raised wooden pallets or bamboo dunnage at least 30–50 cm away from damp walls.",
+      "hi": "भंडारण से पहले कमरे की सफाई व पुताई करें और अनाज के बोरों को हमेशा जमीन से ऊपर लकड़ी के पटरों पर तथा नमी वाली दीवारों से दूर रखें।",
+      "od": "ସାଇତିବା ପୂର୍ବରୁ ଘର ସଫା କରି ଧାନ ବସ୍ତାକୁ ସର୍ବଦା ମାଟିରୁ ଉପରେ କାଠ ପଟା ବା ବାଉଁଶ ମଞ୍ଚା ଉପରେ ଏବଂ ଓଦା କାନ୍ଥଠାରୁ ଦୂରରେ ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Air gaps under and around stacks block floor dampness and allow easy inspection for pests or rodents.",
+      "hi": "नीचे और किनारों पर खाली जगह रहने से सीलन नहीं चढ़ती और कीट-चूहों की जांच आसान होती है।",
+      "od": "ତଳେ ଓ ଚାରିପାଖରେ ଫାଙ୍କା ରହିଲେ ଓଦା ଉଠେ ନାହିଁ ଏବଂ ପୋକ ବା ମୂଷା ଯାଞ୍ଚ ସହଜ ହୁଏ।"
+    },
+    "source": {
+      "name": "FAO",
+      "url": "https://www.fao.org"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/storage-clean-godown-pallets.webp",
+      "alt": {
+        "en": "Rice sacks neatly stacked off the ground inside a dry storage space",
+        "hi": "जमीन से ऊपर सुरक्षित रखे गए चावल/धान के बोरे",
+        "od": "ମାଟିରୁ ଉପରେ ସଜା ହୋଇଥିବା ଧାନ/ଚାଉଳ ବସ୍ତା"
+      },
+      "credit": "U.S. Navy photo by Senior Chief Mass Communication Specialist Spike Ca (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "weather-alert-heavy-rain-hold",
+    "category": "weather-alert",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi",
+      "all"
+    ],
+    "weatherTriggers": [
+      "rain-expected"
+    ],
+    "title": {
+      "en": "Hold Off Irrigation & Spraying When Rain Is Likely",
+      "hi": "बारिश की संभावना होने पर सिंचाई और छिड़काव तुरंत टालें",
+      "od": "ବର୍ଷା ସମ୍ଭାବନା ଥିଲେ ଜଳସେଚନ ଓ ଔଷଧ ସିଞ୍ଚନ ବନ୍ଦ ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "When rain probability is 60% or higher, postpone scheduled irrigation, fertilizer top-dressing, and pesticide spraying until skies clear and leaves dry.",
+      "hi": "जब बारिश की संभावना 60% या अधिक हो, तो तय सिंचाई, खाद डालना और किसी भी तरह का छिड़काव मौसम साफ होने तक टाल दें।",
+      "od": "ଯଦି ବର୍ଷାର ସମ୍ଭାବନା ୬୦% କିମ୍ବା ଅଧିକ ଥାଏ, ତେବେ ପାଗ ସଫା ହେବା ପର୍ଯ୍ୟନ୍ତ ଜଳସେଚନ, ସାର ପ୍ରୟୋଗ ଓ ଔଷଧ ସିଞ୍ଚନ ସ୍ଥଗିତ ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Rain washes foliar sprays and nitrogen away before plants absorb them, wasting inputs and polluting runoff.",
+      "hi": "बारिश खाद और छिड़काव को धोकर बहा देती है, जिससे खर्च बेकार जाता है और फसल को लाभ नहीं मिलता।",
+      "od": "ବର୍ଷା ପାଣି ପତ୍ରରେ ସିଞ୍ଚା ଔଷଧ ଓ ସାରକୁ ଧୋଇ ନଷ୍ଟ କରିଦିଏ।"
+    },
+    "source": {
+      "name": "IMD GKMS Agromet",
+      "url": "https://imdagrimet.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-heavy-rain-hold.webp",
+      "alt": {
+        "en": "Dark rain clouds approaching over green agricultural fields",
+        "hi": "हरे खेतों के ऊपर घिरते हुए बारिश के बादल",
+        "od": "ସବୁଜ କ୍ଷେତ ଉପରେ ଘୋଟି ଆସୁଥିବା ବର୍ଷା ବାଦଲ"
+      },
+      "credit": "DS Pugh (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "weather-alert-drain-vegetable-beds",
+    "category": "weather-alert",
+    "crops": [
+      "potato",
+      "ladyfinger"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "rain-expected"
+    ],
+    "title": {
+      "en": "Clear Ridge Drainage Channels Before Heavy Rain",
+      "hi": "तेज बारिश से पहले आलू और भिंडी की जल-निकासी नालियां साफ करें",
+      "od": "ପ୍ରବଳ ବର୍ଷା ପୂର୍ବରୁ ଆଳୁ ଓ ଭେଣ୍ଡି କ୍ଷେତର ପାଣି ନିଷ୍କାସନ ନାଳ ସଫା କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Before heavy showers, clear weeds and silt from furrow outlets in potato and ladyfinger fields so rainwater drains off quickly without standing around stems.",
+      "hi": "भारी बारिश से पहले आलू और भिंडी के खेत की नालियों से घास व मिट्टी साफ करें ताकि बारिश का पानी तुरंत बाहर निकल जाए और जड़ों में न ठहरे।",
+      "od": "ପ୍ରବଳ ବର୍ଷା ପୂର୍ବରୁ ଆଳୁ ଓ ଭେଣ୍ଡି କିଆରିର ନାଳ ସଫା କରନ୍ତୁ ଯେପରି ବର୍ଷା ପାଣି ଗଛ ମୂଳରେ ନ ଜମି ବାହାରକୁ ବୋହିଯିବ।"
+    },
+    "whyItWorks": {
+      "en": "Even 24 hours of waterlogging suffocates potato tubers and okra roots and triggers bacterial wilt.",
+      "hi": "24 घंटे का जलभराव भी आलू के कंद और भिंडी की जड़ों को सड़ाकर मुरझाने का रोग ला सकता है।",
+      "od": "୨୪ ଘଣ୍ଟା ପାଣି ଜମି ରହିଲେ ମଧ୍ୟ ଆଳୁ ଓ ଭେଣ୍ଡି ଚେର ସଢ଼ି ଗଛ ମରିଯାଇପାରେ।"
+    },
+    "source": {
+      "name": "IMD GKMS Agromet",
+      "url": "https://imdagrimet.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-drain-vegetable-beds.webp",
+      "alt": {
+        "en": "Open agricultural drainage channel clearing excess rainwater from fields",
+        "hi": "खेत से अतिरिक्त बारिश का पानी निकालती जल-निकासी नाली",
+        "od": "କ୍ଷେତରୁ ଅତିରିକ୍ତ ବର୍ଷା ପାଣି ବାହାର କରୁଥିବା ନିଷ୍କାସନ ନାଳ"
+      },
+      "credit": "David Anstiss (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "weather-alert-heatwave-mulch-irrigate",
+    "category": "weather-alert",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "hot"
+    ],
+    "title": {
+      "en": "Protect Flowering Crops During Heat Spells (>= 38°C)",
+      "hi": "तेज गर्मी (>= 38°C) में शाम की सिंचाई व मल्चिंग से फसल बचाएं",
+      "od": "ଅଧିକ ଖରା (>= 38°C) ସମୟରେ ସନ୍ଧ୍ୟାରେ ପାଣି ଓ ମଲ୍‌ଚିଂ କରି ଫସଲ ରକ୍ଷା କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "When daytime temperatures approach or cross 38°C, give light evening irrigation, maintain straw mulch in vegetables, and avoid mid-day foliar sprays that scorch leaves.",
+      "hi": "जब दिन का तापमान 38°C के आसपास या ऊपर जाए, तो शाम को हल्की सिंचाई करें, सब्जियों में पुआल बिछाएं और दोपहर में कोई छिड़काव न करें।",
+      "od": "ତାପମାତ୍ରା ୩୮°C କିମ୍ବା ତାଠାରୁ ଅଧିକ ହେଲେ ସନ୍ଧ୍ୟାରେ ହାଲୁକା ପାଣି ଦିଅନ୍ତୁ, ପରିବାରେ ନଡ଼ା ବିଛାନ୍ତୁ ଏବଂ ମଧ୍ୟାହ୍ନରେ ସିଞ୍ଚନ ବନ୍ଦ ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Cooling the root zone protects pollen viability and reduces leaf-scorch stress.",
+      "hi": "जड़ क्षेत्र ठंडा रहने से फूलों के परागण पर बुरा असर नहीं पड़ता और पत्तियां झुलसने से बचती हैं।",
+      "od": "ଚେର ଥଣ୍ଡା ରହିଲେ ଫୁଲର ପରାଗସଙ୍ଗମ ଠିକ୍ ରହେ ଏବଂ ପତ୍ର ପୋଡ଼ିଯାଏ ନାହିଁ।"
+    },
+    "source": {
+      "name": "IMD GKMS Agromet",
+      "url": "https://imdagrimet.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-heatwave-mulch-irrigate.webp",
+      "alt": {
+        "en": "Lush green paddy fields under bright warm sunshine in India",
+        "hi": "भारत में तेज धूप के बीच लहलहाते हरे धान के खेत",
+        "od": "ଭାରତରେ ପ୍ରଖର ଖରାରେ ସବୁଜ ଧାନ କ୍ଷେତ"
+      },
+      "credit": "mtkopone (Wikimedia Commons)",
+      "license": "CC BY 2.0"
+    }
+  },
+  {
+    "id": "weather-alert-high-humidity-fungus",
+    "category": "weather-alert",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "vegetative",
+      "flowering"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "humid"
+    ],
+    "title": {
+      "en": "Scout Closely for Fungal Spots When Humidity Exceeds 75%",
+      "hi": "नमी 75% से अधिक होने पर फफूंद रोग पर कड़ी नजर रखें",
+      "od": "ଆର୍ଦ୍ରତା ୭୫% ରୁ ଅଧିକ ହେଲେ ଫିମ୍ପି ରୋଗ ପ୍ରତି ସତର୍କ ରୁହନ୍ତୁ"
+    },
+    "body": {
+      "en": "Prolonged humid, cloudy weather encourages blast in rice and blight in potato. Avoid excess urea, check lower leaves every 2 days, and seek KVK guidance at first spots.",
+      "hi": "लगातार उमस व बादल रहने पर धान में ब्लास्ट और आलू में झुलसा रोग बढ़ता है। अधिक यूरिया न डालें और पहले धब्बे दिखते ही KVK सलाह लें।",
+      "od": "ଅଧିକ ଗୁଳୁଗୁଳିଆ ଓ ମେଘୁଆ ପାଗରେ ଧାନରେ ବ୍ଲାଷ୍ଟ ଏବଂ ଆଳୁରେ ବ୍ଲାଇଟ୍ ରୋଗ ବଢ଼େ। ଅତିରିକ୍ତ ୟୁରିଆ ନ ଦେଇ ପ୍ରଥମ ଦାଗ ଦେଖିଲେ KVK ପରାମର୍ଶ ନିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "High relative humidity allows fungal spores on wet leaf surfaces to germinate within hours.",
+      "hi": "अधिक नमी में गीली पत्तियों पर फफूंद के बीजाणु कुछ ही घंटों में तेजी से पनप जाते हैं।",
+      "od": "ଅଧିକ ଆର୍ଦ୍ରତାରେ ଓଦା ପତ୍ର ଉପରେ ଫିମ୍ପି ଜୀବାଣୁ ଅଳ୍ପ ଘଣ୍ଟାରେ ବଢ଼ିଯାଆନ୍ତି।"
+    },
+    "source": {
+      "name": "IMD GKMS Agromet",
+      "url": "https://imdagrimet.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-high-humidity-fungus.webp",
+      "alt": {
+        "en": "Foggy humid morning mist settling over green agricultural land",
+        "hi": "सुबह के समय खेत पर छाई धुंध और अधिक नमी",
+        "od": "ସକାଳୁ କ୍ଷେତ ଉପରେ ଜମିଥିବା କୁହୁଡ଼ି ଓ ଆର୍ଦ୍ରତା"
+      },
+      "credit": "Richard Webb (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "weather-alert-strong-wind-no-spray",
+    "category": "weather-alert",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "windy"
+    ],
+    "title": {
+      "en": "Do Not Spray Pesticides or Foliar Feeds in Strong Wind",
+      "hi": "तेज हवा चलने पर खेत में किसी भी दवा का छिड़काव न करें",
+      "od": "ପ୍ରବଳ ପବନ ସମୟରେ କ୍ଷେତରେ ଔଷଧ ସିଞ୍ଚନ କରନ୍ତୁ ନାହିଁ"
+    },
+    "body": {
+      "en": "Wait for calm early morning hours before spraying. High winds carry droplets away from leaves, waste money, and expose the person spraying to chemical drift.",
+      "hi": "तेज हवा में छिड़काव करने से दवा पत्तियों पर नहीं ठहरती, हवा में बहकर बर्बाद होती है और छिड़काव करने वाले को भी नुकसान पहुंचा सकती है। शांत सुबह का इंतजार करें।",
+      "od": "ପବନ ବେଳେ ସିଞ୍ଚନ କଲେ ଔଷଧ ପତ୍ରରେ ଲାଗେ ନାହିଁ, ଉଡ଼ିଯାଇ ନଷ୍ଟ ହୁଏ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟ ପାଇଁ କ୍ଷତିକାରକ ହୁଏ। ଶାନ୍ତ ସକାଳକୁ ଅପେକ୍ଷା କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Calm air lets spray droplets settle evenly onto target leaves instead of drifting onto neighboring plots.",
+      "hi": "शांत हवा में बूंदें सीधे पत्तियों पर समान रूप से बैठती हैं और इधर-उधर नहीं उड़तीं।",
+      "od": "ଶାନ୍ତ ପବନରେ ଔଷଧ ବୁନ୍ଦା ଠିକ୍ ପତ୍ର ଉପରେ ପଡ଼େ ଏବଂ ବାହାରକୁ ଉଡ଼ିଯାଏ ନାହିଁ।"
+    },
+    "source": {
+      "name": "IMD GKMS Agromet",
+      "url": "https://imdagrimet.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-strong-wind-no-spray.webp",
+      "alt": {
+        "en": "Strong wind blowing across tall green grain crops in a field",
+        "hi": "खेत में तेज हवा से झुकती हुई फसल",
+        "od": "କ୍ଷେତରେ ପ୍ରବଳ ପବନରେ ଦୋହଲୁଥିବା ଫସଲ"
+      },
+      "credit": "Alexandra Seinet alexseinet (Wikimedia Commons)",
+      "license": "CC0"
+    }
+  },
+  {
+    "id": "weather-alert-dry-spell-conserve",
+    "category": "weather-alert",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "vegetative"
+    ],
+    "seasons": [
+      "kharif",
+      "zaid"
+    ],
+    "weatherTriggers": [
+      "dry-spell"
+    ],
+    "title": {
+      "en": "Conserve Moisture During Dry Spells with Shallow Hoeing",
+      "hi": "सूखे के दौर में हल्की गुड़ाई करके मिट्टी की नमी बचाएं",
+      "od": "ଶୁଖିଲା ପାଗରେ ହାଲୁକା କୋଡ଼ାଖୋସା କରି ମାଟିର ଆର୍ଦ୍ରତା ରଖନ୍ତୁ"
+    },
+    "body": {
+      "en": "During a dry spell when soil starts cracking between vegetable or upland rows, do shallow inter-row hoeing (dust mulching) and remove thirsty weeds immediately.",
+      "hi": "सूखे दिनों में जब कतारों के बीच मिट्टी चटकने लगे, तो हल्की निराई-गुड़ाई करके ऊपरी मिट्टी भुरभुरी कर दें और पानी चूसने वाले खरपतवार तुरंत हटाएं।",
+      "od": "ବର୍ଷା ଅଭାବରୁ ମାଟି ଫାଟିବାକୁ ଲାଗିଲେ ଧାଡ଼ି ମଝିରେ ହାଲୁକା କୋଡ଼ାଖୋସା କରି ଉପର ମାଟି ଗୁଣ୍ଡ କରିଦିଅନ୍ତୁ ଏବଂ ଅନାବନା ଘାସ ଉପାଡ଼ି ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Breaking surface capillaries slows upward moisture evaporation while weed removal saves soil water for crops.",
+      "hi": "ऊपरी दरारें टूटने से नीचे की नमी उड़ना कम हो जाती है और सारा पानी फसल को मिलता है।",
+      "od": "ଉପର ମାଟି ଗୁଣ୍ଡ କଲେ ଭିତର ଆର୍ଦ୍ରତା ବାହାରକୁ ଉଡ଼ିଯାଏ ନାହିଁ ଏବଂ ଗଛକୁ ପାଣି ମିଳେ।"
+    },
+    "source": {
+      "name": "ICAR",
+      "url": "https://icar.org.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/weather-alert-dry-spell-conserve.webp",
+      "alt": {
+        "en": "Dry cracked agricultural soil experiencing moisture stress during drought",
+        "hi": "सूखे के कारण चटकती हुई कृषि भूमि की मिट्टी",
+        "od": "ମରୁଡ଼ି ଯୋଗୁଁ ଫାଟିଯାଇଥିବା ଚାଷ ଜମିର ଶୁଖିଲା ମାଟି"
+      },
+      "credit": "Tomas Castelazo (Wikimedia Commons)",
+      "license": "CC BY 3.0"
+    }
+  },
+  {
+    "id": "schemes-pm-kisan",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "PM-KISAN: ₹6,000 Annual Direct Income Support",
+      "hi": "पीएम-किसान योजना: सालाना ₹6,000 की सीधी सहायता",
+      "od": "ପିଏମ୍-କିଷାନ ଯୋଜନା: ବାର୍ଷିକ ₹୬,୦୦୦ ସିଧାସଳଖ ସହାୟତା"
+    },
+    "body": {
+      "en": "Eligible landholding farmer families receive ₹6,000 per year in three ₹2,000 installments directly into Aadhaar-seeded bank accounts. Keep your e-KYC and land seeding updated on pmkisan.gov.in.",
+      "hi": "पात्र किसान परिवारों को हर वर्ष तीन किस्तों में ₹6,000 (₹2,000 प्रति किस्त) सीधे आधार-लिंक्ड बैंक खाते में मिलते हैं। pmkisan.gov.in पर अपनी e-KYC अपडेट रखें।",
+      "od": "ଯୋଗ୍ୟ ଚାଷୀ ପରିବାରଙ୍କୁ ବର୍ଷକୁ ତିନୋଟି କିସ୍ତିରେ ₹୬,୦୦୦ (ପ୍ରତି କିସ୍ତି ₹୨,୦୦୦) ସିଧାସଳଖ ଆଧାର-ଲିଙ୍କ୍ ବ୍ୟାଙ୍କ ଖାତାରେ ମିଳେ। pmkisan.gov.in ରେ e-KYC ଅପଡେଟ୍ ରଖନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Timely cash installments help small farmers purchase certified seeds and inputs without high-interest loans.",
+      "hi": "समय पर मिलने वाली राशि से छोटे किसान बिना ऊंचे ब्याज के बीज व खाद खरीद सकते हैं।",
+      "od": "ଠିକ୍ ସମୟରେ ସହାୟତା ମିଳିଲେ କ୍ଷୁଦ୍ର ଚାଷୀ ବିନା ଅଧିକ ସୁଧରେ ବିହନ ଓ ସାର କିଣିପାରନ୍ତି।"
+    },
+    "source": {
+      "name": "PM-KISAN Portal",
+      "url": "https://pmkisan.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-pm-kisan.webp",
+      "alt": {
+        "en": "Indian farmer standing proudly in green agricultural crop field",
+        "hi": "अपने हरे खेत में मुस्कुराते हुए भारतीय किसान",
+        "od": "ନିଜ ସବୁଜ କ୍ଷେତରେ ଠିଆ ହୋଇଥିବା ଭାରତୀୟ ଚାଷୀ"
+      },
+      "credit": "Suneal patel (Wikimedia Commons)",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "schemes-cm-kisan-odisha",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "CM-KISAN Odisha: ₹4,000/Year Farmer & Landless Support",
+      "hi": "सीएम-किसान ओडिशा: किसानों को ₹4,000 सालाना व भूमिहीन सहायता",
+      "od": "ସିଏମ୍-କିଷାନ ଓଡ଼ିଶା: ଚାଷୀଙ୍କୁ ବାର୍ଷିକ ₹୪,୦୦୦ ଓ ଭୂମିହୀନ ସହାୟତା"
+    },
+    "body": {
+      "en": "Small and marginal farmers in Odisha receive ₹4,000 per year in two installments (and landless agricultural households receive livelihood support). Register and check status via cmkisan.odisha.gov.in.",
+      "hi": "ओडिशा में छोटे व सीमांत किसानों को दो किस्तों में ₹4,000 सालाना (तथा भूमिहीन कृषि परिवारों को आजीविका सहायता) मिलती है। cmkisan.odisha.gov.in पर स्थिति जांचें।",
+      "od": "ଓଡ଼ିଶାର କ୍ଷୁଦ୍ର ଓ ନାମମାତ୍ର ଚାଷୀଙ୍କୁ ଦୁଇଟି କିସ୍ତିରେ ବାର୍ଷିକ ₹୪,୦୦୦ (ଏବଂ ଭୂମିହୀନ କୃଷି ପରିବାରଙ୍କୁ ଜୀବିକା ସହାୟତା) ମିଳେ। cmkisan.odisha.gov.in ରେ ସ୍ଥିତି ଯାଞ୍ଚ କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Seasonal payouts around Akshaya Tritiya and Nuakhai support Kharif and Rabi crop preparation costs.",
+      "hi": "अक्षय तृतीया और नुआखाई के समय मिलने वाली सहायता खरीफ व रबी तैयारी में मदद करती है।",
+      "od": "ଅକ୍ଷୟ ତୃତୀୟା ଓ ନୂଆଖାଇ ସମୟରେ ମିଳୁଥିବା ଟଙ୍କା ଖରିଫ ଓ ରବି ଚାଷ ପ୍ରସ୍ତୁତିରେ ସାହାଯ୍ୟ କରେ।"
+    },
+    "source": {
+      "name": "CM-KISAN Odisha Portal",
+      "url": "https://cmkisan.odisha.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-cm-kisan-odisha.webp",
+      "alt": {
+        "en": "Odisha paddy farmer in agricultural field near village",
+        "hi": "ओडिशा के गांव के पास धान के खेत में किसान",
+        "od": "ଓଡ଼ିଶାର ଗାଁ ପାଖ ଧାନ କ୍ଷେତରେ ଚାଷୀ"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "schemes-pmfby-crop-insurance",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling",
+      "harvest"
+    ],
+    "seasons": [
+      "kharif",
+      "rabi"
+    ],
+    "weatherTriggers": [
+      "rain-expected",
+      "dry-spell"
+    ],
+    "title": {
+      "en": "PMFBY: Insure Kharif & Rabi Crops Before Cutoff Dates",
+      "hi": "पीएम फसल बीमा (PMFBY): अंतिम तिथि से पहले फसल बीमा कराएं",
+      "od": "ପିଏମ୍ ଫସଲ ବୀମା (PMFBY): ଶେଷ ତାରିଖ ପୂର୍ବରୁ ଫସଲ ବୀମା କରାନ୍ତୁ"
+    },
+    "body": {
+      "en": "Enrol your notified Kharif or Rabi crops under Pradhan Mantri Fasal Bima Yojana via CSC, bank, or pmfby.gov.in before seasonal cutoffs. Report localized storm/flood damage within 72 hours.",
+      "hi": "सीजन की अंतिम तिथि से पहले बैंक, CSC या pmfby.gov.in पर अपनी फसल का बीमा कराएं। तूफान या जलभराव से नुकसान होने पर 72 घंटे के भीतर सूचना दर्ज करें।",
+      "od": "ଋତୁର ଶେଷ ତାରିଖ ପୂର୍ବରୁ ବ୍ୟାଙ୍କ, CSC କିମ୍ବା pmfby.gov.in ରେ ଫସଲ ବୀମା କରାନ୍ତୁ। ଝଡ଼ ବା ବର୍ଷାରେ କ୍ଷତି ହେଲେ ୭୨ ଘଣ୍ଟା ଭିତରେ ସୂଚନା ଦିଅନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Subsidized crop insurance protects your farm family against droughts, floods, cyclones, and hailstorms.",
+      "hi": "रियायती फसल बीमा सूखे, बाढ़, चक्रवात और ओलावृष्टि से होने वाले आर्थिक नुकसान से बचाता है।",
+      "od": "ସରକାରୀ ସହାୟତାଯୁକ୍ତ ଫସଲ ବୀମା ମରୁଡ଼ି, ବନ୍ୟା ଓ ବାତ୍ୟା ଜନିତ କ୍ଷତିରୁ ସୁରକ୍ଷା ଦିଏ।"
+    },
+    "source": {
+      "name": "PMFBY Portal",
+      "url": "https://pmfby.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-pmfby-crop-insurance.webp",
+      "alt": {
+        "en": "Storm-damaged crop field showing why crop insurance protection matters",
+        "hi": "तूफान से क्षतिग्रस्त फसल जिसे फसल बीमा से सुरक्षा मिलती है",
+        "od": "ଝଡ଼ରେ କ୍ଷତିଗ୍ରସ୍ତ ଫସଲ ଯାହା ପାଇଁ ଫସଲ ବୀମା ଜରୁରୀ"
+      },
+      "credit": "geograph.org.uk Contributor (Wikimedia Commons)",
+      "license": "CC BY-SA 2.0"
+    }
+  },
+  {
+    "id": "schemes-kcc-low-interest",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "seedling"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Use Kisan Credit Card (KCC) Instead of Costly Informal Loans",
+      "hi": "महंगे कर्ज से बचने के लिए किसान क्रेडिट कार्ड (KCC) अपनाएं",
+      "od": "ଅଧିକ ସୁଧ ଋଣ ବଦଳରେ କିଷାନ କ୍ରେଡିଟ୍ କାର୍ଡ (KCC) ବ୍ୟବହାର କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Apply for a Kisan Credit Card through your bank, cooperative society, or JanSamarth / Kisan Rin Portal to get affordable short-term crop credit with government interest subvention on timely repayment.",
+      "hi": "बैंक, सहकारी समिति या जनसमर्थ / किसान ऋण पोर्टल से KCC बनवाएं। समय पर चुकौती करने पर सरकार की ओर से ब्याज में विशेष छूट मिलती है।",
+      "od": "ବ୍ୟାଙ୍କ, ସମବାୟ ସମିତି କିମ୍ବା ଜନସମର୍ଥ / କିଷାନ ଋଣ ପୋର୍ଟାଲରୁ KCC କରାନ୍ତୁ। ଠିକ୍ ସମୟରେ ଋଣ ଶୁଝିଲେ ସରକାରୀ ସୁଧ ଛାଡ଼ ମିଳିଥାଏ।"
+    },
+    "whyItWorks": {
+      "en": "Formal KCC credit cuts interest costs sharply compared to informal village moneylenders.",
+      "hi": "साहूकारों के ऊंचे ब्याज की तुलना में KCC से बेहद सस्ती दर पर खेती की पूंजी मिल जाती है।",
+      "od": "ସାହୁକାରଙ୍କ ଅଧିକ ସୁଧ ତୁଳନାରେ KCC ରେ ଅତି କମ୍ ସୁଧରେ ଚାଷ ପାଇଁ ଋଣ ମିଳେ।"
+    },
+    "source": {
+      "name": "Kisan Rin Portal",
+      "url": "https://www.kisanrinportal.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-kcc-low-interest.webp",
+      "alt": {
+        "en": "Indian farmer resting on farm after morning agricultural work",
+        "hi": "खेती के काम के बाद खेत पर बैठे भारतीय किसान",
+        "od": "କ୍ଷେତ କାମ ପରେ ଜମି ପାଖରେ ବସିଥିବା ଭାରତୀୟ ଚାଷୀ"
+      },
+      "credit": "Wikimedia Commons Contributor",
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  {
+    "id": "schemes-enam-mandi-prices",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "harvest"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Check Transparent Mandi Rates via e-NAM Before Selling",
+      "hi": "उपज बेचने से पहले e-NAM पोर्टल पर मंडी भाव जरूर देखें",
+      "od": "ଫସଲ ବିକ୍ରି ପୂର୍ବରୁ e-NAM ପୋର୍ଟାଲରେ ମଣ୍ଡି ଦର ଯାଞ୍ଚ କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Compare live arrivals and transparent auction prices across integrated APMC mandis on enam.gov.in before selling paddy or vegetables, and opt for direct digital payment.",
+      "hi": "धान या सब्जियां बेचने से पहले enam.gov.in पर नजदीकी मंडियों के ताजा भाव और बोली देखें तथा सीधे डिजिटल भुगतान का लाभ उठाएं।",
+      "od": "ଧାନ ବା ପରିବା ବିକ୍ରି କରିବା ପୂର୍ବରୁ enam.gov.in ରେ ବିଭିନ୍ନ ମଣ୍ଡିର ଦର ଦେଖନ୍ତୁ ଏବଂ ସ୍ୱଚ୍ଛ ଅନଲାଇନ୍ ନିଲାମୀ ଓ ସିଧାସଳଖ ପେମେଣ୍ଟ ପାଆନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Price visibility and competitive online bidding help farmers avoid distress sales at the farm gate.",
+      "hi": "सही बाजार भाव की जानकारी होने से औने-पौने दाम पर फसल बेचने की मजबूरी खत्म होती है।",
+      "od": "ଠିକ୍ ବଜାର ଦର ଜାଣିଲେ କମ୍ ଦରରେ ଫସଲ ବିକିବାର କ୍ଷତିରୁ ରକ୍ଷା ମିଳେ।"
+    },
+    "source": {
+      "name": "e-NAM Portal",
+      "url": "https://enam.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-enam-mandi-prices.webp",
+      "alt": {
+        "en": "Busy agricultural produce vegetable market (mandi) in India",
+        "hi": "भारत में कृषि उपज और सब्जी मंडी का दृश्य",
+        "od": "ଭାରତର ଏକ କୃଷିଜାତ ଦ୍ରବ୍ୟ ଓ ପରିବା ମଣ୍ଡି"
+      },
+      "credit": "Iijjccoo at Dutch Wikipedia (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "schemes-odisha-helpline-155333",
+    "category": "schemes",
+    "crops": [
+      "all"
+    ],
+    "stages": [
+      "all"
+    ],
+    "seasons": [
+      "all"
+    ],
+    "weatherTriggers": [
+      "any"
+    ],
+    "title": {
+      "en": "Call Odisha Krushi Helpline 155333 & Link Krushak Odisha",
+      "hi": "ओडिशा कृषि हेल्पलाइन 155333 और कृषक ओडिशा पोर्टल का लाभ लें",
+      "od": "ଓଡ଼ିଶା କୃଷି ହେଲ୍ପଲାଇନ୍ ୧୫୫୩୩୩ ଓ କୃଷକ ଓଡ଼ିଶା ପୋର୍ଟାଲ ବ୍ୟବହାର କରନ୍ତୁ"
+    },
+    "body": {
+      "en": "Keep your farmer profile updated on krushak.odisha.gov.in to access state agricultural subsidies, and dial Odisha Krushi Samrudhi Helpline 155333 or visit your district KVK for expert support.",
+      "hi": "राज्य की कृषि योजनाओं का लाभ पाने के लिए krushak.odisha.gov.in पर पंजीकरण अपडेट रखें और सहायता के लिए ओडिशा कृषि समृद्धि हेल्पलाइन 155333 या नजदीकी KVK से जुड़ें।",
+      "od": "ରାଜ୍ୟ କୃଷି ଯୋଜନାର ଲାଭ ପାଇବା ପାଇଁ krushak.odisha.gov.in ରେ ତଥ୍ୟ ଅପଡେଟ୍ ରଖନ୍ତୁ ଏବଂ ସହାୟତା ପାଇଁ ୧୫୫୩୩୩ ହେଲ୍ପଲାଇନ୍ ବା KVK ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"
+    },
+    "whyItWorks": {
+      "en": "Verified registration in the state farmer database speeds up subsidy approvals and extension alerts.",
+      "hi": "राज्य किसान डेटाबेस में सही जानकारी रहने से सरकारी सब्सिडी और कृषि सलाह समय पर मिलती है।",
+      "od": "ରାଜ୍ୟ ଚାଷୀ ଡାଟାବେସ୍‌ରେ ନାମ ଥିଲେ ସରକାରୀ ସବ୍‌ସିଡି ଓ କୃଷି ସୂଚନା ଶୀଘ୍ର ମିଳିଥାଏ।"
+    },
+    "source": {
+      "name": "Krushak Odisha Portal",
+      "url": "https://krushak.odisha.gov.in"
+    },
+    "verified": true,
+    "lastReviewed": "2026-11-28",
+    "image": {
+      "src": "./tips/schemes-odisha-helpline-155333.webp",
+      "alt": {
+        "en": "Farmers attending an agricultural training and extension advisory session",
+        "hi": "कृषि विस्तार व प्रशिक्षण कार्यक्रम में भाग लेते किसान",
+        "od": "କୃଷି ପ୍ରଶିକ୍ଷଣ ଓ ପରାମର୍ଶ ଶିବିରରେ ଯୋଗ ଦେଇଥିବା ଚାଷୀ"
+      },
+      "credit": "USDAgov (Wikimedia Commons)",
+      "license": "Public domain"
+    }
+  }
+]

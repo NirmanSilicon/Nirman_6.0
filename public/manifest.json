@@ -1,0 +1,25 @@
+{
+  "name": "FarmSaathi — Smart Farming Companion",
+  "short_name": "FarmSaathi",
+  "description": "Hyperlocal weather, multilingual farming guidance (English, Hindi, Odia), and crop care for Indian farmers.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAF7",
+  "theme_color": "#166534",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
