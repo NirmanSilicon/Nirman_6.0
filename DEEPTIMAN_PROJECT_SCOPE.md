@@ -75,6 +75,17 @@ Team `algoryxz` is integrating and delivering **DocuReady 2.0** through the Nirm
 
 ---
 
+## 5B. Intelligence Expansion Track (`DI-01`–`DI-11`)
+
+Supplements A1–A8 without modifying existing work-package statuses or ownership (see `DOCUREADY_INTELLIGENCE_EXPANSION_ROADMAP.md`):
+- **P0 (Foundation):** `DI-01` Cross-Document Intelligence, `DI-02` Field Normalization, `DI-06` Explainable Evidence Engine (depends on A4, A8).
+- **P1 (Input Quality & Completeness):** `DI-03` Document Completeness Intelligence, `DI-04` Duplicate Detection, `DI-05` Document Quality Intelligence (depends on A1/A2, A5, A6).
+- **P2 (Relationships & Consistency):** `DI-07` Document Relationship Graph, `DI-08` Temporal & Arithmetic Consistency (depends on A4, A8, P0).
+- **P3 (Lifecycle & Scale):** `DI-09` Audit History & Change Intelligence (maps to A7), `DI-10` Batch Processing (deferred).
+- **Research / Gated:** `DI-11` Suspicious Alteration Indicators (requires Smarak security/privacy/licensing & Akriti evaluation gates).
+
+---
+
 ## 6. Integration Dependencies
 
 - **With Akriti (Evaluation):** Keep `PackExecutionEngine.validate_packet(packet_id, documents, as_of, audit_date, timestamp)` contract stable; do not alter `eval/` or `tests/golden/` scoring without coordination.
