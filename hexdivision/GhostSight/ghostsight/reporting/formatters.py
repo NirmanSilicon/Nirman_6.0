@@ -4,7 +4,11 @@ Each function takes data and returns a string. They do not write
 files, which keeps them easy to test and easy to reuse.
 """
 
-from ghostsight.reporting.models import FindingStatus, ScanResult, Service
+from ghostsight.reporting.findings_summary import (
+    attention_order,
+    summary_lines,
+)
+from ghostsight.reporting.models import Finding, FindingStatus, ScanResult, Service
 
 LINE_WIDTH = 78
 SEPARATOR = "=" * LINE_WIDTH
@@ -259,6 +263,39 @@ def _authorisation_limitation(scan: ScanResult) -> str:
     )
 
 
+def _severity_text(severity: str) -> str:
+    """Return the severity as shown in brackets in the report.
+
+    "unknown" means the severity was never rated. It must not read as
+    "Not detected", which sounds like something missing from the scan.
+    """
+    if severity.strip().lower() in UNKNOWN_VALUES:
+        return "Severity unknown"
+    return _single_line(severity)
+
+
+def _advice_lines(findings: list[Finding]) -> list[str]:
+    """Return the advice lines, each distinct sentence once.
+
+    A sentence that applies to several findings is shown once with a
+    count, so many similar findings do not repeat the same advice.
+    """
+    counts: dict[str, int] = {}
+    for finding in findings:
+        advice = _single_line(finding.remediation)
+        if advice:
+            counts[advice] = counts.get(advice, 0) + 1
+    if not counts:
+        return ["  - Review the findings and confirm them before acting."]
+    lines: list[str] = []
+    for advice, count in counts.items():
+        if count == 1:
+            lines.append(f"  - {advice}")
+        else:
+            lines.append(f"  - {advice} (applies to {count} findings)")
+    return lines
+
+
 def format_final_report(scan: ScanResult) -> str:
     """Render the final human-readable summary report."""
     lines = _header("GhostSight Security Assessment Report", scan)
@@ -300,17 +337,25 @@ def format_final_report(scan: ScanResult) -> str:
         lines.append("  No services were detected during this scan.")
     lines.append("")
 
+    actionable = attention_order(
+        [
+            finding
+            for finding in scan.findings
+            if finding.status is not FindingStatus.FALSE_POSITIVE
+        ]
+    )
+    if actionable:
+        lines.append("FINDINGS AT A GLANCE")
+        lines.append(THIN_SEPARATOR)
+        lines.extend(summary_lines(actionable))
+        lines.append("")
+
     lines.append("WHAT NEEDS ATTENTION")
     lines.append(THIN_SEPARATOR)
-    actionable = [
-        finding
-        for finding in scan.findings
-        if finding.status is not FindingStatus.FALSE_POSITIVE
-    ]
     if actionable:
         for finding in actionable:
             lines.append(
-                f"  [{_clean(finding.severity)}] {finding.title} "
+                f"  [{_severity_text(finding.severity)}] {finding.title} "
                 f"({finding.status.label}, confidence {_confidence_text(finding.confidence)})"
             )
     elif _not_analysed(scan):
@@ -323,11 +368,7 @@ def format_final_report(scan: ScanResult) -> str:
     lines.append("RECOMMENDED NEXT STEPS")
     lines.append(THIN_SEPARATOR)
     if actionable:
-        for finding in actionable:
-            if finding.remediation.strip():
-                lines.append(f"  - {finding.remediation.strip()}")
-        if not any(finding.remediation.strip() for finding in actionable):
-            lines.append("  - Review the findings and confirm them before acting.")
+        lines.extend(_advice_lines(actionable))
     elif _not_analysed(scan):
         lines.append(
             "  - Review the listed services yourself. Vulnerability analysis "

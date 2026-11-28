@@ -16,7 +16,7 @@ from ghostsight.intelligence.analysis import Analysis
 from ghostsight.intelligence.nvd_cache import write_cache
 from ghostsight.main import app
 from ghostsight.paths import get_home_dir
-from ghostsight.reporting.generator import get_scans_root
+from ghostsight.reporting.generator import generate_scan_reports, get_scans_root
 from ghostsight.reporting.models import Finding, FindingStatus, ScanResult, Service
 
 runner = CliRunner()
@@ -29,11 +29,7 @@ def save_scan(name: str, **fields: Any) -> None:
     fields.setdefault("target", "127.0.0.1")
     fields.setdefault("scan_id", f"id-{name}")
     scan = ScanResult(started_at=FETCHED, **fields)
-    directory = get_scans_root() / name
-    directory.mkdir(parents=True)
-    (directory / "scan_data.json").write_text(
-        json.dumps(scan.to_dict()), encoding="utf-8"
-    )
+    generate_scan_reports(scan, directory=get_scans_root() / name)
 
 
 def openssh_service() -> Service:
@@ -72,13 +68,14 @@ def test_missing_named_scan_exits_2() -> None:
     assert "No scan with that name was found" in result.output
 
 
-def test_damaged_scan_file_exits_4() -> None:
+def test_scan_missing_from_the_database_exits_4() -> None:
     directory = get_scans_root() / "scan_001"
     directory.mkdir(parents=True)
     (directory / "scan_data.json").write_text("not json", encoding="utf-8")
     result = runner.invoke(app, ["analyse"])
     assert result.exit_code == 4
     assert "Cannot analyse" in result.output
+    assert "ghostsight db import" in result.output
 
 
 def test_missing_cache_says_to_run_nvd_fetch() -> None:

@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from time import sleep
+from typing import NoReturn
 
 import typer
 from rich.console import Console
@@ -16,6 +17,8 @@ from rich.markup import escape
 from rich.table import Table
 
 from ghostsight import __version__
+from ghostsight.database.scan_sync import get_database_path
+from ghostsight.database.store import DatabaseError, load_scan, open_database
 from ghostsight.integrations.metasploit_check import module_supports_check
 from ghostsight.integrations.metasploit_queries import (
     get_module_stats,
@@ -295,6 +298,8 @@ def _start_scan(
 
     try:
         paths = generate_scan_reports(scan_result)
+    except DatabaseError as error:
+        _stop_for_database(error)
     except OSError as error:
         logger.error("Reports could not be written: %s", error)
         error_console.print(f"[red]Could not write the reports:[/red] {escape(str(error))}")
@@ -537,6 +542,8 @@ def _save_analysis(
     _audit("analyse-save", directory.name, True, "Saving the analysis.")
     try:
         generate_scan_reports(updated, directory=directory)
+    except DatabaseError as error:
+        _stop_for_database(error)
     except OSError as error:
         logger.error("Could not save the analysis: %s", error)
         error_console.print(
@@ -568,14 +575,14 @@ def analyse(
     """
     try:
         directory = find_scan_dir(scan_name)
-        scan_result = read_scan_file(directory / SCAN_DATA_FILE)
+        scan_result = _load_scan_from_database(directory)
     except ScanNotFoundError as error:
         logger.error("Could not find a scan: %s", error)
         error_console.print(
             f"[red]Cannot analyse:[/red] {escape(str(error))}", soft_wrap=True
         )
         raise typer.Exit(code=SCAN_NOT_FOUND_EXIT_CODE)
-    except (ScanDataError, OSError) as error:
+    except (DatabaseError, OSError) as error:
         logger.error("Could not read a scan: %s", error)
         error_console.print(
             f"[red]Cannot analyse:[/red] {escape(str(error))}", soft_wrap=True
@@ -621,6 +628,8 @@ def _save_ai_text(scan_result: ScanResult, text: str, directory: Path) -> None:
     _audit("explain-save", directory.name, True, "Saving the AI text.")
     try:
         generate_scan_reports(updated, directory=directory)
+    except DatabaseError as error:
+        _stop_for_database(error)
     except OSError as error:
         logger.error("Could not save the AI text: %s", error)
         error_console.print(
@@ -653,14 +662,14 @@ def explain(
     """
     try:
         directory = find_scan_dir(scan_name)
-        scan_result = read_scan_file(directory / SCAN_DATA_FILE)
+        scan_result = _load_scan_from_database(directory)
     except ScanNotFoundError as error:
         logger.error("Could not find a scan: %s", error)
         error_console.print(
             f"[red]Cannot explain:[/red] {escape(str(error))}", soft_wrap=True
         )
         raise typer.Exit(code=SCAN_NOT_FOUND_EXIT_CODE)
-    except (ScanDataError, OSError) as error:
+    except (DatabaseError, OSError) as error:
         logger.error("Could not read a scan: %s", error)
         error_console.print(
             f"[red]Cannot explain:[/red] {escape(str(error))}", soft_wrap=True
@@ -831,10 +840,10 @@ def _load_scan_for_validation(scan_name: str | None) -> tuple[ScanResult, Path]:
     """Find and read the scan to validate. Exit 2 if missing, 4 if unreadable."""
     try:
         directory = find_scan_dir(scan_name)
-        scan_result = read_scan_file(directory / SCAN_DATA_FILE)
+        scan_result = _load_scan_from_database(directory)
     except ScanNotFoundError as error:
         raise _refuse_validation(str(error), SCAN_NOT_FOUND_EXIT_CODE)
-    except (ScanDataError, OSError) as error:
+    except (DatabaseError, OSError) as error:
         raise _refuse_validation(str(error), ANALYSE_FAILED_EXIT_CODE)
     return scan_result, directory
 
@@ -908,6 +917,29 @@ def _show_check_run(run: CheckRun) -> None:
         _show(f"Skipped: {_printable(note)}")
 
 
+def _load_scan_from_database(directory: Path) -> ScanResult:
+    """Load a scan from the database, using its folder name."""
+    conn = open_database(get_database_path())
+    try:
+        return load_scan(conn, directory.name)
+    finally:
+        conn.close()
+
+
+DATABASE_FAILED_EXIT_CODE = 4
+
+
+def _stop_for_database(error: DatabaseError) -> NoReturn:
+    """Explain a database failure and stop. No report file was written."""
+    logger.error("The scan database could not be used: %s", error)
+    error_console.print(
+        f"[red]Cannot save:[/red] {escape(str(error))} "
+        "No report files were written.",
+        soft_wrap=True,
+    )
+    raise typer.Exit(code=DATABASE_FAILED_EXIT_CODE)
+
+
 def _save_validation(
     scan_result: ScanResult, run: CheckRun, directory: Path
 ) -> None:
@@ -922,6 +954,8 @@ def _save_validation(
         raise typer.Exit(code=SAVE_REFUSED_EXIT_CODE)
     try:
         generate_scan_reports(updated, directory=directory)
+    except DatabaseError as error:
+        _stop_for_database(error)
     except OSError as error:
         logger.error("Validation could not be written: %s", error)
         error_console.print(
@@ -1040,7 +1074,10 @@ def report(
     """
     scan_result = _build_demo_scan(target)
     directory = Path(output) if output else None
-    paths = generate_scan_reports(scan_result, directory=directory)
+    try:
+        paths = generate_scan_reports(scan_result, directory=directory)
+    except DatabaseError as error:
+        _stop_for_database(error)
 
     table = Table(title="GhostSight Report", show_header=False, box=None)
     table.add_row("Scan ID", paths.directory.name)

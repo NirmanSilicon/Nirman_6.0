@@ -125,13 +125,21 @@ def write_scan_data(scan: ScanResult, paths: ReportPaths) -> Path:
 def generate_scan_reports(
     scan: ScanResult, directory: Path | None = None
 ) -> ReportPaths:
-    """Write every report file for a scan and return their paths.
+    """Save a scan to the database, then write every report file.
 
     If directory is None a new numbered scan directory is created.
+    The database is written first. If it fails, DatabaseError is
+    raised before any file is written, so the files and the database
+    never disagree. Folders that are not scan_NNN folders inside the
+    scans root get no database row.
     """
     if directory is None:
         directory = create_scan_directory()
     paths = build_report_paths(directory)
+    # Imported here: the database package imports the reporting package.
+    from ghostsight.database.scan_sync import save_scan_to_database
+
+    save_scan_to_database(scan, directory, get_scans_root())
     directory.mkdir(parents=True, exist_ok=True)
 
     write_scan_data(scan, paths)
