@@ -407,6 +407,56 @@
           "scheduled_dwell_m": 0
         }
       ]
+    },
+    {
+      "train_no": "68001",
+      "train_name": "Howrah–Kharagpur MEMU",
+      "train_class": "PASSENGER",
+      "priority_rank": 4,
+      "direction": "DN",
+      "max_speed_kmph": 70,
+      "halts": [
+        {
+          "station_code": "HWH",
+          "stop_sequence": 1,
+          "sched_arr_min_day": 330,
+          "sched_dep_min_day": 330,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        },
+        {
+          "station_code": "SRC",
+          "stop_sequence": 2,
+          "sched_arr_min_day": 338,
+          "sched_dep_min_day": 340,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "MCA",
+          "stop_sequence": 3,
+          "sched_arr_min_day": 388,
+          "sched_dep_min_day": 390,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "PKU",
+          "stop_sequence": 4,
+          "sched_arr_min_day": 405,
+          "sched_dep_min_day": 407,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "KGP",
+          "stop_sequence": 5,
+          "sched_arr_min_day": 448,
+          "sched_dep_min_day": 448,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        }
+      ]
     }
   ]
 }

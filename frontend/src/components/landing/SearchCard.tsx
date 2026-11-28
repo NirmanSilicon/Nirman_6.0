@@ -22,6 +22,95 @@ import {
   type RecentItem,
 } from './searchConstants';
 
+interface StationOption {
+  code: string;
+  name: string;
+}
+
+const StationUpwardSelect: React.FC<{
+  value: string;
+  placeholder: string;
+  options: StationOption[];
+  onChange: (code: string) => void;
+}> = ({ value, placeholder, options, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointer = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const selected = options.find((o) => o.code === value);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className={`w-full flex items-center justify-between gap-2 pl-3.5 pr-2.5 h-11 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] transition-all cursor-pointer shadow-2xs text-left ${
+          selected ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'
+        }`}
+      >
+        <span className="truncate">
+          {selected ? `${selected.name} (${selected.code})` : placeholder}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 bottom-full mb-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl py-1 max-h-64 overflow-y-auto"
+        >
+          {options.map((s) => {
+            const active = s.code === value;
+            return (
+              <li key={s.code}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(s.code);
+                    setOpen(false);
+                  }}
+                  className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0F294A] text-white font-semibold'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {s.name} ({s.code})
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const TrainCardIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6 sm:w-7 sm:h-7' }) => (
   <svg
     viewBox="0 0 48 48"
@@ -417,33 +506,12 @@ export const SearchCard: React.FC<SearchCardProps> = ({ requestedTab }) => {
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 pl-0.5">
                   FROM
                 </label>
-                <div className="relative">
-                  <select
-                    value={fromStation}
-                    onChange={(e) => handleFromChange(e.target.value)}
-                    className={`w-full appearance-none pl-3.5 pr-8 h-11 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] transition-all cursor-pointer truncate shadow-2xs ${fromStation ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'
-                      }`}
-                  >
-                    <option value="" disabled>
-                      {t.fromPlaceholder}
-                    </option>
-                    <optgroup label="Bhadrak – Puri (ECoR)">
-                      {ecorStations.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Howrah – Kharagpur (SER)">
-                      {serStations.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <StationUpwardSelect
+                  value={fromStation}
+                  placeholder={t.fromPlaceholder}
+                  options={corridorStations}
+                  onChange={handleFromChange}
+                />
               </div>
 
               {/* Swap Stations Button */}
@@ -464,33 +532,12 @@ export const SearchCard: React.FC<SearchCardProps> = ({ requestedTab }) => {
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 pl-0.5">
                   TO
                 </label>
-                <div className="relative">
-                  <select
-                    value={toStation}
-                    onChange={(e) => handleToChange(e.target.value)}
-                    className={`w-full appearance-none pl-3.5 pr-8 h-11 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] transition-all cursor-pointer truncate shadow-2xs ${toStation ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'
-                      }`}
-                  >
-                    <option value="" disabled>
-                      {t.toPlaceholder}
-                    </option>
-                    <optgroup label="Bhadrak – Puri (ECoR)">
-                      {ecorStations.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Howrah – Kharagpur (SER)">
-                      {serStations.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <StationUpwardSelect
+                  value={toStation}
+                  placeholder={t.toPlaceholder}
+                  options={corridorStations}
+                  onChange={handleToChange}
+                />
               </div>
             </div>
 

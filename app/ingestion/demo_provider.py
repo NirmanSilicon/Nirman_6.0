@@ -298,6 +298,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "current_station": None,
                         "next_station": "BCK",
                     },
+                    "68001": {
+                        "name": "Howrah–Kharagpur MEMU",
+                        "direction": "DN",
+                        "priority_rank": 4,
+                        "chainage_km": 65.0,
+                        "speed_kmph": 70.0,
+                        "delay_mins": 0.0,
+                        "status": "RUNNING_NORMAL",
+                        "current_station": None,
+                        "next_station": "PKU",
+                    },
                 }
                 self._injected_freights = {}
                 self.rain_mm_hr = 0.0
@@ -336,6 +347,17 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "status": "RUNNING_NORMAL",
                         "current_station": None,
                         "next_station": "BBS",
+                    },
+                    "58001": {
+                        "name": "Bhadrak-Puri Passenger",
+                        "direction": "DN",
+                        "priority_rank": 4,
+                        "chainage_km": 122.0,
+                        "speed_kmph": 70.0,
+                        "delay_mins": 0.0,
+                        "status": "RUNNING_NORMAL",
+                        "current_station": None,
+                        "next_station": "BRAG",
                     },
                 }
                 self._injected_freights = {}
@@ -1079,34 +1101,38 @@ class DemoSimulationProvider(CorridorDataProvider):
                 blocking_goods = None
 
             # Enforce physical speed drop inside any active goods train block area
-            if not cause_active:
-                if blocking_goods is not None and t["status"] != "AT_STATION_HALT":
-                    g_spd = min(base_speed, float(blocking_goods.get("speed_kmph", 28.0)))
-                    t["speed_kmph"] = g_spd
-                    slow_info = blocking_goods["slowed_trains"].setdefault(
-                        t_no,
-                        {
-                            "slowdown_start_km": float(t["chainage_km"]),
-                            "crawl_secs": 0.0,
-                            "obs_lost_mins": 0.0,
-                        },
-                    )
-                    slow_info["crawl_secs"] += sim_delta_secs
-                    if not blocking_goods["detected"]:
+            if blocking_goods is not None and t["status"] != "AT_STATION_HALT":
+                g_spd = min(base_speed, float(blocking_goods.get("speed_kmph", 28.0)))
+                if cause_active:
+                    g_spd = min(g_spd, float(t["speed_kmph"]))
+                t["speed_kmph"] = g_spd
+                slow_info = blocking_goods["slowed_trains"].setdefault(
+                    t_no,
+                    {
+                        "slowdown_start_km": float(t["chainage_km"]),
+                        "crawl_secs": 0.0,
+                        "obs_lost_mins": 0.0,
+                    },
+                )
+                slow_info["crawl_secs"] += sim_delta_secs
+                if not blocking_goods["detected"]:
+                    if not cause_active:
                         t["status"] = "UNSCHEDULED_SLOWDOWN"
-                        slow_info["obs_lost_mins"] += (sim_delta_secs / 60.0) * max(
-                            0.0, 1.0 - (g_spd / base_speed)
-                        )
-                        if slow_info["crawl_secs"] >= 12.0:
-                            self._evaluate_hidden_goods_detection(blocking_goods, t_no, t, slow_info)
-                    else:
+                    slow_info["obs_lost_mins"] += (sim_delta_secs / 60.0) * max(
+                        0.0, 1.0 - (g_spd / base_speed)
+                    )
+                    if slow_info["crawl_secs"] >= 7.0:
+                        self._evaluate_hidden_goods_detection(blocking_goods, t_no, t, slow_info)
+                else:
+                    if not cause_active:
                         t["status"] = "CRAWLING_FREIGHT_DRAG"
-                        freight_lost = (sim_delta_secs / 60.0) * max(0.0, 1.0 - (g_spd / base_speed))
-                        self._accrued_freight_delays[t_no] = (
-                            self._accrued_freight_delays.get(t_no, 0.0) + freight_lost
-                        )
-                        t["delay_mins"] = self._compute_current_delay(t_no)
-                elif in_freight_zone and t["status"] != "AT_STATION_HALT":
+                    freight_lost = (sim_delta_secs / 60.0) * max(0.0, 1.0 - (g_spd / base_speed))
+                    self._accrued_freight_delays[t_no] = (
+                        self._accrued_freight_delays.get(t_no, 0.0) + freight_lost
+                    )
+                    t["delay_mins"] = self._compute_current_delay(t_no)
+            elif not cause_active:
+                if in_freight_zone and t["status"] != "AT_STATION_HALT":
                     t["status"] = "CRAWLING_FREIGHT_DRAG"
                     t["speed_kmph"] = 29.0
                     freight_lost = (sim_delta_secs / 60.0) * max(0.0, 1.0 - (29.0 / base_speed))
@@ -1197,6 +1223,100 @@ class DemoSimulationProvider(CorridorDataProvider):
                         t["status"] = "RUNNING_NORMAL"
                         t["speed_kmph"] = base_speed
                         t["current_station"] = None
+
+            # Rank 4 two-phase overtake: (1) let Rank 2 pass at BRAG/PKU, then resume; (2) stop at next loop when Rank 1 comes in range (<= 18 km)
+            if t.get("priority_rank") == 4 and not t.get("_r4_overtaken_r1", False):
+                r2_km = float(self._trains.get("12821", {}).get("chainage_km", 0.0))
+                if not t.get("_r4_overtaken_r2", False):
+                    r4_loop_km = 71.0 if self.corridor_id == "SER_HWH_KGP" else 128.0
+                    r4_loop_code = "PKU" if self.corridor_id == "SER_HWH_KGP" else "BRAG"
+                    if r2_km >= r4_loop_km + 3.0:
+                        t["_r4_overtaken_r2"] = True
+                        if not in_freight_zone and not cause_active:
+                            t["status"] = "RUNNING_NORMAL"
+                            t["speed_kmph"] = base_speed
+                        t["current_station"] = None
+                        t["next_station"] = _next_stn("DN", t["chainage_km"], t_no)
+                    elif abs(float(t["chainage_km"]) - r4_loop_km) <= 0.6:
+                        t["chainage_km"] = r4_loop_km
+                        t["status"] = "AT_STATION_HALT"
+                        t["current_station"] = r4_loop_code
+                        t["speed_kmph"] = 0.0
+                        self._accrued_loop_delays[t_no] = (
+                            self._accrued_loop_delays.get(t_no, 0.0) + (sim_delta_secs / 60.0)
+                        )
+                        t["delay_mins"] = self._compute_current_delay(t_no)
+                        continue
+                else:
+                    # Phase 2: Rank 2 already passed; yield to Rank 1 (22895) only when it comes within 18 km of next loop
+                    if "_r4_r1_loop_km" not in t:
+                        next_loop = next(
+                            (
+                                s
+                                for s in stations_asc
+                                if float(s["chainage_km"]) >= float(t["chainage_km"]) + 0.5
+                                and s.get("passenger_loops_dn", 0) > 0
+                            ),
+                            None,
+                        )
+                        if next_loop is not None:
+                            t["_r4_r1_loop_km"] = float(next_loop["chainage_km"])
+                            t["_r4_r1_loop_code"] = str(next_loop["station_code"])
+                        else:
+                            t["_r4_overtaken_r1"] = True
+
+                    if not t.get("_r4_overtaken_r1", False):
+                        r1_loop_km = float(t["_r4_r1_loop_km"])
+                        r1_loop_code = str(t["_r4_r1_loop_code"])
+                        if vande_km >= r1_loop_km + 3.0:
+                            t["_r4_overtaken_r1"] = True
+                            if not in_freight_zone and not cause_active:
+                                t["status"] = "RUNNING_NORMAL"
+                                t["speed_kmph"] = base_speed
+                            t["current_station"] = None
+                            t["next_station"] = _next_stn("DN", t["chainage_km"], t_no)
+                        elif (
+                            t["status"] == "AT_STATION_HALT"
+                            and t.get("current_station") == r1_loop_code
+                            and float(t["chainage_km"]) >= r1_loop_km
+                        ) or (0.0 <= (r1_loop_km - vande_km) <= 18.0):
+                            if float(t["chainage_km"]) >= r1_loop_km:
+                                t["chainage_km"] = r1_loop_km
+                                t["status"] = "AT_STATION_HALT"
+                                t["current_station"] = r1_loop_code
+                                t["speed_kmph"] = 0.0
+                                self._accrued_loop_delays[t_no] = (
+                                    self._accrued_loop_delays.get(t_no, 0.0) + (sim_delta_secs / 60.0)
+                                )
+                                t["delay_mins"] = self._compute_current_delay(t_no)
+                                continue
+                            if not in_freight_zone and not cause_active:
+                                t["speed_kmph"] = 45.0 if (r1_loop_km - float(t["chainage_km"])) < 3.0 else 55.0
+                                t["status"] = "RUNNING_NORMAL"
+                            t["current_station"] = None
+                            t["next_station"] = r1_loop_code
+                            new_km = min(r1_loop_km, float(t["chainage_km"]) + float(t["speed_kmph"]) * delta_hours)
+                            t["chainage_km"] = round(new_km, 2)
+                            if t["chainage_km"] >= r1_loop_km:
+                                t["status"] = "AT_STATION_HALT"
+                                t["current_station"] = r1_loop_code
+                                t["speed_kmph"] = 0.0
+                            continue
+                        elif float(t["chainage_km"]) >= r1_loop_km:
+                            next_loop = next(
+                                (
+                                    s
+                                    for s in stations_asc
+                                    if float(s["chainage_km"]) > float(t["chainage_km"]) + 0.8
+                                    and s.get("passenger_loops_dn", 0) > 0
+                                ),
+                                None,
+                            )
+                            if next_loop is not None:
+                                t["_r4_r1_loop_km"] = float(next_loop["chainage_km"])
+                                t["_r4_r1_loop_code"] = str(next_loop["station_code"])
+                            else:
+                                t["_r4_overtaken_r1"] = True
 
             # If train is halted at a commercial station, dwell for its scheduled duration
             if t["status"] == "AT_STATION_HALT":
