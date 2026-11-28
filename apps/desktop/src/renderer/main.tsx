@@ -479,12 +479,29 @@ function App(): React.JSX.Element {
     }
   };
 
+  const activeSchemeMeta = schemes.find((s) => s.scheme_id === schemeId);
+  const stepIndex = auditResult
+    ? 4
+    : auditStatus === "running"
+    ? 3
+    : appSession?.slot_statuses?.some((s) => s.satisfied)
+    ? 2
+    : documents.length > 0
+    ? 1
+    : 0;
+
   return (
     <main className="app-shell">
       {/* Sidebar Controls */}
-      <aside className="sidebar">
+      <aside className="sidebar" aria-label="Workspace controls">
         <div className="brand">
-          <div className="brand-mark">D</div>
+          <div className="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <polyline points="9 15 11 17 15 13" />
+            </svg>
+          </div>
           <div>
             <strong>DocuReady</strong>
             <span>EVIDENCE WORKSPACE</span>
@@ -656,7 +673,13 @@ function App(): React.JSX.Element {
       <section className="main-panel">
         <header className="topbar">
           <div className="topbar-left">
-            <span className="topbar-breadcrumb">DOCUREADY DESKTOP / WORKSPACE</span>
+            <div className="topbar-title-row">
+              <span className="topbar-breadcrumb">DOCUREADY DESKTOP</span>
+              <span className="topbar-sep" aria-hidden="true">/</span>
+              <span className="topbar-scheme-name">
+                {activeSchemeMeta?.display_name || schemeId}
+              </span>
+            </div>
             {auditResult && (
               <span className="packet-badge">Packet: {auditResult.packet_id}</span>
             )}
@@ -665,7 +688,7 @@ function App(): React.JSX.Element {
           <div className="topbar-right">
             {auditResult && (
               <div className="readiness-header-pill">
-                <span className="readiness-label">READINESS SCORE</span>
+                <span className="readiness-label">READINESS</span>
                 <span className="readiness-score-val">
                   <strong>{auditResult.readiness_score}</strong>/100
                 </span>
@@ -687,7 +710,7 @@ function App(): React.JSX.Element {
               onClick={handleOpenDiagnostics}
               title="System & Runtime Diagnostics"
             >
-              Diagnostics ⚙
+              Diagnostics
             </button>
 
             <button
@@ -701,11 +724,30 @@ function App(): React.JSX.Element {
           </div>
         </header>
 
+        {/* Workflow Progress Stepper */}
+        <nav className="workflow-stepper" aria-label="Verification workflow progress">
+          {[
+            "1. Stage Documents",
+            "2. Validate Slots",
+            "3. Run Pre-Flight Audit",
+            "4. Inspect & Export"
+          ].map((label, idx) => {
+            const stateClass =
+              idx < stepIndex ? "step-done" : idx === stepIndex ? "step-active" : "step-pending";
+            return (
+              <div key={label} className={`workflow-step ${stateClass}`}>
+                <span className="step-dot" aria-hidden="true" />
+                <span className="step-label">{label}</span>
+              </div>
+            );
+          })}
+        </nav>
+
         {/* Statutory Advisory Banner */}
         <div className="disclaimer-strip" role="note">
-          <span className="disclaimer-icon">⚖️</span>
+          <span className="disclaimer-pill">OFFLINE PRE-FLIGHT</span>
           <span className="disclaimer-text">
-            <strong>Applicant Pre-Flight Verification:</strong> Offline clerical assistance only. Does not constitute official government certification or guaranteed portal acceptance.
+            <strong>Applicant Clerical Assistance:</strong> Local verification only. Does not constitute official government certification or guaranteed portal acceptance.
           </span>
         </div>
 

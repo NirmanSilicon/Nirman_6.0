@@ -235,69 +235,103 @@ export const EvidenceViewer: React.FC<EvidenceViewerProps> = ({
   });
 
   return (
-    <section className="evidence-viewer-panel" ref={containerRef}>
+    <section
+      className="evidence-viewer-panel"
+      ref={containerRef}
+      aria-label="Document evidence viewer"
+    >
       {/* Viewer Toolbar */}
       <div className="viewer-toolbar">
-        <div className="toolbar-group page-controls">
-          <button
-            type="button"
-            className="toolbar-btn"
-            onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-            disabled={currentPage <= 1 || isLoading}
-            title="Previous Page"
-          >
-            ◀
-          </button>
-          <span className="page-indicator">
-            Page <strong>{currentPage}</strong> of <strong>{numPages}</strong>
-          </span>
-          <button
-            type="button"
-            className="toolbar-btn"
-            onClick={() => setCurrentPage((p) => Math.min(p + 1, numPages))}
-            disabled={currentPage >= numPages || isLoading}
-            title="Next Page"
-          >
-            ▶
-          </button>
+        <div className="toolbar-doc-meta">
+          {document ? (
+            <>
+              <span className="toolbar-doc-name" title={document.name}>
+                {document.name}
+              </span>
+              <span className="toolbar-highlight-count">
+                {pageEvidence.length > 0
+                  ? `${pageEvidence.length} highlight${pageEvidence.length === 1 ? "" : "s"}`
+                  : "No located boxes"}
+              </span>
+            </>
+          ) : (
+            <span className="toolbar-doc-placeholder">Evidence Canvas</span>
+          )}
         </div>
 
-        <div className="toolbar-group zoom-controls">
-          <button
-            type="button"
-            className="toolbar-btn"
-            onClick={handleZoomOut}
-            disabled={scale <= 0.5 || isLoading}
-            title="Zoom Out"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn zoom-level"
-            onClick={handleResetZoom}
-            title="Reset Zoom to 100%"
-          >
-            {Math.round(scale * 100)}%
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            onClick={handleZoomIn}
-            disabled={scale >= 3.0 || isLoading}
-            title="Zoom In"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn btn-secondary"
-            onClick={handleFitToWidth}
-            disabled={isLoading}
-            title="Fit to Width"
-          >
-            Fit Width
-          </button>
+        <div className="toolbar-controls-row">
+          <div className="toolbar-group page-controls">
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+              disabled={!document || currentPage <= 1 || isLoading}
+              title="Previous Page"
+              aria-label="Previous Page"
+            >
+              ‹
+            </button>
+            <span className="page-indicator">
+              {document ? (
+                <>
+                  Page <strong>{currentPage}</strong> / <strong>{numPages}</strong>
+                </>
+              ) : (
+                "No page"
+              )}
+            </span>
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={() => setCurrentPage((p) => Math.min(p + 1, numPages))}
+              disabled={!document || currentPage >= numPages || isLoading}
+              title="Next Page"
+              aria-label="Next Page"
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="toolbar-group zoom-controls">
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={handleZoomOut}
+              disabled={!document || scale <= 0.5 || isLoading}
+              title="Zoom Out"
+              aria-label="Zoom Out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn zoom-level"
+              onClick={handleResetZoom}
+              disabled={!document}
+              title="Reset Zoom to 100%"
+            >
+              {Math.round(scale * 100)}%
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={handleZoomIn}
+              disabled={!document || scale >= 3.0 || isLoading}
+              title="Zoom In"
+              aria-label="Zoom In"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn btn-secondary"
+              onClick={handleFitToWidth}
+              disabled={!document || isLoading}
+              title="Fit to Width"
+            >
+              Fit Width
+            </button>
+          </div>
         </div>
       </div>
 
@@ -305,18 +339,19 @@ export const EvidenceViewer: React.FC<EvidenceViewerProps> = ({
       <div className="viewer-stage">
         {!document ? (
           <div className="empty-stage-message">
-            <p className="primary-text">Select a document from the left panel to inspect.</p>
+            <div className="empty-stage-badge">Evidence Provenance Canvas</div>
+            <p className="primary-text">Select a document from Packet Documents to inspect.</p>
             <p className="sub-text">
-              Document text and exact evidence bounding boxes will render here.
+              Local PDF pages, scanned images, and located evidence bounding boxes render here.
             </p>
           </div>
         ) : isLoading ? (
-          <div className="loading-stage">
-            <div className="spinner"></div>
+          <div className="loading-stage" role="status" aria-live="polite">
+            <div className="spinner" aria-hidden="true"></div>
             <p>Rendering {document.name}...</p>
           </div>
         ) : loadError ? (
-          <div className="error-stage">
+          <div className="error-stage" role="alert">
             <p className="error-title">Unable to render document</p>
             <p className="error-desc">{loadError}</p>
           </div>

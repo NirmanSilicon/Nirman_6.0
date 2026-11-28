@@ -13,20 +13,20 @@ export interface FindingPanelProps {
   onInspectEvidence: (evidence: NormalizedEvidenceItem) => void;
 }
 
-function getStatusPresentation(status: string): { label: string; icon: string; className: string } {
+function getStatusPresentation(status: string): { label: string; className: string } {
   switch (status.toUpperCase()) {
     case "PASS":
-      return { label: "PASS", icon: "✅", className: "pass" };
+      return { label: "PASS", className: "pass" };
     case "WARN":
-      return { label: "WARN", icon: "⚠️", className: "warn" };
+      return { label: "WARN", className: "warn" };
     case "REVIEW":
     case "MANUAL_REVIEW":
-      return { label: "REVIEW", icon: "🔍", className: "review" };
+      return { label: "REVIEW", className: "review" };
     case "MISSING":
-      return { label: "MISSING", icon: "🚫", className: "fail" };
+      return { label: "MISSING", className: "fail" };
     case "FAIL":
     default:
-      return { label: "FAIL", icon: "❌", className: "fail" };
+      return { label: "FAIL", className: "fail" };
   }
 }
 
@@ -79,7 +79,10 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
   return (
     <section className="finding-panel" role="region" aria-label="Audit findings and explainability">
       <div className="panel-header">
-        <h3 className="panel-title">Findings & Explainability</h3>
+        <div className="panel-title-group">
+          <h3 className="panel-title">Findings &amp; Explainability</h3>
+          <span className="panel-subtitle">Traceable rule checks</span>
+        </div>
         <span className="badge count-badge">{findings.length} Total</span>
       </div>
 
@@ -93,7 +96,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             className={`filter-pill ${statusFilter === "ALL" ? "active" : ""}`}
             onClick={() => setStatusFilter("ALL")}
           >
-            ALL ({counts.all})
+            All ({counts.all})
           </button>
           <button
             type="button"
@@ -102,7 +105,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             className={`filter-pill fail ${statusFilter === "FAIL" ? "active" : ""}`}
             onClick={() => setStatusFilter("FAIL")}
           >
-            ❌ FAIL ({counts.fail})
+            Fail ({counts.fail})
           </button>
           <button
             type="button"
@@ -111,7 +114,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             className={`filter-pill warn ${statusFilter === "WARN" ? "active" : ""}`}
             onClick={() => setStatusFilter("WARN")}
           >
-            ⚠️ WARN ({counts.warn})
+            Warn ({counts.warn})
           </button>
           <button
             type="button"
@@ -120,7 +123,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             className={`filter-pill review ${statusFilter === "REVIEW" || statusFilter === "MANUAL_REVIEW" ? "active" : ""}`}
             onClick={() => setStatusFilter("REVIEW")}
           >
-            🔍 REVIEW ({counts.review})
+            Review ({counts.review})
           </button>
           <button
             type="button"
@@ -129,7 +132,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             className={`filter-pill pass ${statusFilter === "PASS" ? "active" : ""}`}
             onClick={() => setStatusFilter("PASS")}
           >
-            ✅ PASS ({counts.pass})
+            Pass ({counts.pass})
           </button>
         </div>
 
@@ -158,9 +161,16 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
 
       {/* Findings List */}
       <div className="findings-list" id="findings-list">
-        {filteredFindings.length === 0 ? (
+        {findings.length === 0 ? (
+          <div className="empty-state finding-empty-state">
+            <p className="empty-title">No findings generated yet</p>
+            <p className="empty-hint">
+              Stage your documents and run <strong>Run Pre-Flight Audit</strong> to inspect rule-by-rule findings and evidence links.
+            </p>
+          </div>
+        ) : filteredFindings.length === 0 ? (
           <div className="empty-state">
-            <p>No findings match the selected filter criteria.</p>
+            <p className="empty-hint">No findings match the selected filter criteria.</p>
           </div>
         ) : (
           filteredFindings.map((finding) => {
@@ -174,7 +184,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             const isMissing = finding.status === "MISSING" || finding.rule_id.startsWith("RULE-DOC");
 
             return (
-              <div
+              <article
                 key={finding.rule_id}
                 id={`finding-${finding.rule_id}`}
                 className={`finding-card ${pres.className} ${isSelected ? "selected" : ""}`}
@@ -193,7 +203,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                 <div className="finding-header">
                   <div className="finding-badges">
                     <span className={`status-badge status-${pres.className}`}>
-                      {pres.icon} {pres.label}
+                      {pres.label}
                     </span>
                     <span className={`severity-badge severity-${finding.severity?.toLowerCase() || "info"}`}>
                       {finding.severity}
@@ -234,7 +244,6 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                 {isReview && (
                   <div className="review-guidance-callout" role="alert">
                     <div className="callout-header">
-                      <span className="callout-icon">🔍</span>
                       <strong>Human Review Required (Conservative Abstention)</strong>
                     </div>
                     <p className="callout-body">{getReviewGuidance(finding.reason_code)}</p>
@@ -245,7 +254,6 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                 {isMissing && finding.status === "MISSING" && (
                   <div className="missing-doc-callout" role="alert">
                     <div className="callout-header">
-                      <span className="callout-icon">🚫</span>
                       <strong>Statutory Document Missing</strong>
                     </div>
                     <p className="callout-body">
@@ -256,14 +264,14 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
 
                 {finding.statutory_reference && (
                   <div className="statutory-reference">
-                    <span className="ref-icon">📜</span>
+                    <span className="ref-kicker">Rule Ref</span>
                     <span className="ref-text">{finding.statutory_reference}</span>
                   </div>
                 )}
 
                 {finding.remediation && (
                   <div className="remediation-block">
-                    <strong className="remediation-label">Remediation Action:</strong>
+                    <strong className="remediation-label">Next Step</strong>
                     <p className="remediation-text">{finding.remediation}</p>
                   </div>
                 )}
@@ -279,7 +287,6 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
 
                   {findingEvidence.length === 0 ? (
                     <div className="unlocated-evidence-notice">
-                      <span className="notice-icon">ℹ️</span>
                       <span className="notice-text">
                         No visual evidence provenance available for this finding (e.g. absent document or non-extracted field).
                       </span>
@@ -290,7 +297,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                         <div key={ev.id} className="evidence-item-card">
                           <div className="evidence-item-header">
                             <span className="evidence-doc-name">
-                              📄 {ev.fileName || ev.documentType}
+                              {ev.fileName || ev.documentType}
                               {ev.pageNumber !== null && ` (Page ${ev.pageNumber})`}
                             </span>
                             <span className="extraction-method-tag">
@@ -320,7 +327,7 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                     </div>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })
         )}
