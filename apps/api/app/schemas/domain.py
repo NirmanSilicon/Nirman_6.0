@@ -354,6 +354,73 @@ class UploadUrlResponse(BaseModel):
     max_bytes: int
 
 
+class VerificationFileSummary(BaseModel):
+    detected_format: str | None = None
+    file_size_bytes: int | None = None
+    is_decodable: bool | None = None
+    issues: list[str] = Field(default_factory=list)
+
+
+class VerificationExifSummary(BaseModel):
+    camera_make: str | None = None
+    camera_model: str | None = None
+    software: str | None = None
+    datetime_original: str | None = None
+    gps_latitude: float | None = None
+    gps_longitude: float | None = None
+    gps_altitude: float | None = None
+    image_width: int | None = None
+    image_height: int | None = None
+
+
+class ImageVerificationOut(BaseModel):
+    """Advisory image authenticity and location verification result.
+
+    IMPORTANT: These findings are advisory only. They assist human reviewers
+    but cannot conclusively prove or disprove image authenticity.
+    """
+
+    file_integrity: str
+    metadata_status: str
+    location_status: str
+    location_match_distance_meters: float | None = None
+    capture_time_status: str
+    manipulation_assessment: str
+    manipulation_indicators: list[str] = Field(default_factory=list)
+    ai_generated_screening: str
+    provenance_status: str
+    overall_status: str
+    exif_summary: VerificationExifSummary = Field(default_factory=VerificationExifSummary)
+    file_summary: VerificationFileSummary = Field(default_factory=VerificationFileSummary)
+    limitations: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+
+
+class VideoVerificationOut(BaseModel):
+    """Advisory video authenticity verification result.
+
+    IMPORTANT: These findings are advisory only. They assist human reviewers
+    but cannot conclusively prove or disprove video authenticity.
+    """
+
+    file_integrity: str
+    metadata_status: str
+    duration_seconds: float | None = None
+    frame_rate: float | None = None
+    resolution: str | None = None
+    has_audio: bool = False
+    codec: str | None = None
+    container_format: str | None = None
+    manipulation_assessment: str
+    manipulation_indicators: list[str] = Field(default_factory=list)
+    ai_generated_screening: str
+    camera_source_verified: bool = False
+    provenance_status: str
+    overall_status: str
+    limitations: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+
+
 class VideoOut(BaseModel):
     id: uuid.UUID
     camera_id: uuid.UUID | None
@@ -372,6 +439,7 @@ class VideoOut(BaseModel):
     uploaded_by: uuid.UUID
     created_at: datetime
     is_demo: bool
+    verification_result: dict[str, Any] | None = None
 
 
 class JobOut(BaseModel):

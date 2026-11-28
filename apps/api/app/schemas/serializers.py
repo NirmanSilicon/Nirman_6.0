@@ -210,6 +210,7 @@ def video_out(video: Video) -> VideoOut:
         uploaded_by=video.uploaded_by,
         created_at=video.created_at,
         is_demo=video.is_demo,
+        verification_result=getattr(video, "verification_result", None),
     )
 
 

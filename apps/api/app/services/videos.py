@@ -377,3 +377,68 @@ def video_counts(ctx: RequestContext) -> dict[str, int]:
         select(Video.status, func.count()).group_by(Video.status)
     ).all()
     return {str(status): int(count) for status, count in rows}
+
+
+def run_video_verification(ctx: RequestContext, video_id: uuid.UUID) -> dict:
+    """
+    Run the advisory video authenticity pipeline and persist the result.
+
+    The original file is never modified.  Forensic inspection operates on a
+    temporary copy streamed from private storage.  Results are advisory only
+    and must never be treated as definitive proof of authenticity.
+    """
+    ctx.require("video:read")
+    video = ctx.session.get(Video, video_id)
+    if video is None:
+        from app.core.errors import NotFound
+        raise NotFound("Video not found.")
+
+    from app.services.evidence_verification import verify_video
+
+    registered_camera_id = str(video.camera_id) if video.camera_id else None
+
+    try:
+        storage = get_storage()
+        stream = storage.open_stream(video.storage_key)
+        try:
+            data = stream.read()
+        finally:
+            stream.close()
+    except Exception as exc:
+        logger.warning(
+            "verification_storage_read_failed video=%s error=%s", video_id, exc
+        )
+        data = b""
+
+    result = verify_video(
+        data,
+        video.original_filename,
+        registered_camera_id=registered_camera_id,
+    )
+    result_dict = result.to_dict()
+
+    # Persist the advisory result — this never blocks or gates the upload.
+    video.verification_result = result_dict
+    ctx.session.flush()
+
+    record_audit(
+        ctx.session,
+        organization_id=ctx.organization_id,
+        actor_id=ctx.user_id,
+        actor_label=ctx.principal.email,
+        action="video.verification_run",
+        entity_type="video",
+        entity_id=video.id,
+        request_id=ctx.request_id,
+        summary=(
+            f"Advisory verification complete: "
+            f"integrity={result_dict.get('file_integrity')} "
+            f"manipulation={result_dict.get('manipulation_assessment')} "
+            f"overall={result_dict.get('overall_status')}"
+        ),
+        metadata={
+            "overall_status": result_dict.get("overall_status"),
+            "file_integrity": result_dict.get("file_integrity"),
+        },
+    )
+    return result_dict

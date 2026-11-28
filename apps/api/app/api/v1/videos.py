@@ -12,12 +12,14 @@ from app.schemas.common import Envelope, ok, paginate
 from app.schemas.domain import (
     EvidenceOut,
     EvidenceUrlOut,
+    ImageVerificationOut,
     JobOut,
     PlaybackUrlOut,
     ProcessVideoRequest,
     UploadUrlRequest,
     UploadUrlResponse,
     VideoOut,
+    VideoVerificationOut,
 )
 from app.schemas.serializers import evidence_out, job_out, video_out
 from app.services import videos as video_service
@@ -172,3 +174,104 @@ def evidence_url(
         ),
         request,
     )
+
+
+# ---------------------------------------------------------------------------
+# Evidence authenticity verification endpoints
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/videos/{video_id}/verification",
+    response_model=Envelope[VideoVerificationOut],
+    summary="Advisory video authenticity verification result",
+    description=(
+        "Returns the stored advisory forensic verification result for a video. "
+        "Results are NEVER definitive proof of authenticity. "
+        "They are advisory findings to assist human reviewers."
+    ),
+)
+def get_video_verification(
+    video_id: uuid.UUID, request: Request, ctx: RequestContext = CurrentContext
+) -> Envelope[VideoVerificationOut]:
+    """Return the cached verification result for a video upload."""
+    ctx.require("video:read")
+    video = ctx.session.get(Video, video_id)
+    if video is None:
+        raise NotFound("Video not found.")
+
+    vr = getattr(video, "verification_result", None)
+    if not vr:
+        # No result yet — trigger an advisory check and return a pending result.
+        return ok(
+            VideoVerificationOut(
+                file_integrity="pending",
+                metadata_status="pending",
+                manipulation_assessment="pending",
+                ai_generated_screening="inconclusive",
+                provenance_status="unverified",
+                overall_status="requires_human_review",
+                limitations=[
+                    "verification_not_yet_run",
+                    "process_the_video_to_generate_findings",
+                ],
+            ),
+            request,
+        )
+    return ok(VideoVerificationOut(**vr), request)
+
+
+@router.post(
+    "/videos/{video_id}/verify",
+    response_model=Envelope[VideoVerificationOut],
+    summary="Run advisory video authenticity verification",
+    description=(
+        "Runs the advisory forensic verification pipeline on the stored video. "
+        "Results are advisory only and assist human reviewers. "
+        "They cannot conclusively prove or disprove authenticity."
+    ),
+)
+def run_video_verification(
+    video_id: uuid.UUID, request: Request, ctx: RequestContext = CurrentContext
+) -> Envelope[VideoVerificationOut]:
+    """Trigger and store advisory verification for a video."""
+    ctx.require("video:read")
+    result = video_service.run_video_verification(ctx, video_id)
+    return ok(VideoVerificationOut(**result), request)
+
+
+@router.get(
+    "/evidence/{evidence_id}/verification",
+    response_model=Envelope[ImageVerificationOut],
+    summary="Advisory image evidence authenticity result",
+    description=(
+        "Returns the stored advisory forensic verification result for image evidence. "
+        "Results are NEVER definitive proof of authenticity."
+    ),
+)
+def get_evidence_verification(
+    evidence_id: uuid.UUID, request: Request, ctx: RequestContext = CurrentContext
+) -> Envelope[ImageVerificationOut]:
+    """Return the cached image verification result for evidence."""
+    ctx.require("evidence:read")
+    evidence = ctx.session.get(Evidence, evidence_id)
+    if evidence is None:
+        raise NotFound("Evidence not found.")
+
+    vr = getattr(evidence, "verification_result", None)
+    if not vr:
+        return ok(
+            ImageVerificationOut(
+                file_integrity="pending",
+                metadata_status="pending",
+                location_status="unverifiable",
+                capture_time_status="pending",
+                manipulation_assessment="pending",
+                ai_generated_screening="inconclusive",
+                provenance_status="unverified",
+                overall_status="requires_human_review",
+                limitations=["verification_not_yet_run"],
+            ),
+            request,
+        )
+    return ok(ImageVerificationOut(**vr), request)
