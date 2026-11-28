@@ -1,0 +1,10 @@
+{
+  "model_id": "model_gc10det",
+  "dataset_id": "gc10det",
+  "name": "GC10-DET Defect Detector",
+  "algorithm": "TinySingleBoxDetector (PyTorch)",
+  "version": "v1.0.0",
+  "artifact_path": "C:\\Users\\ASUS\\AGENTGUARD-5.0\\models\\gc10det\\model.pt",
+  "status": "COMPLETED",
+  "last_trained_at": "2026-11-28T21:59:31.760831+00:00"
+}

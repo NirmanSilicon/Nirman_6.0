@@ -1,0 +1,104 @@
+{
+  "dataset_id": "neu_surface_defect",
+  "task": "visual_classification",
+  "is_sampled": true,
+  "test_metrics": {
+    "accuracy": 0.6667,
+    "precision_macro": 0.7125,
+    "recall_macro": 0.6694,
+    "f1_macro": 0.6423,
+    "roc_auc_macro": 0.8888,
+    "confusion_matrix": [
+      [
+        5,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        2,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        5,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1,
+        3
+      ]
+    ],
+    "per_class": {
+      "crazing": {
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1_score": 0.9091,
+        "support": 5
+      },
+      "inclusion": {
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1_score": 0.4,
+        "support": 4
+      },
+      "patches": {
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1_score": 0.8,
+        "support": 4
+      },
+      "pitted_surface": {
+        "precision": 0.4,
+        "recall": 0.3333,
+        "f1_score": 0.3636,
+        "support": 6
+      },
+      "rolled-in_scale": {
+        "precision": 0.625,
+        "recall": 0.8333,
+        "f1_score": 0.7143,
+        "support": 6
+      },
+      "scratches": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1_score": 0.6667,
+        "support": 5
+      }
+    },
+    "evaluated_samples": 30
+  },
+  "best_val_f1_macro": 0.8415,
+  "duration_seconds": 15.39,
+  "evaluated_at": "2026-11-28T21:58:03.015311+00:00"
+}

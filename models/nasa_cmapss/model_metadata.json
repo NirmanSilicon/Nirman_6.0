@@ -1,0 +1,10 @@
+{
+  "model_id": "model_nasa_cmapss",
+  "dataset_id": "nasa_cmapss",
+  "name": "NASA CMAPSS RUL Estimator",
+  "algorithm": "HistGradientBoostingRegressor",
+  "version": "v1.0.3",
+  "artifact_path": "C:\\Users\\ASUS\\AGENTGUARD-5.0\\models\\nasa_cmapss\\model.joblib",
+  "status": "COMPLETED",
+  "last_trained_at": "2026-11-28T21:39:08.422013+00:00"
+}

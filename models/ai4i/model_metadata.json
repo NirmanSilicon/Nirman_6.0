@@ -1,0 +1,10 @@
+{
+  "model_id": "model_ai4i",
+  "dataset_id": "ai4i",
+  "name": "ai4i Predictive Classifier",
+  "algorithm": "RandomForest",
+  "version": "v1.0.4",
+  "artifact_path": "C:\\Users\\ASUS\\AGENTGUARD-5.0\\models\\ai4i\\model.joblib",
+  "status": "COMPLETED",
+  "last_trained_at": "2026-11-28T21:37:58.813748+00:00"
+}

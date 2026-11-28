@@ -1,0 +1,7 @@
+{
+  "dataset_id": "ai4i",
+  "train_count": 210,
+  "val_count": 45,
+  "test_count": 45,
+  "num_features": 7
+}
