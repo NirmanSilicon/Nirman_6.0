@@ -1,0 +1,8 @@
+{
+  // Build-only config. Deployment goes through Freebuff Sites, which injects
+  // APP_ORIGIN; no DEV_AUTH here.
+  "name": "mediqueue",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true }
+}
