@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1726">
+  <link rel="icon" type="image/png" href="/assets/docuready-logo.png">
+  <link rel="apple-touch-icon" href="/assets/docuready-logo.png">
+  <meta name="description" content="DocuReady is an offline-first, deterministic desktop document-readiness assistant for scholarship and public-benefit applicants in India.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DocuReady — Be ready before you submit">
+  <meta property="og:description" content="A local-first desktop assistant that checks consistency across application documents, anchors findings to source evidence, and explains what needs attention.">
+  <meta property="og:image" content="/assets/docuready-logo.png">
+  <title>DocuReady — Be ready before you submit</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #132033;
+      --muted: #526173;
+      --paper: #f5f2eb;
+      --white: #fffefa;
+      --surface-elevated: #f1ede3;
+      --navy: #0d1726;
+      --navy-mid: #142438;
+      --navy-soft: #1b314b;
+      --teal: #137b73;
+      --teal-bright: #5ce0c8;
+      --teal-soft: #e3f3ef;
+      --primary: #1565c0;
+      --primary-hover: #0d47a1;
+      --gold: #d4a14c;
+      --line: #e2dcd0;
+      --line-strong: #cfc6b5;
+      --pass: #1e7d32;
+      --pass-bg: #e8f5e9;
+      --fail: #c62828;
+      --fail-bg: #ffebee;
+      --review: #ef6c00;
+      --review-bg: #fff3e0;
+      --missing: #6a1b9a;
+      --missing-bg: #f3e5f5;
+      --shadow-sm: 0 4px 16px rgba(13, 23, 38, .06);
+      --shadow-md: 0 22px 54px rgba(13, 23, 38, .14);
+      --shadow-glow: 0 28px 70px rgba(8, 17, 29, .45);
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 26px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: var(--font-sans);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; }
+    code {
+      font-family: var(--font-mono);
+      font-size: .86em;
+      background: rgba(19, 32, 51, .06);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    a:focus-visible, button:focus-visible, summary:focus-visible, label:focus-visible, input:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      z-index: 100;
+      border-radius: 0 0 8px 0;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .skip-link:focus { left: 0; }
+    .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+
+    /* Navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(245, 242, 235, .86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 220, 208, .75);
+      transition: background .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .site-header.is-scrolled {
+      background: rgba(255, 254, 250, .94);
+      border-bottom-color: var(--line-strong);
+      box-shadow: 0 8px 28px rgba(13, 23, 38, .08);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 74px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--navy);
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      font-size: 1.15rem;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--white);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-tag {
+      display: block;
+      font-size: .7rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .02em;
+    }
+    .navlinks {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .9rem;
+      font-weight: 600;
+      color: #3f4f63;
+    }
+    .navlinks a {
+      text-decoration: none;
+      padding: 8px 13px;
+      min-height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      transition: color .15s ease, background .15s ease;
+    }
+    .navlinks a:hover { color: var(--navy); background: rgba(19, 123, 115, .09); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: .92rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease, border-color .18s ease;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-primary:hover { background: var(--navy-soft); box-shadow: var(--shadow-sm); }
+    .btn-hero-cta {
+      background: linear-gradient(135deg, #f8f4ea 0%, #e6f4f1 100%);
+      color: var(--navy);
+      box-shadow: 0 10px 26px rgba(8, 17, 29, .28);
+    }
+    .btn-hero-cta:hover {
+      background: #ffffff;
+      box-shadow: 0 14px 32px rgba(92, 224, 200, .25);
+    }
+    .btn-outline-light {
+      background: rgba(255, 255, 255, .06);
+      color: #f4f7f9;
+      border-color: rgba(255, 255, 255, .28);
+      backdrop-filter: blur(8px);
+    }
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, .14);
+      border-color: rgba(92, 224, 200, .55);
+    }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover { background: #0f635c; box-shadow: 0 12px 26px rgba(19, 123, 115, .24); }
+
+    /* Mobile CSS-only drawer */
+    .mobile-menu { display: none; }
+    .mobile-menu summary {
+      list-style: none;
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 15px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--white);
+      font-weight: 700;
+      font-size: .88rem;
+      cursor: pointer;
+    }
+    .mobile-menu summary::-webkit-details-marker { display: none; }
+    .mobile-drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 74px;
+      background: rgba(255, 254, 250, .98);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line-strong);
+      padding: 16px 20px 22px;
+      box-shadow: var(--shadow-md);
+      display: grid;
+      gap: 6px;
+    }
+    .mobile-drawer a {
+      text-decoration: none;
+      font-weight: 650;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .mobile-drawer a:hover { background: var(--surface-elevated); }
+
+    /* ==========================================================================
+       PHASE 3: ART-DIRECTED HERO WITH LAYERED GRADIENTS & 3D WORKSPACE STAGE
+       ========================================================================== */
+    .hero {
+      position: relative;
+      margin-top: 22px;
+      padding: clamp(32px, 5vw, 62px);
+      border-radius: var(--radius-lg);
+      color: #f6f8fa;
+      background:
+        radial-gradient(ellipse 68% 58% at 88% 12%, rgba(19, 123, 115, .42), transparent 62%),
+        radial-gradient(ellipse 52% 48% at 18% 14%, rgba(21, 101, 192, .26), transparent 60%),
+        radial-gradient(ellipse 46% 42% at 62% 92%, rgba(56, 189, 248, .16), transparent 58%),
+        radial-gradient(ellipse 36% 32% at 8% 92%, rgba(212, 161, 76, .16), transparent 55%),
+        linear-gradient(140deg, #0b1420 0%, #101e30 52%, #11303a 100%);
+      border: 1px solid rgba(255, 255, 255, .12);
+      box-shadow: var(--shadow-glow);
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .hero-ambient-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, .03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at 60% 40%, black 25%, transparent 80%);
+      pointer-events: none;
+    }
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.02fr .98fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .hero-grid > *, .hero-stage > *, .app-grid > *, .tab-panel > *, .trust-section > *, .footer-grid > * {
+      min-width: 0;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(19, 123, 115, .22);
+      border: 1px solid rgba(92, 224, 200, .28);
+      color: #b7efe2;
+      font-family: var(--font-mono);
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal-bright);
+      box-shadow: 0 0 10px rgba(92, 224, 200, .85);
+    }
+    h1 {
+      margin: 18px 0 18px;
+      font-size: clamp(2.35rem, 4.7vw, 3.85rem);
+      line-height: 1.04;
+      letter-spacing: -.048em;
+      font-weight: 800;
+    }
+    .hero-line { display: block; }
+    .hero-accent-serif {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -.02em;
+      background: linear-gradient(95deg, #b8f1e4 0%, #6ee7d2 52%, #f4d191 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-copy {
+      margin: 0;
+      color: #dce5ed;
+      font-size: 1.05rem;
+      max-width: 550px;
+    }
+    .hero-audience {
+      margin: 14px 0 0;
+      color: #b2c3d4;
+      font-size: .92rem;
+      max-width: 530px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .hero-meta {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero-meta span {
+      font-family: var(--font-mono);
+      font-size: .74rem;
+      color: #c5d4e2;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .12);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    /* Layered 3D Perspective Stage + Floating Evidence Cards + SVG Flow */
+    .hero-stage {
+      position: relative;
+      perspective: 1200px;
+      padding: 18px 0 26px;
+    }
+    .hero-svg-flow {
+      position: absolute;
+      inset: -10px -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 20px);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .hero-flow-path {
+      fill: none;
+      stroke: rgba(92, 224, 200, .7);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+    }
+    .app-preview {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, .98);
+      color: var(--ink);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, .36);
+      box-shadow: 0 28px 64px rgba(4, 10, 18, .48);
+      overflow: hidden;
+      font-size: .75rem;
+      transform: rotateY(-3deg) rotateX(2deg);
+      transition: transform .35s ease;
+    }
+    .hero-stage:hover .app-preview { transform: rotateY(0deg) rotateX(0deg); }
+    .app-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #101c2b;
+      color: #f4f6f8;
+      border-bottom: 1px solid #243750;
+    }
+    .app-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(92, 224, 200, .14);
+      border: 1px solid rgba(92, 224, 200, .28);
+      color: #a9efe1;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: .66rem;
+    }
+    .app-grid {
+      display: grid;
+      grid-template-columns: .86fr 1.04fr 1.1fr;
+      min-height: 288px;
+    }
+    .app-col { padding: 12px; border-right: 1px solid #e6e8ec; }
+    .app-col:last-child { border-right: 0; }
+    .app-col-title {
+      font-family: var(--font-mono);
+      font-size: .64rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid #e6e8ec;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: #fafafa;
+    }
+    .slot-tag {
+      font-size: .62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .tag-pass { background: var(--pass-bg); color: var(--pass); }
+    .tag-fail { background: var(--fail-bg); color: var(--fail); }
+    .tag-review { background: var(--review-bg); color: var(--review); }
+    .tag-missing { background: var(--missing-bg); color: var(--missing); }
+    .tag-opt { background: #eef1f5; color: #536277; }
+    .doc-canvas {
+      background: #f2f4f7;
+      border: 1px solid #dfe4ea;
+      border-radius: 6px;
+      padding: 10px;
+      height: 228px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .doc-sheet {
+      background: #fff;
+      border: 1px solid #d5dbe3;
+      border-radius: 5px;
+      padding: 10px;
+      height: 180px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+    .doc-line { height: 7px; background: #e6ebf0; border-radius: 3px; width: 85%; }
+    .doc-line.short { width: 55%; }
+    .bbox-highlight {
+      border: 2px solid var(--primary);
+      background: rgba(21, 101, 192, .12);
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-family: var(--font-mono);
+      font-size: .66rem;
+      color: var(--primary-hover);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .finding-mini {
+      border: 1px solid #e6e8ec;
+      border-left: 4px solid var(--fail);
+      border-radius: 6px;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .finding-mini.review { border-left-color: var(--review); }
+    .finding-mini.pass { border-left-color: var(--pass); }
+    .finding-mini strong { display: block; font-size: .73rem; margin: 3px 0; }
+    .finding-mini p { margin: 0; color: var(--muted); font-size: .67rem; line-height: 1.38; }
+
+    .hero-float-card {
+      position: relative;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: rgba(16, 28, 43, .88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(183, 239, 226, .28);
+      color: #f4f7fa;
+      box-shadow: 0 14px 32px rgba(4, 10, 18, .38);
+      font-size: .75rem;
+    }
+    .hero-float-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .float-mono {
+      font-family: var(--font-mono);
+      font-size: .68rem;
+      color: #9ae6d5;
+    }
+    .hero-scroll-cue {
+      position: relative;
+      z-index: 2;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: .8rem;
+      color: #b4c5d6;
+    }
+    .scroll-cue-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: #b7efe2;
+      font-weight: 700;
+    }
+
+    /* Trust Strip */
+    .trust-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 28px 0 72px;
+    }
+    .trust-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--teal);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .trust-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .trust-badge {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: .78rem;
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+    .trust-card strong { display: block; font-size: .96rem; margin-bottom: 3px; }
+    .trust-card span { font-size: .87rem; color: var(--muted); }
+
+    section { margin-bottom: 84px; }
+    .section-head { max-width: 720px; margin-bottom: 30px; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: .74rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.85rem, 3.3vw, 2.75rem);
+      line-height: 1.1;
+      letter-spacing: -.038em;
+    }
+    .section-head h2 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--teal);
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
+
+    /* CSS-Only Interactive Product Showcase */
+    .showcase-box {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-md);
+    }
+    .showcase-box input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    .tab-label {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-elevated);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: background .18s ease, color .18s ease, transform .15s ease;
+    }
+    .tab-label:hover { color: var(--navy); border-color: var(--line-strong); }
+    #tab-upload:checked ~ .tab-bar label[for="tab-upload"],
+    #tab-ocr:checked ~ .tab-bar label[for="tab-ocr"],
+    #tab-provenance:checked ~ .tab-bar label[for="tab-provenance"],
+    #tab-findings:checked ~ .tab-bar label[for="tab-findings"] {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(13, 23, 38, .16);
+    }
+    #tab-upload:focus-visible ~ .tab-bar label[for="tab-upload"],
+    #tab-ocr:focus-visible ~ .tab-bar label[for="tab-ocr"],
+    #tab-provenance:focus-visible ~ .tab-bar label[for="tab-provenance"],
+    #tab-findings:focus-visible ~ .tab-bar label[for="tab-findings"] {
+      outline: 3px solid var(--teal);
+      outline-offset: 2px;
+    }
+    .tab-panel { display: none; }
+    #tab-upload:checked ~ .tab-panels #panel-upload,
+    #tab-ocr:checked ~ .tab-panels #panel-ocr,
+    #tab-provenance:checked ~ .tab-panels #panel-provenance,
+    #tab-findings:checked ~ .tab-panels #panel-findings {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .panel-copy h3 { margin: 0 0 10px; font-size: 1.4rem; letter-spacing: -.025em; }
+    .panel-copy p { margin: 0 0 14px; color: var(--muted); font-size: .96rem; }
+    .panel-list { margin: 0; padding-left: 18px; color: var(--ink); font-size: .92rem; }
+    .panel-list li { margin-bottom: 8px; }
+    .panel-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+    .status-legend { display: grid; gap: 10px; }
+    .legend-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--white);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+    }
+    .legend-pill {
+      flex: 0 0 auto;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Workflow with SVG Scroll-Linked Pathway */
+    .workflow-wrap { position: relative; }
+    .wf-pathway-svg {
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin-bottom: -10px;
+      pointer-events: none;
+    }
+    .wf-connector-path {
+      fill: none;
+      stroke: var(--teal);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--white);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .wf-step {
+      padding: 26px 22px;
+      border-right: 1px solid var(--line);
+      transition: background .2s ease;
+    }
+    .wf-step:hover { background: #fbf9f4; }
+    .wf-step:last-child { border-right: 0; }
+    .wf-num {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: .82rem;
+      margin-bottom: 14px;
+    }
+    .wf-step h3 { margin: 0 0 8px; font-size: 1.06rem; }
+    .wf-step p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+    /* Asymmetrical Bento Feature Grid */
+    .feature-bento {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+    .feature-card {
+      grid-column: span 2;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+    .feature-card.feature-wide {
+      grid-column: span 3;
+      background: linear-gradient(155deg, #fffefa 0%, #f1ede2 100%);
+      border-color: var(--line-strong);
+    }
+    .feature-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(19, 123, 115, .45);
+    }
+    .feature-num {
+      font-family: var(--font-mono);
+      font-size: .74rem;
+      font-weight: 800;
+      color: var(--teal);
+      margin-bottom: 8px;
+      letter-spacing: .04em;
+    }
+    .feature-card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .feature-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+    /* Trust & FAQ */
+    .trust-section {
+      background: linear-gradient(155deg, #0d1726 0%, #14263b 65%, #12333b 100%);
+      color: #f6f7f2;
+      border-radius: var(--radius-lg);
+      padding: clamp(28px, 4.5vw, 50px);
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      gap: 32px;
+      align-items: start;
+      box-shadow: var(--shadow-md);
+    }
+    .trust-section .kicker { color: var(--teal-bright); }
+    .trust-section h2 { margin: 0 0 12px; font-size: clamp(1.65rem, 2.8vw, 2.3rem); line-height: 1.12; }
+    .trust-section > div > p { color: #c8d3de; margin: 0 0 22px; }
+    .trust-items { display: grid; gap: 12px; }
+    .trust-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 15px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .11);
+    }
+    .trust-check { color: var(--teal-bright); font-weight: 900; }
+    .trust-item strong { display: block; font-size: .93rem; margin-bottom: 2px; }
+    .trust-item span { font-size: .85rem; color: #c4d0dc; }
+
+    .faq-grid { display: grid; gap: 10px; margin-top: 22px; }
+    .faq-item {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      color: var(--ink);
+    }
+    .faq-item summary {
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .faq-item p { margin: 8px 0 6px; color: var(--muted); font-size: .9rem; }
+
+    .notice {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 20px 24px;
+      border: 1px solid #e3cf9f;
+      border-radius: var(--radius-md);
+      background: #fbf3e3;
+      color: #5b4828;
+      margin-bottom: 56px;
+    }
+    .notice strong { display: block; color: #3f3119; margin-bottom: 4px; }
+    .notice p { margin: 0; font-size: .9rem; }
+
+    /* Closing CTA Band with Subtle SVG Orbit */
+    .cta-band {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 24px;
+      padding: 36px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #e2efe9 0%, #dceae8 100%);
+      border: 1px solid #bfd8ce;
+      box-shadow: var(--shadow-sm);
+    }
+    .cta-orbit-svg {
+      position: absolute;
+      right: -24px;
+      top: -24px;
+      width: 220px;
+      height: 220px;
+      opacity: .26;
+      pointer-events: none;
+    }
+    .cta-orbit-path {
+      fill: none;
+      stroke: var(--teal);
+      stroke-width: 1.5;
+    }
+    .cta-band h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 2.8vw, 2.1rem); position: relative; z-index: 1; }
+    .cta-band p { margin: 0; color: #3b5349; position: relative; z-index: 1; max-width: 620px; }
+    .cta-band .btn { position: relative; z-index: 1; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 38px 0 46px;
+      color: var(--muted);
+      font-size: .86rem;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 32px;
+      margin-bottom: 24px;
+    }
+    .footer-col h3 { margin: 0 0 10px; font-size: .9rem; color: var(--ink); }
+    .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .footer-col a { text-decoration: none; }
+    .footer-col a:hover { color: var(--teal); text-decoration: underline; }
+    .footer-bottom {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: .8rem;
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .app-preview { transform: none; }
+      .feature-card, .feature-card.feature-wide { grid-column: span 3; }
+      .workflow-grid { grid-template-columns: repeat(2, 1fr); }
+      .wf-step:nth-child(2) { border-right: 0; }
+      .wf-step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .trust-section { grid-template-columns: 1fr; }
+      #tab-upload:checked ~ .tab-panels #panel-upload,
+      #tab-ocr:checked ~ .tab-panels #panel-ocr,
+      #tab-provenance:checked ~ .tab-panels #panel-provenance,
+      #tab-findings:checked ~ .tab-panels #panel-findings {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      .navlinks, .nav-actions { display: none; }
+      .mobile-menu { display: block; }
+      .trust-strip, .footer-grid, .cta-band { grid-template-columns: 1fr; }
+      .feature-card, .feature-card.feature-wide { grid-column: span 6; }
+      .app-grid { grid-template-columns: 1fr; }
+      .app-col { border-right: 0; border-bottom: 1px solid #e6e8ec; }
+      .app-col:last-child { border-bottom: 0; }
+      .wf-pathway-svg { display: none; }
+    }
+    @media (max-width: 480px) {
+      .wrap { width: min(100% - 28px, 1180px); }
+      .hero { padding: 24px 18px; }
+      .workflow-grid { grid-template-columns: 1fr; }
+      .wf-step { border-right: 0; border-bottom: 1px solid var(--line); }
+      .wf-step:last-child { border-bottom: 0; }
+      .hero-actions .btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+      .app-preview { transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#about" aria-label="DocuReady home">
+        <img class="brand-logo" src="/assets/docuready-logo.png" alt="DocuReady logo" width="40" height="40" decoding="async">
+        <span>
+          DocuReady
+          <span class="brand-tag">Pre-Flight Document Readiness</span>
+        </span>
+      </a>
+
+      <nav class="navlinks" aria-label="Main navigation">
+        <a href="#showcase">Product</a>
+        <a href="#workflow">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#trust">Trust &amp; Privacy</a>
+        <a href="#getting-started">Get started</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-primary" href="https://github.com/Smarak-padhi/Nirman_6.0">View Repository</a>
+      </div>
+
+      <details class="mobile-menu">
+        <summary aria-label="Open navigation menu">Menu</summary>
+        <nav class="mobile-drawer" aria-label="Mobile navigation">
+          <a href="#showcase">Product Showcase</a>
+          <a href="#workflow">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#trust">Trust &amp; Privacy</a>
+          <a href="#getting-started">Get started</a>
+          <a href="https://github.com/Smarak-padhi/Nirman_6.0">View Repository</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrap">
+    <section class="hero" id="about" aria-labelledby="hero-title">
+      <div class="hero-ambient-grid" aria-hidden="true"></div>
+
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>Applicant-Side Pre-Flight Verification</span>
+          </div>
+          <h1 id="hero-title">
+            <span class="hero-line">Be ready</span>
+            <span class="hero-line"><em class="hero-accent-serif">before you submit.</em></span>
+          </h1>
+          <p class="hero-copy">
+            DocuReady is an offline-first Windows desktop assistant built with Electron and a bundled local Python + Tesseract OCR engine. Inspect scheme packets, trace every finding back to source evidence, and catch missing or unreadable scans before portal submission.
+          </p>
+          <p class="hero-audience">
+            Designed for scholarship and public-benefit applicants—and assisted-service (CSC) operators—with conservative human review instead of silent rejections.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-hero-cta" href="#workflow">Explore the workflow</a>
+            <a class="btn btn-outline-light" href="https://github.com/Smarak-padhi/Nirman_6.0">View Repository</a>
+          </div>
+          <div class="hero-meta">
+            <span>Electron + Bundled Sidecar</span>
+            <span>eng · hin · ori OCR</span>
+            <span>PII-Redacted Exports</span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <svg class="hero-svg-flow" viewBox="0 0 560 400" aria-hidden="true">
+            <path class="hero-flow-path" d="M 90 330 C 165 330, 195 250, 265 235" />
+            <path class="hero-flow-path" d="M 310 235 C 370 235, 395 315, 465 330" />
+          </svg>
+
+          <aside class="app-preview" aria-label="DocuReady three-panel desktop workspace preview">
+            <div class="app-topbar">
+              <strong>DocuReady Desktop — Evidence Workspace</strong>
+              <span class="app-pill">Local Processing · Ephemeral</span>
+            </div>
+            <div class="app-grid">
+              <div class="app-col">
+                <div class="app-col-title">Scheme Slots</div>
+                <div class="slot-row">
+                  <span>Identity Doc</span>
+                  <span class="slot-tag tag-pass">VALID</span>
+                </div>
+                <div class="slot-row">
+                  <span>Bank Passbook</span>
+                  <span class="slot-tag tag-review">REVIEW</span>
+                </div>
+                <div class="slot-row">
+                  <span>Income Cert</span>
+                  <span class="slot-tag tag-fail">MISSING</span>
+                </div>
+                <div class="slot-row">
+                  <span>Supporting</span>
+                  <span class="slot-tag tag-opt">Optional</span>
+                </div>
+              </div>
+
+              <div class="app-col">
+                <div class="app-col-title">Evidence Viewer</div>
+                <div class="doc-canvas">
+                  <div class="doc-sheet">
+                    <div class="doc-line short"></div>
+                    <div class="doc-line"></div>
+                    <div class="bbox-highlight">DOB: [REDACTED] · [x0, y0, x1, y1]</div>
+                    <div class="doc-line"></div>
+                    <div class="doc-line short"></div>
+                  </div>
+                  <span>Page 1 · Highlight when located</span>
+                </div>
+              </div>
+
+              <div class="app-col">
+                <div class="app-col-title">Findings</div>
+                <div class="finding-mini">
+                  <span class="slot-tag tag-fail">FAIL · Issue Found</span>
+                  <strong>Mandatory rule check failed</strong>
+                  <p>Verified value outside configured scheme rule.</p>
+                </div>
+                <div class="finding-mini review">
+                  <span class="slot-tag tag-review">REVIEW · Needs Check</span>
+                  <strong>Human review required</strong>
+                  <p>Low scan confidence — not an automatic rejection.</p>
+                </div>
+                <div class="finding-mini pass">
+                  <span class="slot-tag tag-pass">PASS · Consistent</span>
+                  <strong>Readable details match</strong>
+                  <p>Configured check passed on supplied evidence.</p>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="hero-float-row" aria-hidden="true">
+            <div class="hero-float-card hero-float-evidence">
+              <span class="slot-tag tag-pass">SOURCE</span>
+              <span>Page 1 · <span class="float-mono">[x0, y0, x1, y1]</span></span>
+            </div>
+            <div class="hero-float-card hero-float-status">
+              <span class="slot-tag tag-review">REVIEW</span>
+              <span>Uncertain scan flagged for human check</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-scroll-cue">
+        <span>Informational preview — documents are processed only in the local Windows desktop app.</span>
+        <a class="scroll-cue-link" href="#workflow">Scroll to explore workflow ↓</a>
+      </div>
+    </section>
+
+    <div class="trust-strip" aria-label="Core product principles">
+      <div class="trust-card reveal-card">
+        <div class="trust-badge" aria-hidden="true">01</div>
+        <div>
+          <strong>Offline-first desktop design</strong>
+          <span>Processes packets locally on your own Windows machine without cloud uploads.</span>
+        </div>
+      </div>
+      <div class="trust-card reveal-card">
+        <div class="trust-badge" aria-hidden="true">02</div>
+        <div>
+          <strong>Evidence-linked findings</strong>
+          <span>Click any finding to inspect the extracted snippet, page reference, and highlight when available.</span>
+        </div>
+      </div>
+      <div class="trust-card reveal-card">
+        <div class="trust-badge" aria-hidden="true">03</div>
+        <div>
+          <strong>Conservative abstention</strong>
+          <span>Blurry or ambiguous scans trigger <em>Needs Your Review</em> rather than a false pass or fail.</span>
+        </div>
+      </div>
+    </div>
+
+    <section id="showcase" aria-labelledby="showcase-heading">
+      <div class="section-head">
+        <div class="kicker">Product Showcase</div>
+        <h2 id="showcase-heading">Inspect how the workspace <em>guides every check.</em></h2>
+        <p>Switch between the four stages of the DocuReady desktop experience. This informational website previews the desktop app workflow—it does not upload or process documents in your browser.</p>
+      </div>
+
+      <div class="showcase-box reveal-card" role="region" aria-label="Product workflow views">
+        <input type="radio" name="showcase-tab" id="tab-upload" aria-label="1. Upload and Slots" checked>
+        <input type="radio" name="showcase-tab" id="tab-ocr" aria-label="2. Local Extraction and OCR">
+        <input type="radio" name="showcase-tab" id="tab-provenance" aria-label="3. Evidence Provenance">
+        <input type="radio" name="showcase-tab" id="tab-findings" aria-label="4. Review and Remediation">
+
+        <div class="tab-bar">
+          <label class="tab-label" for="tab-upload">1. Upload &amp; Slots</label>
+          <label class="tab-label" for="tab-ocr">2. Local Extraction &amp; OCR</label>
+          <label class="tab-label" for="tab-provenance">3. Evidence Provenance</label>
+          <label class="tab-label" for="tab-findings">4. Review &amp; Remediation</label>
+        </div>
+
+        <div class="tab-panels">
+          <div class="tab-panel" id="panel-upload">
+            <div class="panel-copy">
+              <h3>Guided document slots &amp; local staging</h3>
+              <p>Applicants select PDF, PNG, or JPEG files from their computer. Files are validated by magic bytes and file-size limits, then staged in an ephemeral local workspace.</p>
+              <ul class="panel-list">
+                <li><strong>Required vs. Optional:</strong> Scheme slots clearly distinguish mandatory documents from optional ones.</li>
+                <li><strong>Wrong-slot protection:</strong> Mismatched uploads are flagged for review (<code>WRONG_DOCUMENT_TYPE</code>), never auto-rejected.</li>
+                <li><strong>Ephemeral cleanup:</strong> Temporary packet folders are cleared on session reset or app exit.</li>
+              </ul>
+            </div>
+            <div class="panel-card">
+              <div class="status-legend">
+                <div class="legend-row">
+                  <span class="legend-pill tag-pass">VALID</span>
+                  <div><strong>Matched slot</strong> — Document type matches expected slot requirements.</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-fail">MISSING</span>
+                  <div><strong>Required document missing</strong> — Add the missing document before submitting.</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-review">MISMATCHED</span>
+                  <div><strong>Needs review</strong> — Uploaded file appears to belong to a different document type.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-ocr">
+            <div class="panel-copy">
+              <h3>Vector parsing + bundled local OCR</h3>
+              <p>DocuReady reads native PDF text when present and falls back to bundled Tesseract 5.4.0 OCR for scanned documents, supporting English, Hindi, and Odia scripts.</p>
+              <ul class="panel-list">
+                <li><strong>9-feature confidence calibration:</strong> Scores each extracted field as <code>VERIFIED</code>, <code>PROVISIONAL</code>, or <code>UNCERTAIN</code>.</li>
+                <li><strong>Deterministic normalizers:</strong> Standardizes Indic digits, dates, amounts, and format checks.</li>
+                <li><strong>Honest scope:</strong> Synthetic evaluation metrics are tracked separately from real-world OCR accuracy.</li>
+              </ul>
+            </div>
+            <div class="panel-card">
+              <div class="status-legend">
+                <div class="legend-row">
+                  <span class="legend-pill tag-pass">VERIFIED</span>
+                  <div><strong>High-confidence evidence</strong> — Eligible for deterministic <code>PASS</code> or <code>FAIL</code> evaluation.</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-review">PROVISIONAL</span>
+                  <div><strong>Moderate confidence</strong> — Surfaced for human double-check (<code>REVIEW</code>).</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-review">UNCERTAIN</span>
+                  <div><strong>Low confidence / unreadable</strong> — Safely abstains to <code>REVIEW</code> instead of guessing.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-provenance">
+            <div class="panel-copy">
+              <h3>Source-page &amp; bounding-box provenance</h3>
+              <p>Every located finding carries document name, extracted field, and—when genuinely available—source page number and <code>[x0, y0, x1, y1]</code> coordinates for the viewer.</p>
+              <ul class="panel-list">
+                <li><strong>No fabricated highlights:</strong> Bounding-box overlays render only when valid coordinates exist.</li>
+                <li><strong>No invented pages:</strong> Unlocated findings must not claim a page location they do not have.</li>
+                <li><strong>Rotation support:</strong> EvidenceViewer transforms coordinates cleanly across <code>0°</code>, <code>90°</code>, <code>180°</code>, and <code>270°</code>.</li>
+              </ul>
+            </div>
+            <div class="panel-card">
+              <div class="doc-sheet" style="height:auto;">
+                <strong>Provenance Record Example</strong>
+                <div class="bbox-highlight">document_type: AADHAAR · bounding_box: [x0, y0, x1, y1]</div>
+                <p style="margin:0;font-size:.82rem;color:var(--muted);">When a page or box is unavailable, the viewer displays an unlocated notice instead of inventing coordinates.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-findings">
+            <div class="panel-copy">
+              <h3>Clear explanations &amp; redacted reports</h3>
+              <p>Validation outcomes separate confirmed rule violations (<code>FAIL</code>) from items that need a human look (<code>REVIEW</code>), paired with practical remediation guidance.</p>
+              <ul class="panel-list">
+                <li><strong>REVIEW is not rejection:</strong> Ambiguous scans or optional mismatches always ask for human review.</li>
+                <li><strong>PII-redacted exports:</strong> JSON and Markdown summary reports mask Aadhaar, bank, phone, and personal snippets by default.</li>
+              </ul>
+            </div>
+            <div class="panel-card">
+              <div class="status-legend">
+                <div class="legend-row">
+                  <span class="legend-pill tag-fail">FAIL</span>
+                  <div><strong>Issue Found</strong> — Verified evidence violated an explicit rule (e.g., statutory age check).</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-review">REVIEW</span>
+                  <div><strong>Needs Your Review</strong> — Uncertain scan or advisory mismatch; check manually.</div>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-pill tag-missing">MISSING</span>
+                  <div><strong>Document Missing</strong> — A required document was not included in the packet.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" aria-labelledby="workflow-heading">
+      <div class="section-head">
+        <div class="kicker">How It Works</div>
+        <h2 id="workflow-heading">Four plain-language steps <em>from packet to report.</em></h2>
+        <p>Designed so any applicant or operator can run a pre-flight check without understanding OCR or rule engines.</p>
+      </div>
+      <div class="workflow-wrap">
+        <svg class="wf-pathway-svg" viewBox="0 0 1180 32" preserveAspectRatio="none" aria-hidden="true">
+          <path class="wf-connector-path" d="M 140 24 L 440 24 L 740 24 L 1040 24" />
+        </svg>
+        <div class="workflow-grid">
+          <article class="wf-step reveal-card">
+            <span class="wf-num">01</span>
+            <h3>Add your documents</h3>
+            <p>Choose your PDF or photo scans locally from your computer into the desktop workspace.</p>
+          </article>
+          <article class="wf-step reveal-card">
+            <span class="wf-num">02</span>
+            <h3>Extract locally</h3>
+            <p>The bundled engine reads vector text and runs local OCR without sending files to the cloud.</p>
+          </article>
+          <article class="wf-step reveal-card">
+            <span class="wf-num">03</span>
+            <h3>Inspect findings</h3>
+            <p>Review clear status badges, click to jump to the source highlight, and read plain remediation steps.</p>
+          </article>
+          <article class="wf-step reveal-card">
+            <span class="wf-num">04</span>
+            <h3>Fix &amp; export summary</h3>
+            <p>Update unclear documents and export a privacy-redacted JSON or Markdown checklist.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" aria-labelledby="features-heading">
+      <div class="section-head">
+        <div class="kicker">Capabilities</div>
+        <h2 id="features-heading">Built around deterministic rules and <em>cautious evidence.</em></h2>
+        <p>Every capability listed here reflects verified DocuReady architecture and declarative rule packs.</p>
+      </div>
+      <div class="feature-bento">
+        <article class="feature-card feature-wide reveal-card">
+          <div class="feature-num">01 / VALIDATION ENGINE</div>
+          <h3>Evidence-backed deterministic rules</h3>
+          <p>Closed, auditable <code>PackExecutionEngine</code> primitives evaluate dates, identities, and statutory consistency with zero arbitrary code execution.</p>
+        </article>
+        <article class="feature-card feature-wide reveal-card">
+          <div class="feature-num">02 / LOCAL OCR</div>
+          <h3>Multi-format &amp; Indic script OCR</h3>
+          <p>Processes PDF, PNG, and JPEG inputs using PyMuPDF vector extraction and bundled Tesseract OCR (<code>eng</code>, <code>hin</code>, <code>ori</code>) on Windows.</p>
+        </article>
+        <article class="feature-card reveal-card">
+          <div class="feature-num">03 / SCHEME PACKS</div>
+          <h3>Declarative scheme packs</h3>
+          <p>Configurable YAML rule packs including <code>generic.demo</code> and <code>odisha.subhadra</code> (FY 2024–25 demo snapshot).</p>
+        </article>
+        <article class="feature-card reveal-card">
+          <div class="feature-num">04 / PROVENANCE</div>
+          <h3>Inspectable provenance</h3>
+          <p>Links findings to document names, extracted fields, and bounding-box coordinates whenever genuinely located.</p>
+        </article>
+        <article class="feature-card reveal-card">
+          <div class="feature-num">05 / OUTCOMES</div>
+          <h3>Honest outcome labels</h3>
+          <p>Distinguishes confirmed violations (<code>FAIL</code>) from uncertain scans (<code>REVIEW</code>) and missing files (<code>MISSING</code>).</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="trust-section reveal-card" id="trust" aria-labelledby="trust-heading">
+      <div>
+        <div class="kicker">Trust &amp; Transparency</div>
+        <h2 id="trust-heading">Designed to assist applicants—never to replace official decisions.</h2>
+        <p>DocuReady surfaces what can be checked deterministically and abstains when evidence is weak. This public website is strictly informational and is not required to run the desktop application.</p>
+
+        <div class="faq-grid">
+          <details class="faq-item">
+            <summary>Does this website upload or process my documents?</summary>
+            <p>No. This static showcase enforces <code>connect-src 'none'</code> and <code>script-src 'self'</code> with zero upload endpoints or external API calls. All document processing happens strictly inside the local desktop application.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What does "Needs Your Review" mean?</summary>
+            <p>It means the scan was unclear or the evidence did not reach high-confidence verification. It is a prompt for human double-checking, not a rejection.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What are the current known limitations?</summary>
+            <p>Current evaluation benchmarks use synthetic data, some scheme-switching and per-slot replacement UI flows are still being finalized, and official portal eligibility or DBT seeding cannot be verified offline.</p>
+          </details>
+        </div>
+      </div>
+
+      <div class="trust-items">
+        <div class="trust-item">
+          <span class="trust-check" aria-hidden="true">✓</span>
+          <div>
+            <strong>Evidence traceability</strong>
+            <span>Findings cite the source document and field checked; unlocated findings never invent highlights.</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-check" aria-hidden="true">✓</span>
+          <div>
+            <strong>Privacy-conscious redaction</strong>
+            <span>Exported reports and logs mask Aadhaar, bank account, phone numbers, and raw snippets by default.</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-check" aria-hidden="true">✓</span>
+          <div>
+            <strong>Context-isolated desktop security</strong>
+            <span>Electron renderer runs with <code>contextIsolation: true</code>, <code>sandbox: true</code>, and strict local CSP.</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-check" aria-hidden="true">✓</span>
+          <div>
+            <strong>No fabricated guarantees</strong>
+            <span>Zero claims of government affiliation, fraud detection, or guaranteed portal acceptance.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="notice reveal-card" aria-label="Important scope limitation">
+      <span aria-hidden="true">ⓘ</span>
+      <div>
+        <strong>Important: DocuReady is an applicant preparation aid, not an eligibility authority.</strong>
+        <p>A "No Issues Found" result means only that the configured deterministic checks passed on the supplied documents. Final eligibility, identity verification, and benefit disbursement remain strictly under official government portal jurisdiction.</p>
+      </div>
+    </aside>
+
+    <section class="cta-band reveal-card" id="getting-started" aria-labelledby="start-heading">
+      <svg class="cta-orbit-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="cta-orbit-path" cx="100" cy="100" r="46" />
+        <circle class="cta-orbit-path" cx="100" cy="100" r="76" />
+      </svg>
+      <div>
+        <h2 id="start-heading">Run DocuReady Desktop locally.</h2>
+        <p>Explore the Electron desktop shell, bundled Python + Tesseract sidecar, declarative scheme packs, and automated test suites in the repository.</p>
+      </div>
+      <a class="btn btn-teal" href="https://github.com/Smarak-padhi/Nirman_6.0">Open Repository &amp; Docs</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h3>DocuReady</h3>
+          <p style="margin:0;">Offline-first, deterministic pre-flight document readiness assistant for scholarship and public-benefit applicants (NIRMAN 6.0 — Team <code>algoryxz</code>).</p>
+        </div>
+        <div class="footer-col">
+          <h3>Navigation</h3>
+          <ul>
+            <li><a href="#showcase">Product Showcase</a></li>
+            <li><a href="#workflow">How It Works</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#trust">Trust &amp; Privacy</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project &amp; Governance</h3>
+          <ul>
+            <li><a href="https://github.com/Smarak-padhi/Nirman_6.0">NIRMAN 6.0 Repository</a></li>
+            <li><a href="https://github.com/Algoryxz/DocuReady">Upstream DocuReady</a></li>
+            <li><a href="https://github.com/Algoryxz/DocuReady/blob/main/LICENSE">Apache-2.0 License</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 DocuReady · Team algoryxz · Informational showcase only (no browser uploads).</span>
+        <span>Built for clearer, evidence-backed document preparation.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
