@@ -31,6 +31,11 @@ import {
 import { Destination, Hotel } from '../../types';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  speakInLanguage,
+  stopAllMultilingualSpeech,
+  toBcp47Locale,
+} from '../../utils/multilingualTTS';
 import { API_ENDPOINTS, getApiEndpoint } from '../../utils/apiConfig';
 import { IndianGuideAvatar3D } from './IndianGuideAvatar3D';
 import { generateLogicalSugamyaResponse } from '../../utils/sugamyaKnowledgeEngine';
@@ -41,6 +46,11 @@ interface SugamyaChatbotProps {
   onViewOnMap?: (destination: Destination) => void;
   onInspectDestination?: (destination: Destination) => void;
   onNavigateTab?: (tab: string) => void;
+  onOpenAccessibilityModal?: () => void;
+  onOpenLanguageModal?: () => void;
+  onOpenReportModal?: () => void;
+  onOpenGuidedTour?: () => void;
+  onOpenAuthModal?: () => void;
   userLiveCoordinates?: [number, number] | null;
 }
 
@@ -57,15 +67,16 @@ interface ChatMessage {
   groundingSources?: { title: string; uri: string }[];
   suggestedActions?: { label: string; action: string; payload?: any }[];
   isError?: boolean;
+  retryQuery?: string;
 }
 
 const QUICK_SUGGESTIONS = [
-  { label: '♿ Wheelchair-accessible places', query: 'Which tourist places in Bhubaneswar and Odisha are wheelchair accessible?' },
-  { label: '🗺️ Plan an accessible trip', query: 'Help me plan a step-free accessible journey with zero stairs' },
-  { label: '🚆 Accessible transportation', query: 'What accessible public transportation options exist like Mo Bus, trains, and airport buggies?' },
-  { label: '🏨 Accessible accommodation', query: 'Find wheelchair-accessible hotels with roll-in showers and elevators' },
-  { label: '🚻 Accessibility facilities', query: 'What key accessibility facilities like ramps, toilets, and tactile paths should I check?' },
-  { label: '📍 Places near me', query: 'Show me verified wheelchair-accessible attractions near my location' },
+  { label: 'ℹ️ About website & features', query: 'Tell me about this website and how to access all its features' },
+  { label: '🗓️ 3-Day Odisha Trip Plan', query: 'Plan a 3-day wheelchair-accessible trip to Bhubaneswar, Puri, and Konark' },
+  { label: '🗓️ 2-Day Jaipur Trip Plan', query: 'Create a 2-day accessible trip plan for Jaipur with timings and stay tips' },
+  { label: '♿ Accessible places in Delhi', query: 'Which tourist places in Delhi are wheelchair accessible?' },
+  { label: '🏨 Book accessible hotels', query: 'How do I find and book wheelchair-accessible hotels on AccessWay?' },
+  { label: '🗺️ How to plan a route', query: 'How do I use the Step-Free Journey Planner and Live Map?' },
 ];
 
 export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
@@ -74,10 +85,17 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
   onViewOnMap,
   onInspectDestination,
   onNavigateTab,
+  onOpenAccessibilityModal,
+  onOpenLanguageModal,
+  onOpenReportModal,
+  onOpenGuidedTour,
+  onOpenAuthModal,
   userLiveCoordinates,
 }) => {
   const { profile } = useAccessibility();
-  const { currentLanguage } = useLanguage();
+  const { currentLanguage, audioLanguage } = useLanguage();
+  const audioLanguageRef = useRef(audioLanguage);
+  audioLanguageRef.current = audioLanguage;
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -190,11 +208,16 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
       {
         id: 'welcome-msg',
         sender: 'SUGAMYA',
-        text: `Hello! I'm **Sugamya AI**, your accessible travel assistant on AccessWay.\n\nI can help you discover wheelchair-accessible tourist places, plan barrier-free routes, find accessible hotels, check ramps and accessible toilets, and provide verified travel guidance.\n\nHow can I help you today?`,
+        text: `Hello! I'm **Sugamya AI**, your accessible travel assistant & guide on **AccessWay**.\n\nI can help you with:\n- **Website Guide & Features:** Ask what AccessWay offers and how to open or use any tool (Planner, Live Map, Hotels, Barriers, Support, Settings)\n- **Custom Day-by-Day Trip Plans:** Tell me your days & destination (e.g., *"Plan a 3-day accessible trip to Jaipur"* or *"2-day Odisha itinerary"*)\n- **Accessibility Info:** Check verified ramps, step-free entrances, PRM toilets, accessible hotels, and transit anywhere\n\nWhat would you like to explore today?`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         verificationStatus: 'VERIFIED',
         confidence: 99,
-        source: 'AccessWay Universal Accessibility Registry',
+        source: 'AccessWay Sugamya AI Assistant',
+        suggestedActions: [
+          { label: 'ℹ️ Website Features Guide', action: 'ask', payload: 'Tell me about this website and how to access all its features' },
+          { label: '🗓️ 3-Day Odisha Trip Plan', action: 'ask', payload: 'Plan a 3-day wheelchair-accessible trip to Bhubaneswar, Puri, and Konark' },
+          { label: '🧭 Open Journey Planner', action: 'plan_route' },
+        ],
       },
     ];
   });
@@ -218,58 +241,55 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
     }
   }, [isOpen, messages]);
 
-  // Cancel TTS when closing or unmounting
+  // Cancel TTS and active voice recognition when closing, unmounting, or switching language
   useEffect(() => {
     return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      stopAllMultilingualSpeech();
+      try {
+        speechRecognitionRef.current?.abort();
+      } catch {
+        // ignore
       }
     };
   }, []);
 
-  // Web Speech Synthesis (TTS)
-  const speakText = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
+  useEffect(() => {
+    stopAllMultilingualSpeech();
+    setIsSpeaking(false);
+    if (isVoiceListening) {
+      try {
+        speechRecognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsVoiceListening(false);
+    }
+  }, [audioLanguage.code, currentLanguage.code]);
 
-    window.speechSynthesis.cancel();
+  // Multilingual Neural TTS (speaks cleanly in the user's live selected audio language)
+  const speakText = (text: string) => {
     if (isSpeaking) {
+      stopAllMultilingualSpeech();
       setIsSpeaking(false);
       return;
     }
 
-    // Strip markdown characters for clean audio pronunciation
-    const cleanText = text
-      .replace(/[#*_`~\[\]\(\)>]/g, ' ')
-      .replace(/♿|🚻|🅿️|🛗|🛣️|🚆|🏨|🗺️|📍|⚠️|🚨|✨/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
-    // Pick appropriate voice
-    const voices = window.speechSynthesis.getVoices();
-    if (currentLanguage.code === 'hi') {
-      const hiVoice = voices.find((v) => v.lang.startsWith('hi'));
-      if (hiVoice) utterance.voice = hiVoice;
-    } else {
-      const enVoice = voices.find((v) => v.lang.includes('en-IN') || v.lang.includes('en-GB') || v.lang.includes('en-US'));
-      if (enVoice) utterance.voice = enVoice;
-    }
-
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
-    window.speechSynthesis.speak(utterance);
+    const liveLang = audioLanguageRef.current;
+    speakInLanguage(text, {
+      languageCode: liveLang.code,
+      languageName: liveLang.name,
+      rate: 1.0,
+      pitch: 1.0,
+      translateFirst: true,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
   };
 
   const stopSpeaking = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-    }
+    stopAllMultilingualSpeech();
+    setIsSpeaking(false);
   };
 
   // Web Speech Recognition (Voice Input)
@@ -284,7 +304,16 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert('Speech recognition is not supported in this browser. Please type your query.');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `voice-unsupported-${Date.now()}`,
+          sender: 'SUGAMYA',
+          text: 'Voice input is not supported in this browser. Please type your question in the message box below.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        },
+      ]);
       return;
     }
 
@@ -293,9 +322,8 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
       recognition.continuous = false;
       recognition.interimResults = false;
 
-      if (currentLanguage.code === 'hi') recognition.lang = 'hi-IN';
-      else if (currentLanguage.code === 'or') recognition.lang = 'or-IN';
-      else recognition.lang = 'en-IN';
+      const activeSpeechCode = audioLanguageRef.current?.code || currentLanguage.code;
+      recognition.lang = toBcp47Locale(activeSpeechCode);
 
       recognition.onstart = () => {
         setIsVoiceListening(true);
@@ -375,24 +403,28 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
         userLoc = await getUserLocationPayload();
       }
 
-      // History for multi-turn context
-      const historyPayload = messages.slice(-6).map((m) => ({
-        sender: m.sender,
-        text: m.text,
-      }));
+      // History for multi-turn context (skip welcome/error messages)
+      const historyPayload = messages
+        .filter((m) => !m.isError && m.id !== 'welcome-msg' && m.id !== 'welcome-reset')
+        .slice(-8)
+        .map((m) => ({
+          sender: m.sender,
+          text: m.text,
+        }));
 
-      // Resilient multi-endpoint fetch
-      let data: any = null;
       const endpointsToTry = [
         getApiEndpoint(API_ENDPOINTS.SUGAMYA_CHAT),
-        getApiEndpoint('/api/gemini/chat'),
-        getApiEndpoint('/api/chat'),
+        getApiEndpoint(API_ENDPOINTS.GEMINI_CHAT),
       ];
 
+      let data: any = null;
+      let backendErrorMessage: string | null = null;
+      let reachedBackend = false;
+
       for (const ep of endpointsToTry) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 6500);
           const response = await fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -407,69 +439,116 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
           });
           clearTimeout(timeoutId);
 
-          if (response.ok) {
+          const contentType = response.headers.get('content-type') || '';
+          const isJson = contentType.includes('application/json');
+
+          if (response.ok && isJson) {
             data = await response.json();
+            reachedBackend = true;
             break;
           }
-        } catch (fetchErr) {
-          // try next endpoint alias
+
+          if (isJson) {
+            const errJson = await response.json().catch(() => null);
+            // If endpoint wasn't found (404), try next alias; otherwise surface the real server/Gemini error
+            if (response.status === 404 && errJson?.error === 'NOT_FOUND') {
+              continue;
+            }
+            reachedBackend = true;
+            backendErrorMessage =
+              errJson?.message ||
+              errJson?.error ||
+              `AI service returned status ${response.status}. Please try again.`;
+            break;
+          }
+          // Non-JSON response (e.g. HTML from a static host SPA rewrite) -> try next or treat as offline/static
+        } catch (fetchErr: any) {
+          clearTimeout(timeoutId);
+          if (fetchErr?.name === 'AbortError') {
+            reachedBackend = true;
+            backendErrorMessage =
+              'The AI response took longer than expected. Please try again or ask for a slightly shorter itinerary.';
+            break;
+          }
         }
       }
 
-      if (!data) {
-        throw new Error('Fallback to dynamic knowledge engine');
-      }
+      if (data && data.reply) {
+        const aiMsg: ChatMessage = {
+          id: `sugamya-${Date.now()}`,
+          sender: 'SUGAMYA',
+          text: data.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          matchedDestinations: data.matchedDestinations || [],
+          matchedHotels: data.matchedHotels || [],
+          source: data.source || 'AccessWay Sugamya AI',
+          verificationStatus: data.verificationStatus || 'VERIFIED',
+          confidence: data.confidence || 99,
+          groundingSources: data.groundingSources || [],
+          suggestedActions: data.suggestedActions || [],
+        };
 
-      const aiMsg: ChatMessage = {
-        id: `sugamya-${Date.now()}`,
-        sender: 'SUGAMYA',
-        text: data.reply || 'I processed your request with verified accessibility database records.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        matchedDestinations: data.matchedDestinations || [],
-        matchedHotels: data.matchedHotels || [],
-        source: data.source || 'AccessWay Sugamya Verified Database',
-        verificationStatus: data.verificationStatus || 'VERIFIED',
-        confidence: data.confidence || 98,
-        groundingSources: data.groundingSources || [],
-        suggestedActions: data.suggestedActions || [],
-      };
+        setMessages((prev) => [...prev, aiMsg]);
 
-      setMessages((prev) => [...prev, aiMsg]);
+        if (ttsEnabled && aiMsg.text) {
+          speakText(aiMsg.text);
+        }
+      } else if (reachedBackend) {
+        // Surface real upstream/server Gemini errors honestly so users can retry or fix Secrets
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `sugamya-err-${Date.now()}`,
+            sender: 'SUGAMYA',
+            text:
+              backendErrorMessage ||
+              'Unable to reach Sugamya AI right now. Please try again in a moment.',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isError: true,
+            retryQuery: messageToSend,
+          },
+        ]);
+      } else {
+        // Backend server unreachable (offline or static-only hosting): transparently provide local offline guide
+        const knowledgeResult = generateLogicalSugamyaResponse(
+          messageToSend,
+          destinations,
+          [],
+          profile,
+          currentLanguage.code,
+          userLoc
+        );
 
-      // Read aloud if TTS toggle is enabled
-      if (ttsEnabled && aiMsg.text) {
-        speakText(aiMsg.text);
+        const offlineMsg: ChatMessage = {
+          id: `sugamya-offline-${Date.now()}`,
+          sender: 'SUGAMYA',
+          text: knowledgeResult.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          matchedDestinations: knowledgeResult.matchedDestinations,
+          matchedHotels: knowledgeResult.matchedHotels,
+          verificationStatus: knowledgeResult.verificationStatus,
+          confidence: knowledgeResult.confidence,
+          source: `${knowledgeResult.source} (Offline Mode)`,
+          suggestedActions: knowledgeResult.suggestedActions,
+        };
+
+        setMessages((prev) => [...prev, offlineMsg]);
+        if (ttsEnabled && knowledgeResult.reply) {
+          speakText(knowledgeResult.reply);
+        }
       }
     } catch (err: any) {
-      console.warn('[Sugamya AI Chat] Using fast client dynamic knowledge engine:', err?.message || err);
-
-      // Intelligent Client Dynamic Knowledge Engine (handles all queries logically)
-      const knowledgeResult = generateLogicalSugamyaResponse(
-        messageToSend,
-        destinations,
-        [],
-        profile,
-        currentLanguage.code,
-        userLoc
-      );
-
-      const fallbackMsg: ChatMessage = {
-        id: `sugamya-fallback-${Date.now()}`,
-        sender: 'SUGAMYA',
-        text: knowledgeResult.reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        matchedDestinations: knowledgeResult.matchedDestinations,
-        matchedHotels: knowledgeResult.matchedHotels,
-        verificationStatus: knowledgeResult.verificationStatus,
-        confidence: knowledgeResult.confidence,
-        source: knowledgeResult.source,
-        suggestedActions: knowledgeResult.suggestedActions,
-      };
-
-      setMessages((prev) => [...prev, fallbackMsg]);
-      if (ttsEnabled && knowledgeResult.reply) {
-        speakText(knowledgeResult.reply);
-      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `sugamya-err-${Date.now()}`,
+          sender: 'SUGAMYA',
+          text: err?.message || 'Something went wrong sending your message. Please try again.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+          retryQuery: messageToSend,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -481,33 +560,64 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
       {
         id: 'welcome-reset',
         sender: 'SUGAMYA',
-        text: `Conversation cleared. I'm **Sugamya AI**, ready to assist with your accessible travel needs.`,
+        text: `Conversation cleared. I'm **Sugamya AI** — ask me about AccessWay's features, how to access any tool, or request a custom day-by-day accessible trip plan!`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         verificationStatus: 'VERIFIED',
         confidence: 99,
-        source: 'AccessWay Universal Accessibility Registry',
+        source: 'AccessWay Sugamya AI Assistant',
       },
     ]);
   };
 
   const handleActionClick = (action: string, payload?: any) => {
+    if (action === 'ask' && typeof payload === 'string' && payload.trim()) {
+      handleSendMessage(payload);
+      return;
+    }
     if (action === 'select_destination' && payload && onPlanJourney) {
       onPlanJourney(payload);
       setIsOpen(false);
-    } else if (action === 'plan_route' && onNavigateTab) {
+    } else if ((action === 'plan_route' || action === 'planner') && onNavigateTab) {
       onNavigateTab('planner');
+      setIsOpen(false);
+    } else if (action === 'map' && onNavigateTab) {
+      onNavigateTab('map');
       setIsOpen(false);
     } else if (action === 'hotels' && onNavigateTab) {
       onNavigateTab('hotels');
       setIsOpen(false);
+    } else if (action === 'trips' && onNavigateTab) {
+      onNavigateTab('trips');
+      setIsOpen(false);
     } else if (action === 'barriers' && onNavigateTab) {
       onNavigateTab('barriers');
       setIsOpen(false);
-    } else if (action === 'find_places' && onNavigateTab) {
+    } else if ((action === 'find_places' || action === 'destinations') && onNavigateTab) {
       onNavigateTab('destinations');
       setIsOpen(false);
-    } else if (action === 'transport' && onNavigateTab) {
+    } else if ((action === 'transport' || action === 'assistance') && onNavigateTab) {
       onNavigateTab('assistance');
+      setIsOpen(false);
+    } else if (action === 'auditor' && onNavigateTab) {
+      onNavigateTab('auditor');
+      setIsOpen(false);
+    } else if (action === 'analytics' && onNavigateTab) {
+      onNavigateTab('analytics');
+      setIsOpen(false);
+    } else if (action === 'report_barrier' && onOpenReportModal) {
+      onOpenReportModal();
+      setIsOpen(false);
+    } else if (action === 'accessibility' && onOpenAccessibilityModal) {
+      onOpenAccessibilityModal();
+      setIsOpen(false);
+    } else if (action === 'language' && onOpenLanguageModal) {
+      onOpenLanguageModal();
+      setIsOpen(false);
+    } else if (action === 'tour' && onOpenGuidedTour) {
+      onOpenGuidedTour();
+      setIsOpen(false);
+    } else if (action === 'auth' && onOpenAuthModal) {
+      onOpenAuthModal();
       setIsOpen(false);
     }
   };
@@ -870,29 +980,27 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
                         }`}
                       >
                         {/* Markdown formatted text */}
-                        <div className="space-y-2 whitespace-pre-wrap break-words font-normal">
-                          {msg.text.split('\n\n').map((paragraph, pIdx) => {
-                            // Check for bullet list
-                            if (paragraph.startsWith('- ') || paragraph.startsWith('* ') || paragraph.startsWith('1. ')) {
-                              const lines = paragraph.split('\n');
-                              return (
-                                <ul key={pIdx} className="space-y-1 my-1 pl-1 list-none">
-                                  {lines.map((line, lIdx) => (
-                                    <li key={lIdx} className="flex items-start gap-1.5">
-                                      <span className="text-blue-500 font-bold shrink-0">•</span>
-                                      <span>{renderFormattedInline(line.replace(/^[-*•\d\.]+\s*/, ''))}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              );
-                            }
-                            return (
-                              <p key={pIdx} className="leading-relaxed">
-                                {renderFormattedInline(paragraph)}
-                              </p>
-                            );
-                          })}
+                        <div className="space-y-2 break-words font-normal">
+                          {renderMarkdownBlocks(msg.text)}
                         </div>
+
+                        {/* Error Retry Action */}
+                        {msg.isError && msg.retryQuery && (
+                          <div className="mt-2.5 pt-2 border-t border-rose-200 dark:border-rose-900/60 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                              Could not complete request
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleSendMessage(msg.retryQuery)}
+                              disabled={isLoading}
+                              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              <span>Retry</span>
+                            </button>
+                          </div>
+                        )}
 
                         {/* Matched Destination Recommendations */}
                         {msg.matchedDestinations && msg.matchedDestinations.length > 0 && (
@@ -1010,19 +1118,22 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
                               <span>🌐 Verified Web References:</span>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {msg.groundingSources.slice(0, 4).map((source, sIdx) => (
-                                <a
-                                  key={sIdx}
-                                  href={source.uri}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800/60 rounded-md px-2 py-0.5 transition-colors max-w-full truncate"
-                                  title={source.title}
-                                >
-                                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                                  <span className="truncate max-w-[200px]">{source.title || 'Web Source'}</span>
-                                </a>
-                              ))}
+                              {msg.groundingSources
+                                .filter((source) => /^https?:\/\//i.test(source.uri))
+                                .slice(0, 4)
+                                .map((source, sIdx) => (
+                                  <a
+                                    key={sIdx}
+                                    href={source.uri}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800/60 rounded-md px-2 py-0.5 transition-colors max-w-full truncate"
+                                    title={source.title}
+                                  >
+                                    <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate max-w-[200px]">{source.title || 'Web Source'}</span>
+                                  </a>
+                                ))}
                             </div>
                           </div>
                         )}
@@ -1136,7 +1247,7 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
                     type="text"
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    placeholder="Ask about accessible places, routes, ramps..."
+                    placeholder="Ask about website features, places, or e.g. '3-day trip to Jaipur'..."
                     disabled={isLoading}
                     className="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
@@ -1287,18 +1398,131 @@ export const SugamyaChatbot: React.FC<SugamyaChatbotProps> = ({
   );
 };
 
-// Helper to format bold markdown and icons inline
+// Safe React Markdown block renderer (headings, lists, dividers, paragraphs — zero raw HTML)
+function renderMarkdownBlocks(rawText: string): React.ReactNode {
+  if (!rawText) return null;
+
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+  const elements: React.ReactNode[] = [];
+  let listItems: { marker: string; content: string; indent: number }[] = [];
+  let keyCounter = 0;
+
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    const currentItems = listItems;
+    listItems = [];
+    elements.push(
+      <ul key={`list-${keyCounter++}`} className="space-y-1 my-1.5 pl-1 list-none">
+        {currentItems.map((item, idx) => (
+          <li
+            key={idx}
+            className={`flex items-start gap-1.5 leading-relaxed ${item.indent > 0 ? 'pl-4' : ''}`}
+          >
+            <span className="text-blue-500 font-bold shrink-0">{item.marker}</span>
+            <span className="min-w-0 flex-1">{renderFormattedInline(item.content)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      flushList();
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^[-*_]{3,}$/.test(trimmed)) {
+      flushList();
+      elements.push(
+        <hr key={`hr-${keyCounter++}`} className="my-2 border-slate-200 dark:border-slate-700" />
+      );
+      continue;
+    }
+
+    // Headings (##, ###, ####)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushList();
+      const level = headingMatch[1].length;
+      const headingText = headingMatch[2];
+      const headingClass =
+        level <= 2
+          ? 'text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white pt-1.5'
+          : 'text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-300 pt-1';
+      elements.push(
+        <h4 key={`h-${keyCounter++}`} className={headingClass}>
+          {renderFormattedInline(headingText)}
+        </h4>
+      );
+      continue;
+    }
+
+    // Bullet or numbered list items
+    const bulletMatch = rawLine.match(/^(\s*)([-*•])\s+(.+)$/);
+    if (bulletMatch) {
+      listItems.push({
+        indent: bulletMatch[1].length >= 2 ? 1 : 0,
+        marker: '•',
+        content: bulletMatch[3],
+      });
+      continue;
+    }
+
+    const numberedMatch = rawLine.match(/^(\s*)(\d+)\.\s+(.+)$/);
+    if (numberedMatch) {
+      listItems.push({
+        indent: numberedMatch[1].length >= 2 ? 1 : 0,
+        marker: `${numberedMatch[2]}.`,
+        content: numberedMatch[3],
+      });
+      continue;
+    }
+
+    // Standard paragraph line
+    flushList();
+    elements.push(
+      <p key={`p-${keyCounter++}`} className="leading-relaxed">
+        {renderFormattedInline(trimmed)}
+      </p>
+    );
+  }
+
+  flushList();
+  return elements;
+}
+
+// Helper to format inline bold (**text**), italic (*text*), and inline code (`text`)
 function renderFormattedInline(text: string): React.ReactNode {
   if (!text) return null;
 
-  // Split by bold markdown **text**
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((part, index) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={index} className="font-bold text-slate-950 dark:text-white">
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={index} className="italic">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[12px] font-mono"
+        >
+          {part.slice(1, -1)}
+        </code>
       );
     }
     return part;

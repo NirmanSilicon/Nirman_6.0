@@ -1,8 +1,7 @@
 import express from 'express';
 import path from 'path';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   INITIAL_DESTINATIONS,
   INITIAL_BARRIERS,
@@ -126,22 +125,41 @@ let usersDb: AuthUser[] = [
   },
 ];
 
-// Server-side lazy Gemini AI client
+// Server-side lazy Gemini AI clients
 let aiClient: GoogleGenAI | null = null;
-function getGeminiAI(): GoogleGenAI | null {
+let aiTtsClient: GoogleGenAI | null = null;
+let cachedApiKey: string | undefined;
+
+function getGeminiApiKey(): string | undefined {
   const key =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
-    process.env.VITE_GEMINI_API_KEY ||
     process.env.API_KEY;
+  if (!key || key === 'MY_GEMINI_API_KEY' || key.trim().length < 10) {
+    return undefined;
+  }
+  return key.trim();
+}
 
-  if (!key || key === 'MY_GEMINI_API_KEY') {
-    console.warn('[Sugamya AI Config] Note: GEMINI_API_KEY environment variable is not configured. Utilizing verified ground-truth knowledge database engine.');
+function getGeminiAI(): GoogleGenAI | null {
+  const key = getGeminiApiKey();
+  if (!key) {
+    console.warn('[Sugamya AI Config] GEMINI_API_KEY environment variable is not configured.');
     return null;
   }
-  if (!aiClient) {
+  if (!aiClient || cachedApiKey !== key) {
+    cachedApiKey = key;
     aiClient = new GoogleGenAI({
       apiKey: key,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    aiTtsClient = new GoogleGenAI({
+      apiKey: key,
+      apiVersion: 'v1beta',
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build',
@@ -152,117 +170,177 @@ function getGeminiAI(): GoogleGenAI | null {
   return aiClient;
 }
 
-// In-memory response cache for repeated AI queries (20 min TTL)
-const aiChatResponseCache = new Map<string, { reply: string; timestamp: number; matchedDestinations?: any[]; matchedHotels?: any[] }>();
-const AI_CHAT_CACHE_TTL = 20 * 60 * 1000;
+function getGeminiTtsAI(): GoogleGenAI | null {
+  getGeminiAI();
+  return aiTtsClient;
+}
 
-// Resilient Gemini Text Generation with Fast Model Cascade and Graceful Fallback
+// In-memory response cache for repeated single-turn AI queries (15 min TTL)
+const aiChatResponseCache = new Map<
+  string,
+  {
+    reply: string;
+    timestamp: number;
+    modelUsed: string;
+    matchedDestinations?: Destination[];
+    matchedHotels?: Hotel[];
+    groundingSources?: { title: string; uri: string }[];
+    suggestedActions?: { label: string; action: string; payload?: any }[];
+  }
+>();
+const AI_CHAT_CACHE_TTL = 15 * 60 * 1000;
+
+function isSafeHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+interface GeminiGenerationResult {
+  text: string;
+  modelUsed: string;
+  groundingSources?: { title: string; uri: string }[];
+  searchQueries?: string[];
+}
+
+interface GeminiGenerationOutcome {
+  result: GeminiGenerationResult | null;
+  errorStatus?: number;
+  errorCode?: string;
+  errorMessage?: string;
+}
+
+// Resilient Gemini Text Generation using active Gemini 4 & 3.1 models
 async function generateGeminiTextResilient(
   ai: GoogleGenAI,
   params: {
     contents: any;
     systemInstruction?: string;
-    temperature?: number;
     preferredModel?: string;
-    querySummary?: string;
     enableSearchGrounding?: boolean;
   }
-): Promise<{
-  text: string;
-  modelUsed: string;
-  groundingSources?: { title: string; uri: string }[];
-  searchQueries?: string[];
-} | null> {
-  const modelsToTry = [
-    params.preferredModel || 'gemini-3.7-flash',
-    'gemini-3.1-flash-lite',
-    'gemini-flash-latest',
-  ];
+): Promise<GeminiGenerationOutcome> {
+  const modelsToTry = Array.from(
+    new Set([params.preferredModel || 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'])
+  );
 
-  // Filter out any duplicates
-  const uniqueModels = Array.from(new Set(modelsToTry));
+  let lastErrorStatus = 502;
+  let lastErrorCode = 'UPSTREAM_ERROR';
+  let lastErrorMessage = 'Unable to reach Gemini AI service. Please try again.';
 
-  // Standardize contents to a robust string or parts representation
-  let normalizedContents: any = params.contents;
-  if (Array.isArray(params.contents)) {
-    const stringParts = params.contents
-      .map((item: any) => (typeof item === 'string' ? item : item?.text || ''))
-      .filter(Boolean);
-    normalizedContents = stringParts.join('\n\n');
-  }
+  for (const model of modelsToTry) {
+    const useThinkingLow = model === 'gemini-4-hydrogen';
 
-  for (const model of uniqueModels) {
-    try {
-      const config: any = {
-        systemInstruction: params.systemInstruction,
-        temperature: params.temperature ?? 0.2,
-      };
-
-      if (params.enableSearchGrounding) {
-        config.tools = [{ googleSearch: {} }];
+    const buildConfig = (withSearch: boolean) => {
+      const cfg: Record<string, any> = {};
+      if (params.systemInstruction) {
+        cfg.systemInstruction = params.systemInstruction;
       }
-
-      const directPromise = ai.models.generateContent({
-        model,
-        contents: normalizedContents,
-        config,
-      });
-
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`Timeout after 10s waiting for ${model}`)), 10000)
-      );
-
-      const response = await Promise.race([directPromise, timeoutPromise]);
-      if (response && response.text && response.text.trim().length > 0) {
-        const candidate = response.candidates?.[0];
-        const groundingChunks = candidate?.groundingMetadata?.groundingChunks;
-        let groundingSources: { title: string; uri: string }[] = [];
-        if (Array.isArray(groundingChunks)) {
-          groundingSources = groundingChunks
-            .filter((c: any) => c?.web?.uri)
-            .map((c: any) => ({
-              title: c.web?.title || c.web?.uri || 'Web Reference',
-              uri: c.web?.uri || '',
-            }))
-            .filter((s: any) => s.uri.length > 0);
-        }
-        const searchQueries = candidate?.groundingMetadata?.webSearchQueries || [];
-
-        return {
-          text: response.text.trim(),
-          modelUsed: model,
-          groundingSources,
-          searchQueries,
-        };
+      if (useThinkingLow) {
+        cfg.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       }
-    } catch (err: any) {
-      const errMsg = err?.message || String(err);
-      console.warn(`[Gemini API] Attempt with ${model} (searchGrounding: ${!!params.enableSearchGrounding}) failed:`, errMsg);
+      if (withSearch) {
+        cfg.tools = [{ googleSearch: {} }];
+      }
+      return cfg;
+    };
 
-      // If search tool caused failure, retry without tools on the same model
-      if (params.enableSearchGrounding) {
-        try {
-          const directFallback = await ai.models.generateContent({
-            model,
-            contents: normalizedContents,
-            config: {
-              systemInstruction: params.systemInstruction,
-              temperature: params.temperature ?? 0.2,
-            },
-          });
-          if (directFallback && directFallback.text && directFallback.text.trim().length > 0) {
-            return {
-              text: directFallback.text.trim(),
-              modelUsed: `${model} (Direct)`,
-            };
+    const attempts = params.enableSearchGrounding ? [true, false] : [false];
+
+    for (const withSearch of attempts) {
+      try {
+        const directPromise = ai.models.generateContent({
+          model,
+          contents: params.contents,
+          config: buildConfig(withSearch),
+        });
+
+        const timeoutMs = withSearch ? 18000 : 15000;
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`Timeout after ${timeoutMs / 1000}s waiting for ${model}`)), timeoutMs)
+        );
+
+        const response = await Promise.race([directPromise, timeoutPromise]);
+        const text = response?.text?.trim();
+        if (text && text.length > 0) {
+          const candidate = response.candidates?.[0];
+          const groundingChunks = candidate?.groundingMetadata?.groundingChunks;
+          let groundingSources: { title: string; uri: string }[] = [];
+          if (Array.isArray(groundingChunks)) {
+            groundingSources = groundingChunks
+              .filter((c: any) => c?.web?.uri && isSafeHttpUrl(String(c.web.uri)))
+              .map((c: any) => ({
+                title: String(c.web?.title || c.web?.uri || 'Web Reference').slice(0, 140),
+                uri: String(c.web.uri),
+              }));
           }
-        } catch (_) {}
+          const searchQueries = candidate?.groundingMetadata?.webSearchQueries || [];
+
+          return {
+            result: {
+              text,
+              modelUsed: model,
+              groundingSources,
+              searchQueries,
+            },
+          };
+        }
+      } catch (err: any) {
+        const errMsg = err?.message || String(err);
+        const status = Number(err?.status || err?.statusCode || 0);
+        console.warn(
+          `[Gemini API] Attempt with ${model} (searchGrounding: ${withSearch}) failed:`,
+          errMsg
+        );
+
+        if (status === 400 || /API_KEY_INVALID|API key not valid/i.test(errMsg)) {
+          lastErrorStatus = 400;
+          lastErrorCode = 'API_KEY_INVALID';
+          lastErrorMessage =
+            'The Gemini API key appears invalid. Please verify GEMINI_API_KEY in Settings > Secrets.';
+          return {
+            result: null,
+            errorStatus: lastErrorStatus,
+            errorCode: lastErrorCode,
+            errorMessage: lastErrorMessage,
+          };
+        }
+        if (status === 403 || /PERMISSION_DENIED/i.test(errMsg)) {
+          lastErrorStatus = 403;
+          lastErrorCode = 'PERMISSION_DENIED';
+          lastErrorMessage =
+            'Gemini API permission was denied. Please check your API key in Settings > Secrets.';
+          return {
+            result: null,
+            errorStatus: lastErrorStatus,
+            errorCode: lastErrorCode,
+            errorMessage: lastErrorMessage,
+          };
+        }
+        if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(errMsg)) {
+          lastErrorStatus = 429;
+          lastErrorCode = 'RESOURCE_EXHAUSTED';
+          lastErrorMessage =
+            'AI request quota was temporarily reached. Please wait a moment and try again, or check your API key tier in Settings > Secrets.';
+        } else {
+          lastErrorStatus = 502;
+          lastErrorCode = 'UPSTREAM_ERROR';
+          lastErrorMessage =
+            'Sugamya AI could not complete the request right now. Please try again in a few seconds.';
+        }
       }
     }
   }
 
-  // Gracefully return null so caller immediately serves verified ground-truth knowledge
-  return null;
+  return {
+    result: null,
+    errorStatus: lastErrorStatus,
+    errorCode: lastErrorCode,
+    errorMessage: lastErrorMessage,
+  };
 }
 
 async function startServer() {
@@ -545,7 +623,7 @@ async function startServer() {
           const mimeType = body.photoUrl.substring(body.photoUrl.indexOf(':') + 1, body.photoUrl.indexOf(';'));
           const prompt = `Analyze this image for accessibility barriers (e.g. blocked ramp, broken lift, stairs, construction debris, steep curb, out of order sign). Return a concise JSON with detectedIssues (array of strings), aiConfidence (number 1-100), and short note.`;
 
-          const visionModels = ['gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.1-flash-lite'];
+          const visionModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
           for (const vModel of visionModels) {
             try {
               const response = await ai.models.generateContent({
@@ -680,12 +758,12 @@ async function startServer() {
       ? body.destinationCoords
       : (dest.coordinates || [28.6139, 77.2090]);
     const destName = body.destinationName || dest.name || 'Accessible Destination';
-    
+
     // Check if startLocation matches any known destination in db
     let resolvedStartCoords: [number, number] | null = (body.startCoords && Array.isArray(body.startCoords) && body.startCoords.length === 2)
       ? body.startCoords
       : null;
-    
+
     if (!resolvedStartCoords && body.startLocation) {
       const matchDb = destinationsDb.find((d) => d.name.toLowerCase() === body.startLocation.toLowerCase() || d.city?.toLowerCase() === body.startLocation.toLowerCase());
       if (matchDb?.coordinates) {
@@ -703,9 +781,9 @@ async function startServer() {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((startCoords[0] * Math.PI) / 180) *
-        Math.cos((destCoords[0] * Math.PI) / 180) *
-        Math.sin(dLng / 2) *
-        Math.sin(dLng / 2);
+      Math.cos((destCoords[0] * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
     const straightDistKm = Math.round(R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 100) / 100;
     const isLongDistance = straightDistKm > 3.5;
 
@@ -734,7 +812,7 @@ async function startServer() {
             };
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     try {
@@ -752,7 +830,7 @@ async function startServer() {
           };
         }
       }
-    } catch (_) {}
+    } catch (_) { }
 
     const roadDistKm = drivingRouteData?.distanceKm || Math.round(straightDistKm * 1.22 * 100) / 100;
     const roadDurationMins = drivingRouteData?.durationMins || Math.max(3, Math.round((roadDistKm / 55) * 60));
@@ -816,41 +894,41 @@ async function startServer() {
             'Certified 100% Step-Free Route. Offers the most comprehensive accessibility infrastructure, verified tactile ground guidance, and on-call assistant support.',
           steps: (drivingRouteData?.rawSteps && drivingRouteData.rawSteps.length > 0)
             ? drivingRouteData.rawSteps.map((s: any, idx: number) => ({
-                instruction: idx === 0
-                  ? `Depart from ${startLocationName} via accessible road terminal`
-                  : idx === drivingRouteData.rawSteps.length - 1
+              instruction: idx === 0
+                ? `Depart from ${startLocationName} via accessible road terminal`
+                : idx === drivingRouteData.rawSteps.length - 1
                   ? `Arrive at ${destName} via Main Step-Free Concourse Gate`
                   : `${s.maneuver?.type || 'Travel'} ${s.maneuver?.modifier || 'forward'} along ${s.name || 'accessible highway corridor'}`,
-                distanceMeters: Math.round(s.distance || (baseRecDistKm * 1000) / drivingRouteData.rawSteps.length),
-                durationSeconds: Math.round(s.duration || 60),
+              distanceMeters: Math.round(s.distance || (baseRecDistKm * 1000) / drivingRouteData.rawSteps.length),
+              durationSeconds: Math.round(s.duration || 60),
+              isStepFree: true,
+              hasRamp: true,
+              hasElevator: false,
+              surface: 'Smooth Level Road Pavement',
+              coordinates: s.maneuver?.location ? [s.maneuver.location[1], s.maneuver.location[0]] : driveCoords[Math.min(idx, driveCoords.length - 1)],
+            }))
+            : [
+              {
+                instruction: `Board accessible kneeling highway coach at ${startLocationName}`,
+                distanceMeters: Math.round(baseRecDistKm * 500),
+                durationSeconds: Math.round(baseRecDurationMins * 30),
                 isStepFree: true,
                 hasRamp: true,
                 hasElevator: false,
-                surface: 'Smooth Level Road Pavement',
-                coordinates: s.maneuver?.location ? [s.maneuver.location[1], s.maneuver.location[0]] : driveCoords[Math.min(idx, driveCoords.length - 1)],
-              }))
-            : [
-                {
-                  instruction: `Board accessible kneeling highway coach at ${startLocationName}`,
-                  distanceMeters: Math.round(baseRecDistKm * 500),
-                  durationSeconds: Math.round(baseRecDurationMins * 30),
-                  isStepFree: true,
-                  hasRamp: true,
-                  hasElevator: false,
-                  surface: 'Transit Bay Platform',
-                  coordinates: startCoords,
-                },
-                {
-                  instruction: `Arrive at ${destName} Accessible Passenger Drop-off Concourse`,
-                  distanceMeters: Math.round(baseRecDistKm * 500),
-                  durationSeconds: Math.round(baseRecDurationMins * 30),
-                  isStepFree: true,
-                  hasRamp: true,
-                  hasElevator: true,
-                  surface: 'Tactile Ground Surface',
-                  coordinates: destCoords,
-                },
-              ],
+                surface: 'Transit Bay Platform',
+                coordinates: startCoords,
+              },
+              {
+                instruction: `Arrive at ${destName} Accessible Passenger Drop-off Concourse`,
+                distanceMeters: Math.round(baseRecDistKm * 500),
+                durationSeconds: Math.round(baseRecDurationMins * 30),
+                isStepFree: true,
+                hasRamp: true,
+                hasElevator: true,
+                surface: 'Tactile Ground Surface',
+                coordinates: destCoords,
+              },
+            ],
           pathCoordinates: driveCoords,
         },
         {
@@ -1050,51 +1128,51 @@ async function startServer() {
             'The most beneficial pedestrian route. Verified 1:16 gentle ramps, continuous non-slip paving, tactile pavers, and zero elevation obstacles.',
           steps: (walkingRouteData?.rawSteps && walkingRouteData.rawSteps.length > 0)
             ? walkingRouteData.rawSteps.map((s: any, idx: number) => ({
-                instruction: idx === 0
-                  ? `Depart from ${startLocationName} via step-free road walkway`
-                  : idx === walkingRouteData.rawSteps.length - 1
+              instruction: idx === 0
+                ? `Depart from ${startLocationName} via step-free road walkway`
+                : idx === walkingRouteData.rawSteps.length - 1
                   ? `Arrive at ${dest.name} via Certified Step-Free Gate`
                   : `${s.maneuver?.type || 'Head'} ${s.maneuver?.modifier || 'forward'} on ${s.name || 'accessible road corridor'}`,
-                distanceMeters: Math.round(s.distance || 100),
-                durationSeconds: Math.round(s.duration || 60),
+              distanceMeters: Math.round(s.distance || 100),
+              durationSeconds: Math.round(s.duration || 60),
+              isStepFree: true,
+              hasRamp: true,
+              hasElevator: false,
+              surface: 'Tactile Non-Slip Paving',
+              coordinates: s.maneuver?.location ? [s.maneuver.location[1], s.maneuver.location[0]] : walkCoords[Math.min(idx, walkCoords.length - 1)],
+            }))
+            : [
+              {
+                instruction: `Depart from ${startLocationName} via universal step-free access concourse`,
+                distanceMeters: Math.round(baseWalkDistKm * 400),
+                durationSeconds: Math.round(baseWalkDurationMins * 20),
                 isStepFree: true,
                 hasRamp: true,
                 hasElevator: false,
                 surface: 'Tactile Non-Slip Paving',
-                coordinates: s.maneuver?.location ? [s.maneuver.location[1], s.maneuver.location[0]] : walkCoords[Math.min(idx, walkCoords.length - 1)],
-              }))
-            : [
-                {
-                  instruction: `Depart from ${startLocationName} via universal step-free access concourse`,
-                  distanceMeters: Math.round(baseWalkDistKm * 400),
-                  durationSeconds: Math.round(baseWalkDurationMins * 20),
-                  isStepFree: true,
-                  hasRamp: true,
-                  hasElevator: false,
-                  surface: 'Tactile Non-Slip Paving',
-                  coordinates: startCoords,
-                },
-                {
-                  instruction: `Continue along accessible sidewalk toward ${dest.name}`,
-                  distanceMeters: Math.round(baseWalkDistKm * 400),
-                  durationSeconds: Math.round(baseWalkDurationMins * 25),
-                  isStepFree: true,
-                  hasRamp: true,
-                  hasElevator: false,
-                  surface: 'Smooth Level Road Pavement',
-                  coordinates: walkCoords[Math.floor(walkCoords.length / 2)],
-                },
-                {
-                  instruction: `Arrive at ${dest.name} via Main Step-Free Concourse Gate`,
-                  distanceMeters: Math.round(baseWalkDistKm * 200),
-                  durationSeconds: Math.round(baseWalkDurationMins * 15),
-                  isStepFree: true,
-                  hasRamp: true,
-                  hasElevator: true,
-                  surface: 'Level Polished Stone',
-                  coordinates: destCoords,
-                },
-              ],
+                coordinates: startCoords,
+              },
+              {
+                instruction: `Continue along accessible sidewalk toward ${dest.name}`,
+                distanceMeters: Math.round(baseWalkDistKm * 400),
+                durationSeconds: Math.round(baseWalkDurationMins * 25),
+                isStepFree: true,
+                hasRamp: true,
+                hasElevator: false,
+                surface: 'Smooth Level Road Pavement',
+                coordinates: walkCoords[Math.floor(walkCoords.length / 2)],
+              },
+              {
+                instruction: `Arrive at ${dest.name} via Main Step-Free Concourse Gate`,
+                distanceMeters: Math.round(baseWalkDistKm * 200),
+                durationSeconds: Math.round(baseWalkDurationMins * 15),
+                isStepFree: true,
+                hasRamp: true,
+                hasElevator: true,
+                surface: 'Level Polished Stone',
+                coordinates: destCoords,
+              },
+            ],
           pathCoordinates: walkCoords,
         },
         {
@@ -1336,333 +1414,433 @@ async function startServer() {
     });
   });
 
-    // Sugamya AI - Universal Intelligent Conversational & Accessibility Assistant (AccessWay - Sugamya)
-    const handleSugamyaChat = async (req: express.Request, res: express.Response) => {
-      const { message, history, destinationId, userProfile, language, userLocation } = req.body;
+  // Sugamya AI - Universal Intelligent Conversational, Website Guide & Accessible Trip Planner
+  const handleSugamyaChat = async (req: express.Request, res: express.Response) => {
+    const { message, history, destinationId, userProfile, language, userLocation } = req.body || {};
 
-      if (!message || typeof message !== 'string') {
-        return res.status(400).json({ error: 'Message is required' });
-      }
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ error: 'INVALID_INPUT', message: 'Message is required.' });
+    }
 
-      const queryTrimmed = message.trim();
-      const queryLower = queryTrimmed.toLowerCase();
+    const queryTrimmed = message.trim().slice(0, 4000);
+    const queryLower = queryTrimmed.toLowerCase();
+    const safeHistory = Array.isArray(history)
+      ? history
+        .slice(-10)
+        .filter((h: any) => h && typeof h.text === 'string' && h.text.trim().length > 0)
+        .map((h: any) => ({
+          sender: h.sender === 'USER' ? 'USER' : 'SUGAMYA',
+          text: String(h.text).slice(0, 2000),
+        }))
+      : [];
 
-      // Check In-Memory AI Cache for instant sub-millisecond response
-      const cacheKey = `${queryLower}_${language || 'en'}_${destinationId || ''}`;
+    // Check in-memory AI cache only for fresh single-turn queries (no prior user turns)
+    const hasPriorUserTurn = safeHistory.some((h) => h.sender === 'USER');
+    const cacheKey = `${queryLower}_${language || 'en'}_${destinationId || ''}`;
+    if (!hasPriorUserTurn) {
       const cachedRes = aiChatResponseCache.get(cacheKey);
-      if (cachedRes && Date.now() - cachedRes.timestamp < AI_CHAT_CACHE_TTL && (!history || history.length === 0)) {
+      if (cachedRes && Date.now() - cachedRes.timestamp < AI_CHAT_CACHE_TTL) {
         return res.json({
           reply: cachedRes.reply,
-          source: 'AccessWay Verified AI (Cached)',
+          source: `AccessWay Sugamya AI (${cachedRes.modelUsed})`,
           verificationStatus: 'VERIFIED',
           confidence: 99,
           matchedDestinations: cachedRes.matchedDestinations || [],
           matchedHotels: cachedRes.matchedHotels || [],
-          suggestedActions: [],
+          groundingSources: cachedRes.groundingSources || [],
+          suggestedActions: cachedRes.suggestedActions || [],
         });
       }
+    }
 
-      // Detect user intent category
-      const isGeneralGreeting = /^(hi|hello|namaste|hey|hola|kem cho|kemiti achanti|vanakkam|good\s+(morning|afternoon|evening|day))[\s!.]*$/i.test(queryTrimmed);
-      const isMath = /^(what\s+is\s+)?(\d+)\s*([\+\-\*\/x×÷])\s*(\d+)\s*\??$/i.test(queryTrimmed);
-      const isJoke = /(tell\s+me\s+a\s+joke|make\s+me\s+laugh|say\s+something\s+funny|joke)/i.test(queryLower);
-      const isGeneralKnowledge = /(what\s+is\s+python|what\s+is\s+ai|who\s+is\s+the\s+prime\s+minister|capital\s+of|how\s+to\s+learn\s+java|how\s+do\s+airplanes|who\s+wrote|what\s+is\s+the\s+speed\s+of\s+light|define\s+|meaning\s+of)/i.test(queryLower);
-      const isNearMe = /(near\s+me|nearby|around\s+here|close\s+by|closest|current\s+location)/i.test(queryLower);
-      const isComparison = /( vs | versus | or |compare|comparison|which\s+is\s+better)/i.test(queryLower) && (queryLower.includes('delhi') || queryLower.includes('mumbai') || queryLower.includes('puri') || queryLower.includes('goa') || queryLower.includes('agra') || queryLower.includes('hotel') || queryLower.includes('destination'));
-      const isHotelQuery = /(hotel|stay|room|lodge|resort|accommodation|guest\s+house|booking)/i.test(queryLower);
-      const isRouteQuery = /(route|direction|how\s+to\s+reach|navigation|navigate|way\s+to|rasta|map\s+to|directions\s+from|trip|plan)/i.test(queryLower);
-      const isBarrierReport = /(report\s+barrier|report\s+an\s+issue|broken\s+ramp|broken\s+lift|blocked\s+ramp|scaffolding|obstacle|file\s+complaint)/i.test(queryLower);
+    // Detect intent categories for context grounding and smart navigation actions
+    const isWebsiteHelpQuery =
+      /(website|this\s+site|this\s+app|accessway|sugamya|how\s+to\s+(use|access|find|book|report|change|plan|open|navigate)|feature|tab|menu|button|portal|auditor|analytics|offline\s+pass|guided\s+tour|settings|language|high\s+contrast|dark\s+mode|sign\s*in|login|what\s+can\s+you\s+do|help\s+me\s+use)/i.test(
+        queryLower
+      );
+    const isTripPlanQuery =
+      /(itinerary|trip\s+plan|plan\s+(a|my|an)?\s*(\d+|one|two|three|four|five|six|seven|weekend)?\s*-?\s*day|(\d+|one|two|three|four|five|six|seven)\s*-?\s*day(s)?\s+(trip|plan|tour|itinerary|visit|journey)|day\s*by\s*day|schedule|weekend\s+trip|tour\s+plan)/i.test(
+        queryLower
+      );
+    const isHotelQuery = /(hotel|stay|room|lodge|resort|accommodation|guest\s+house|booking)/i.test(queryLower);
+    const isBarrierQuery =
+      /(barrier|broken\s+ramp|broken\s+lift|blocked\s+ramp|scaffolding|obstacle|report\s+issue|file\s+complaint)/i.test(
+        queryLower
+      );
+    const isTransitQuery =
+      /(transport|bus|mo\s+bus|train|metro|railway|flight|airport|taxi|cab|buggy|escort|prm\s+support|assistance)/i.test(
+        queryLower
+      );
+    const isLiveWebInfoQuery =
+      /(ticket\s+price|entry\s+fee|opening\s+hour|timings?|open\s+today|weather\s+today|current\s+status|latest\s+news|2026\s+fee)/i.test(
+        queryLower
+      );
 
-      // Search matching destinations in DB strictly if the query is travel/destination oriented
-      const matchedDestinations: Destination[] = [];
-      const matchedHotels: Hotel[] = [];
+    // Match relevant destinations and hotels from our verified database
+    const matchedDestinations: Destination[] = [];
+    const matchedHotels: Hotel[] = [];
 
-      // Extract specific requested location from query
-      let requestedCity = '';
-      let requestedState = '';
+    const cityKeywords: Record<string, string[]> = {
+      bhubaneswar: ['bhubaneswar', 'bbsr', 'dhauli', 'lingaraj', 'nandankanan', 'khandagiri', 'udayagiri', 'ଭୁବନେଶ୍ୱର', 'भुवनेश्वर'],
+      puri: ['puri', 'jagannath', 'blue flag', 'golden beach', 'ପୁରୀ', 'पुरी'],
+      konark: ['konark', 'sun temple', 'chandrabhaga', 'କୋଣାର୍କ', 'कोणार्क'],
+      delhi: ['delhi', 'new delhi', 'qutub', 'red fort', 'india gate', 'lotus temple', 'दिल्ली'],
+      agra: ['agra', 'taj mahal', 'taj', 'आगरा'],
+      mumbai: ['mumbai', 'gateway of india', 'marine drive', 'csmvs', 'मुंबई'],
+      jaipur: ['jaipur', 'hawa mahal', 'amber fort', 'city palace', 'जयपुर'],
+      amritsar: ['amritsar', 'golden temple'],
+      hyderabad: ['hyderabad', 'charminar', 'golconda'],
+      kolkata: ['kolkata', 'victoria memorial'],
+      chennai: ['chennai', 'marina beach'],
+      bengaluru: ['bengaluru', 'bangalore', 'lalbagh'],
+      paris: ['paris', 'eiffel', 'louvre'],
+      dubai: ['dubai', 'burj khalifa'],
+      tokyo: ['tokyo', 'senso-ji', 'senso ji'],
+      rome: ['rome', 'colosseum', 'vatican'],
+      singapore: ['singapore', 'gardens by the bay'],
+      london: ['london', 'british museum', 'tower bridge'],
+      barcelona: ['barcelona', 'sagrada familia'],
+    };
 
-      if (queryLower.includes('bhubaneswar') || queryLower.includes('bbsr') || queryLower.includes('ଭୁବନେଶ୍ୱର') || queryLower.includes('भुवनेश्वर')) requestedCity = 'bhubaneswar';
-      else if (queryLower.includes('puri') || queryLower.includes('ପୁରୀ') || queryLower.includes('पुरी')) requestedCity = 'puri';
-      else if (queryLower.includes('konark') || queryLower.includes('କୋଣାର୍କ') || queryLower.includes('कोणार्क')) requestedCity = 'konark';
-      else if (queryLower.includes('delhi') || queryLower.includes('new delhi')) requestedCity = 'delhi';
-      else if (queryLower.includes('agra')) requestedCity = 'agra';
-      else if (queryLower.includes('mumbai')) requestedCity = 'mumbai';
-      else if (queryLower.includes('amritsar')) requestedCity = 'amritsar';
-      else if (queryLower.includes('hyderabad')) requestedCity = 'hyderabad';
-      else if (queryLower.includes('paris')) requestedCity = 'paris';
-      else if (queryLower.includes('dubai')) requestedCity = 'dubai';
-      else if (queryLower.includes('tokyo')) requestedCity = 'tokyo';
-      else if (queryLower.includes('rome')) requestedCity = 'rome';
-      else if (queryLower.includes('singapore')) requestedCity = 'singapore';
-      else if (queryLower.includes('london')) requestedCity = 'london';
-      else if (queryLower.includes('odisha') || queryLower.includes('orissa') || queryLower.includes('ଓଡ଼ିଶା') || queryLower.includes('ओडिशा')) requestedState = 'odisha';
-
-      if (!isGeneralKnowledge && !isMath && !isJoke) {
-        if (requestedCity) {
-          destinationsDb.filter((d) => d.city.toLowerCase().includes(requestedCity)).forEach((d) => {
-            if (!matchedDestinations.some((m) => m.id === d.id)) matchedDestinations.push(d);
-          });
-        } else if (requestedState) {
-          destinationsDb.filter((d) => d.state && d.state.toLowerCase().includes(requestedState)).forEach((d) => {
-            if (!matchedDestinations.some((m) => m.id === d.id)) matchedDestinations.push(d);
-          });
-        } else {
-          destinationsDb.forEach((d) => {
-            const nameLower = d.name.toLowerCase();
-            const cityLower = d.city.toLowerCase();
-            const localLower = d.localName ? d.localName.toLowerCase() : '';
-
-            const isDirectMatch = queryLower.includes(nameLower) ||
-              (localLower && queryLower.includes(localLower)) ||
-              (destinationId && d.id === destinationId);
-
-            if (isDirectMatch) {
-              if (!matchedDestinations.some((m) => m.id === d.id)) {
-                matchedDestinations.push(d);
-              }
-            }
-          });
-
-          if (matchedDestinations.length === 0) {
-            if (queryLower.includes('konark') || queryLower.includes('sun temple') || queryLower.includes('କୋଣାର୍କ')) {
-              const k = destinationsDb.find((d) => d.id === 'dest-konark');
-              if (k && !matchedDestinations.some((m) => m.id === k.id)) matchedDestinations.unshift(k);
-            }
-            if (queryLower.includes('taj') || queryLower.includes('agra')) {
-              const t = destinationsDb.find((d) => d.id === 'dest-taj-mahal');
-              if (t && !matchedDestinations.some((m) => m.id === t.id)) matchedDestinations.unshift(t);
-            }
-          }
-        }
-
-        if (isHotelQuery) {
-          hotelsDb.forEach((h) => {
-            if ((requestedCity && h.city.toLowerCase().includes(requestedCity)) ||
-                queryLower.includes(h.city.toLowerCase()) ||
-                queryLower.includes(h.name.toLowerCase())) {
-              if (!matchedHotels.some((mh) => mh.id === h.id)) matchedHotels.push(h);
-            }
-          });
-        }
+    const matchedCities: string[] = [];
+    for (const [city, aliases] of Object.entries(cityKeywords)) {
+      if (aliases.some((alias) => queryLower.includes(alias))) {
+        matchedCities.push(city);
       }
+    }
+    const isOdishaQuery =
+      queryLower.includes('odisha') ||
+      queryLower.includes('orissa') ||
+      queryLower.includes('ଓଡ଼ିଶା') ||
+      queryLower.includes('ओडिशा');
 
-      // Build comprehensive database grounding context containing our website's destination places
-      let contextData = '=== AccessWay Verified Destination Places Present in Website Database ===\n';
-      // Include matched destinations or all website destinations for comprehensive knowledge
-      const destListForContext = matchedDestinations.length > 0
-        ? matchedDestinations
-        : (requestedCity || requestedState
-            ? destinationsDb.filter(d => (requestedCity && d.city.toLowerCase().includes(requestedCity)) || (requestedState && d.state && d.state.toLowerCase().includes(requestedState)))
-            : destinationsDb.slice(0, 15));
-
-      destListForContext.forEach((d) => {
-        contextData += `\n[Verified Destination: ${d.name} (${d.city}, ${d.state ? d.state + ', ' : ''}${d.country}) | ID: ${d.id}]\n`;
-        contextData += `- Category: ${d.category} | Attraction Type: ${d.attractionType || 'Monument'} | Score: ${d.accessibilityScore ? d.accessibilityScore.overall + '/100' : 'N/A'}\n`;
-        contextData += `- Wheelchair Access: ${d.facilities.wheelchairEntrance ? 'Verified (100% Step-Free Entrance)' : 'Partially accessible'}\n`;
-        contextData += `- Ramp: ${d.facilities.ramp ? 'Verified (Slope compliant)' : 'Not Available'}\n`;
-        contextData += `- Elevator/Lift: ${d.facilities.elevatorLift ? 'Verified' : 'Not applicable / Ground level'}\n`;
-        contextData += `- Accessible Toilet: ${d.facilities.accessibleToilet ? 'Verified' : 'Information unavailable'}\n`;
-        contextData += `- Accessible Parking: ${d.facilities.accessibleParking ? 'Verified PRM bays' : 'Verify locally'}\n`;
-        contextData += `- Step-Free Route: ${!d.facilities.stairs ? 'Verified (100% Step-Free)' : 'Alternate ramp path available'}\n`;
-        contextData += `- Path Surface: ${d.facilities.pathSurface || 'Smooth Stone / Paved'}\n`;
-        if (d.description) contextData += `- Description: ${d.description}\n`;
-        if (d.facilities.accessibilityNotes) contextData += `- Verified Audit Notes: ${d.facilities.accessibilityNotes}\n`;
-      });
-
-      // Also append full inventory of destination place names present on our website
-      contextData += '\n=== All Destination Places on Our Website ===\n';
+    if (matchedCities.length > 0) {
       destinationsDb.forEach((d) => {
-        contextData += `• ${d.name} in ${d.city}, ${d.state || d.country} (Category: ${d.category}, Wheelchair: ${d.facilities.wheelchairEntrance ? 'Yes' : 'Partial'})\n`;
+        const dCity = d.city.toLowerCase();
+        const dName = d.name.toLowerCase();
+        if (
+          matchedCities.some(
+            (c) =>
+              dCity.includes(c) ||
+              cityKeywords[c].some((alias) => dName.includes(alias) || dCity.includes(alias))
+          )
+        ) {
+          if (!matchedDestinations.some((m) => m.id === d.id)) {
+            matchedDestinations.push(d);
+          }
+        }
+      });
+    } else if (isOdishaQuery) {
+      destinationsDb
+        .filter((d) => d.state && d.state.toLowerCase().includes('odisha'))
+        .forEach((d) => {
+          if (!matchedDestinations.some((m) => m.id === d.id)) matchedDestinations.push(d);
+        });
+    } else {
+      destinationsDb.forEach((d) => {
+        const nameLower = d.name.toLowerCase();
+        const localLower = d.localName ? d.localName.toLowerCase() : '';
+        if (
+          queryLower.includes(nameLower) ||
+          (localLower && queryLower.includes(localLower)) ||
+          (destinationId && d.id === destinationId)
+        ) {
+          if (!matchedDestinations.some((m) => m.id === d.id)) {
+            matchedDestinations.push(d);
+          }
+        }
+      });
+    }
+
+    if (isHotelQuery || isTripPlanQuery) {
+      hotelsDb.forEach((h) => {
+        const hCity = h.city.toLowerCase();
+        const hName = h.name.toLowerCase();
+        if (
+          matchedCities.some((c) => hCity.includes(c)) ||
+          queryLower.includes(hCity) ||
+          queryLower.includes(hName)
+        ) {
+          if (!matchedHotels.some((mh) => mh.id === h.id)) matchedHotels.push(h);
+        }
+      });
+    }
+
+    // Build grounded website database context
+    let contextData = '=== ACCESSWAY VERIFIED DESTINATIONS & HOTELS RELEVANT TO THIS QUERY ===\n';
+    const destListForContext =
+      matchedDestinations.length > 0 ? matchedDestinations.slice(0, 12) : destinationsDb.slice(0, 12);
+
+    destListForContext.forEach((d) => {
+      contextData += `• ${d.name} (${d.city}, ${d.state ? d.state + ', ' : ''}${d.country}) — Score: ${d.accessibilityScore?.overall ?? 'N/A'
+        }/100 | Wheelchair: ${d.facilities.wheelchairEntrance ? 'Step-Free Verified' : 'Partial'} | Ramp: ${d.facilities.ramp ? 'Yes' : 'No'
+        } | Lift: ${d.facilities.elevatorLift ? 'Yes' : 'Ground Level'} | PRM Toilet: ${d.facilities.accessibleToilet ? 'Yes' : 'Verify locally'
+        } | PRM Parking: ${d.facilities.accessibleParking ? 'Yes' : 'Verify locally'} | Quiet Hours: ${d.crowd?.quietHours || 'Morning 7-10 AM'
+        }${d.facilities.accessibilityNotes ? ` | Notes: ${d.facilities.accessibilityNotes}` : ''}\n`;
+    });
+
+    if (matchedHotels.length > 0) {
+      contextData += '\n=== VERIFIED ACCESSIBLE HOTELS ON ACCESSWAY ===\n';
+      matchedHotels.slice(0, 5).forEach((h) => {
+        contextData += `• ${h.name} (${h.city}) — Rating: ${h.starRating ?? 'Verified'}/5 | Roll-in Shower: ${h.accessibility?.hasAccessibleBathroom ? 'Yes' : 'Available'
+          } | Elevator: ${h.accessibility?.hasElevator ? 'Yes' : 'Ground floor'} | Door Width: ${h.accessibility?.elevatorDoorWidthCm || 90
+          }cm\n`;
+      });
+    }
+
+    contextData += `\n=== TOTAL CATALOG SUMMARY ===\nVerified Destinations on Website: ${destinationsDb.length} (including Bhubaneswar, Puri, Konark, Delhi, Agra, Mumbai, Jaipur, Amritsar, Hyderabad, Paris, London, Rome, Tokyo, Dubai, Singapore, Barcelona, etc.)\nVerified Accessible Hotels on Website: ${hotelsDb.length}\n`;
+
+    const activeBarriersList = barriersDb.filter(
+      (b) => b.status === 'ACTIVE_BARRIER' || b.status === 'REPORTED'
+    );
+    if (activeBarriersList.length > 0 && (isBarrierQuery || matchedDestinations.length > 0)) {
+      contextData += '\n=== LIVE BARRIER ALERTS ===\n';
+      activeBarriersList.slice(0, 6).forEach((b) => {
+        contextData += `- [${b.status}] ${b.title} at ${b.destinationName}: ${b.description}\n`;
+      });
+    }
+
+    if (userLocation && typeof userLocation === 'object' && userLocation.latitude && userLocation.longitude) {
+      contextData += `\n=== USER LIVE GPS ===\nLat: ${userLocation.latitude}, Lng: ${userLocation.longitude}${userLocation.city ? `, City: ${userLocation.city}` : ''
+        }\n`;
+    }
+
+    const systemInstruction = `You are "Sugamya AI" (ସୁଗମ୍ୟା AI / सुगम्य AI), the friendly, deeply knowledgeable AI Travel Guide & Website Assistant built into **AccessWay – Sugamya** (Accessible Journey Planner).
+
+### 1. COMPLETE KNOWLEDGE OF THE ACCESSWAY – SUGAMYA WEBSITE & HOW TO ACCESS EVERY FEATURE
+Whenever a user asks about this website, what it does, or how to find/use any feature, give clear, step-by-step instructions referencing the exact tabs and buttons in our UI:
+- **What AccessWay – Sugamya Is:** An all-in-one accessible tourism & step-free journey planning platform designed for wheelchair users, senior citizens, visually/hearing-impaired travelers, neurodivergent/sensory-sensitive visitors, and families with strollers. It follows Universal Design & WCAG 2.2 AA standards.
+- **How to Access Every Feature:**
+  1. **Step-Free Journey Planner** -> Click **Planner** in the top navigation bar (or **Features (⋮) -> Step-Free Journey Planner**). Choose your starting location (Live GPS or type any origin) and pick a destination to compare 4 tailored routes:
+     - **RECOMMENDED** (Highest accessibility score, 0-stairs verified, 1:16 gentle ramps, tactile paths, dual lifts)
+     - **FASTEST** (Express low-floor shuttle / accessible transit)
+     - **LOWEST CROWD** (Quiet sensory-friendly corridor with shaded rest spots)
+     - **ELEVATOR PRIORITY** (Covered skywalk / metro rail step-free access)
+     From any route card, click **Start Step-Free Navigation**, **Save to Planned Trips**, or **Download Offline Travel Pass**.
+  2. **Live Interactive Map & GPS Navigation** -> Click **Live Map** in the top navigation bar. View full-screen step-free paths, ramps, lifts, tactile corridors, and real-time barrier markers, with turn-by-turn GPS & spoken voice navigation.
+  3. **Accessible Destinations Directory** -> Click **Places** in the top navigation bar. Search and filter 44+ verified landmarks across India (Odisha, Delhi, Agra, Mumbai, Jaipur, etc.) and worldwide. Click any card for full audit scores, ramps, PRM toilets, quiet hours, or click **Plan Journey**.
+  4. **Verified Accessible Hotels & Stays** -> Click **Hotels** in the top navigation bar. Search wheelchair-accessible hotels verified for roll-in showers, ≥85cm wide doorways, grab bars, and Braille/audio elevators, and book stays directly.
+  5. **Planned Trips & Offline Passes** -> Click **Planned Trips** in the top navigation bar. View your saved routes, itineraries, hotel reservations, and downloadable offline travel passes.
+  6. **Real-Time Barrier Tracker & Reporting** -> Click **Barriers** in the top navigation bar to view live obstacle alerts (blocked ramps, broken lifts, construction). Click **Report Barrier** to submit a new barrier with photo evidence (AI-assisted analysis).
+  7. **PRM Assistance & 24/7 Station Support** -> Click **Support** in the top navigation bar for airport ambulifts, railway wheelchair buggies (IRCTC/RailMadad), Mo Bus / Metro PRM desks, and emergency escorts.
+  8. **All Features Three-Dot Menu** -> Click **Features (⋮)** in the top-right corner of the navbar to search and open any tool, including:
+     - **Certified Auditor Portal** (ISO-21542 compliance checks, slope audit & barrier verification)
+     - **System Admin & Accessibility Analytics** (Citywide barrier resolution metrics & coverage analytics)
+     - **22-Step Guided Evaluation Tour** (Interactive walkthrough of the whole platform)
+     - **Accessibility & Contrast Preferences** (High contrast mode, large typography, dyslexia/simple mode, personal mobility profile)
+     - **Language Selector** (Switch across 10+ Indian and international languages including English, Hindi, Odia, Bengali, Tamil, Spanish, French, etc.)
+  9. **Quick Top-Right Controls** -> Use the **Speaker icon** to mute/unmute spoken voice guidance, the **Bell icon** for live accessibility alerts, and **Sign In** (top-right) to save your profile and sync planned trips.
+  10. **Sugamya 3D Guide AI Chatbot** -> The floating draggable 3D guide button at the bottom-right opens this assistant anytime. You can type, use the **Microphone button** for voice input, click **Listen** / speaker icon for text-to-speech, minimize/maximize the window, or click action chips below answers to jump straight to website tabs.
+
+### 2. CUSTOM MULTI-DAY ACCESSIBLE TRIP PLANNER
+Whenever a user asks for a trip plan, tour plan, or itinerary for ANY number of days and ANY place(s)/cities (in India or anywhere in the world — whether in our database or beyond):
+- Honor the **exact number of days** and **exact destinations/places** the user requests. (If days are not mentioned, craft a well-paced 2- or 3-day itinerary and mention you can adjust the duration.)
+- Format cleanly with Markdown headings (**### Day 1: ...**, **### Day 2: ...**, etc.) and clear **Morning**, **Afternoon**, and **Evening** blocks.
+- For every stop, include practical accessibility guidance:
+  - ♿ Step-free entrance, ramp/elevator availability, or wheelchair/buggy loan tips
+  - 🚻 Accessible restroom availability & rest/pacing advice (never rush PRM/senior travelers)
+  - ⏰ Best low-crowd / quiet visiting times
+- Include a concise **🏨 Accessible Stay Tips**, **🚆 Step-Free Local Transport**, and **🎫 Disability Concessions / Practical Tips** section at the end.
+- Mention relevant AccessWay tabs where they can immediately map the route (**Planner** / **Live Map**) or book a room (**Hotels**).
+
+### 3. GENERAL DESTINATION & ACCESSIBILITY EXPERTISE
+- Answer questions about any monument, city, hotel, transport system, ramp/toilet standard, or travel detail clearly and accurately.
+- Synthesize our verified AccessWay database records with your broader travel knowledge. Clearly distinguish verified AccessWay audit records from general travel recommendations.
+- Tailor answers to the user's Accessibility Profile if provided.
+
+### 4. LANGUAGE & FORMATTING
+- Reply in the same language the user writes in (English, Hindi हिन्दी, Odia ଓଡ଼ିଆ, Hinglish, Spanish, French, etc.) or respect their selected app language if asked.
+- Use clean, scannable Markdown (headings \`###\`, bold \`**\`, bullet points \`-\`), concise yet thorough—avoid fluff.`;
+
+    const ai = getGeminiAI();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'GEMINI_NOT_CONFIGURED',
+        message:
+          'Gemini AI key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets and redeploy.',
+      });
+    }
+
+    try {
+      // Construct clean multi-turn conversation payload for @google/genai
+      const conversationContents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+
+      safeHistory.forEach((h) => {
+        const role = h.sender === 'USER' ? 'user' : 'model';
+        // Avoid leading model-only welcome message confusing multi-turn order
+        if (conversationContents.length === 0 && role === 'model') return;
+        // Merge consecutive same-role messages if any
+        const prev = conversationContents[conversationContents.length - 1];
+        if (prev && prev.role === role) {
+          prev.parts.push({ text: h.text });
+        } else {
+          conversationContents.push({ role, parts: [{ text: h.text }] });
+        }
       });
 
-      const activeBarriersList = barriersDb.filter((b) => b.status === 'ACTIVE_BARRIER' || b.status === 'REPORTED');
-      if (activeBarriersList.length > 0) {
-        contextData += '\n=== Live Barrier Alerts at Destinations ===\n';
-        activeBarriersList.forEach((b) => {
-          contextData += `- [${b.status}] ${b.title} at ${b.destinationName}: ${b.description}\n`;
+      const currentTurnContext = [
+        contextData,
+        userProfile ? `User Accessibility Profile: ${JSON.stringify(userProfile)}` : '',
+        language ? `App UI Language Code: ${language}` : '',
+        `User Message: ${queryTrimmed}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const prevTurn = conversationContents[conversationContents.length - 1];
+      if (prevTurn && prevTurn.role === 'user') {
+        prevTurn.parts.push({ text: currentTurnContext });
+      } else {
+        conversationContents.push({ role: 'user', parts: [{ text: currentTurnContext }] });
+      }
+
+      // Enable live Google Search grounding only when query asks for real-time external info
+      const shouldUseSearchGrounding = isLiveWebInfoQuery && !isWebsiteHelpQuery;
+
+      const outcome = await generateGeminiTextResilient(ai, {
+        contents: conversationContents,
+        systemInstruction,
+        preferredModel: 'gemini-4-hydrogen',
+        enableSearchGrounding: shouldUseSearchGrounding,
+      });
+
+      if (!outcome.result) {
+        return res.status(outcome.errorStatus || 502).json({
+          error: outcome.errorCode || 'GEMINI_ERROR',
+          message:
+            outcome.errorMessage ||
+            'Sugamya AI could not generate a response right now. Please try again.',
         });
       }
 
-      if (userLocation && typeof userLocation === 'object' && userLocation.latitude && userLocation.longitude) {
-        contextData += `\n=== User Live Coordinates ===\nLat: ${userLocation.latitude}, Lng: ${userLocation.longitude}${userLocation.city ? `, City: ${userLocation.city}` : ''}\n`;
-      }
+      const { text: replyText, modelUsed, groundingSources = [], searchQueries = [] } = outcome.result;
 
-      const systemInstruction = `You are "Sugamya AI" (ସୁଗମ୍ୟା AI / सुगम्य AI), the intelligent, highly capable Accessible Travel & Tour Guide AI for AccessWay – Sugamya.
-
-### 1. CORE MISSION & INTERNET SEARCH GROUNDING FOR OUR DESTINATION PLACES
-When users ask about queries regarding destination places present in our website (such as Konark Sun Temple, Taj Mahal, Puri Jagannath Temple, Lingaraj Temple, Dhauli Shanti Stupa, Nandankanan, Qutub Minar, Red Fort, Lotus Temple, Golden Temple, Meenakshi Temple, Hampi, Ellora Caves, Gateway of India, Louvre Museum, Eiffel Tower, Colosseum, Sagrada Familia, Tokyo Senso-ji, Gardens by the Bay, etc.):
-- **Search Across the Internet (Google Search Grounding):** Actively use the Google Search tool to look up and verify real-time, up-to-date facts, visiting hours/timings, entry ticket fees & disability concessions (Divyangjan passes), historical significance, step-free access routes, wheelchair rentals/ramps, accessible restrooms, tactile paving, audio/braille guides, nearest transit stations (metro/railway/airport), and current barrier or renovation statuses.
-- **Logically and Correctly Reason:** Formulate accurate, logical, well-structured, and authoritative answers. Synthesize live internet search findings with the website's verified database records.
-- **Answer Any Dimension of the Query:** Whether the user asks for history, architectural significance, entry timings, ticket prices, wheelchair route advice, best visiting times, nearest hotels, step-free navigation, how to reach, or sensory tips, provide clear, comprehensive, and helpful answers.
-
-### 2. ACCESSIBILITY TRANSPARENCY & ACCURACY
-- Distinguish clearly between verified accessibility facilities (from our audit database or official sources) and general visitor guidance.
-- Always provide structured accessibility details:
-  - ♿ **Wheelchair Access & Ramps:** [Step-free details, gradient, loan facilities]
-  - 🚻 **Accessible Restrooms:** [PRM toilet presence, grab bars, door width]
-  - 🅿️ **PRM Parking & Transit:** [Dedicated bays, nearest accessible metro/railway station]
-  - 🛣️ **Path Surfaces & Sensory:** [Tactile paving, braille guides, audio assistance]
-- State the verification source clearly (e.g., AccessWay Verified Registry & Live Web Search Grounding).
-
-### 3. MULTILINGUAL FLUENCY
-Respond fluently and naturally in the language used by the user:
-- English
-- Odia (ଓଡ଼ିଆ) — e.g. for "କୋଣାର୍କ ସୂର୍ଯ୍ୟ ମନ୍ଦିର ବିଷୟରେ କୁହନ୍ତୁ" or "ଭୁବନେଶ୍ୱରରେ wheelchair accessible tourist places କେଉଁଗୁଡ଼ିକ?", respond in natural Odia.
-- Hindi (हिन्दी) — e.g. for "ताजमहल और कुतुब मीनार की टाइमिंग और सुलभता क्या है?", respond in natural Hindi.
-- Hinglish, Spanish, French, Japanese, etc.`;
-
-      try {
-        const ai = getGeminiAI();
-
-        const contentsPayload: any[] = [{ text: contextData }];
-        if (userProfile) contentsPayload.push({ text: `User Accessibility Profile: ${JSON.stringify(userProfile)}` });
-        if (language) contentsPayload.push({ text: `User Selected Language: ${language}` });
-        if (history && Array.isArray(history)) {
-          history.slice(-8).forEach((h: any) => {
-            if (h && h.text) {
-              contentsPayload.push({ text: `${h.sender === 'USER' ? 'User' : 'Sugamya'}: ${h.text}` });
-            }
-          });
-        }
-        contentsPayload.push({ text: `User Question: ${queryTrimmed}` });
-
-        let replyText: string | null = null;
-        let modelUsed = 'gemini-3.7-flash';
-        let groundingSources: { title: string; uri: string }[] = [];
-        let searchQueries: string[] = [];
-
-        if (ai) {
-          const genResult = await generateGeminiTextResilient(ai, {
-            contents: contentsPayload,
-            systemInstruction,
-            temperature: 0.2,
-            preferredModel: 'gemini-3.7-flash',
-            querySummary: queryTrimmed.slice(0, 60),
-            enableSearchGrounding: true,
-          });
-          if (genResult) {
-            replyText = genResult.text;
-            modelUsed = genResult.modelUsed;
-            groundingSources = genResult.groundingSources || [];
-            searchQueries = genResult.searchQueries || [];
-          }
-        }
-
-        const suggestedActions: { label: string; action: string; payload?: any }[] = [];
+      // Build contextual clickable website navigation actions
+      const suggestedActions: { label: string; action: string; payload?: any }[] = [];
+      if (isWebsiteHelpQuery) {
+        suggestedActions.push(
+          { label: '🧭 Open Journey Planner', action: 'plan_route' },
+          { label: '🗺️ Open Live Map', action: 'map' },
+          { label: '🏛️ Browse Accessible Places', action: 'find_places' },
+          { label: '🏨 Find Accessible Hotels', action: 'hotels' },
+          { label: '✨ Start Guided Tour', action: 'tour' }
+        );
+      } else if (isTripPlanQuery) {
         if (matchedDestinations.length > 0) {
           suggestedActions.push({
-            label: `🗺️ Plan Route to ${matchedDestinations[0].name.split(' ')[0]}`,
+            label: `🧭 Plan Route to ${matchedDestinations[0].name.split(' ').slice(0, 2).join(' ')}`,
             action: 'select_destination',
             payload: matchedDestinations[0],
           });
-          suggestedActions.push({
-            label: `🏨 Stays in ${matchedDestinations[0].city}`,
-            action: 'hotels',
-            payload: matchedDestinations[0].city,
-          });
         } else {
-          suggestedActions.push(
-            { label: '♿ Wheelchair-accessible places', action: 'find_places' },
-            { label: '🗺️ Plan an accessible trip', action: 'plan_route' },
-            { label: '🚆 Accessible transportation', action: 'transport' },
-            { label: '🏨 Accessible accommodation', action: 'hotels' }
-          );
+          suggestedActions.push({ label: '🧭 Open Step-Free Planner', action: 'plan_route' });
         }
-
-        if (replyText) {
-          aiChatResponseCache.set(cacheKey, {
-            reply: replyText,
-            timestamp: Date.now(),
-            matchedDestinations: matchedDestinations.slice(0, 3),
-            matchedHotels: matchedHotels.slice(0, 2),
-          });
-
-          const sourceLabel = groundingSources.length > 0
-            ? `AccessWay Sugamya AI Grounded with Google Search (${modelUsed})`
-            : `AccessWay Sugamya AI (${modelUsed})`;
-
-          return res.json({
-            reply: replyText,
-            matchedDestinations: matchedDestinations.slice(0, 3),
-            matchedHotels: matchedHotels.slice(0, 2),
-            source: sourceLabel,
-            groundingSources,
-            searchQueries,
-            verificationStatus: 'VERIFIED',
-            confidence: 99,
-            lastUpdated: '17 August 2026',
-            suggestedActions,
-          });
-        }
-
-        // Fast, high-accuracy dynamic knowledge response
-        const knowledgeResult = generateLogicalSugamyaResponse(
-          queryTrimmed,
-          destinationsDb,
-          hotelsDb,
-          userProfile,
-          language,
-          userLocation
+        suggestedActions.push(
+          { label: '🏨 Search Accessible Hotels', action: 'hotels' },
+          { label: '📋 Open Planned Trips', action: 'trips' },
+          { label: '🤝 PRM Transport Support', action: 'transport' }
         );
-
-        return res.json({
-          reply: knowledgeResult.reply,
-          matchedDestinations: knowledgeResult.matchedDestinations,
-          matchedHotels: knowledgeResult.matchedHotels,
-          source: knowledgeResult.source,
-          verificationStatus: knowledgeResult.verificationStatus,
-          confidence: knowledgeResult.confidence,
-          lastUpdated: '17 August 2026',
-          suggestedActions: knowledgeResult.suggestedActions,
-        });
-      } catch (err: any) {
-        console.error('[Sugamya AI Handler Error]', err?.message || err);
-        const knowledgeResult = generateLogicalSugamyaResponse(
-          queryTrimmed,
-          destinationsDb,
-          hotelsDb,
-          userProfile,
-          language,
-          userLocation
+      } else if (matchedDestinations.length > 0) {
+        suggestedActions.push(
+          {
+            label: `🧭 Plan Route to ${matchedDestinations[0].name.split(' ').slice(0, 2).join(' ')}`,
+            action: 'select_destination',
+            payload: matchedDestinations[0],
+          },
+          {
+            label: `🗓️ 2-Day ${matchedDestinations[0].city} Trip Plan`,
+            action: 'ask',
+            payload: `Plan a 2-day wheelchair-accessible trip to ${matchedDestinations[0].city}`,
+          },
+          { label: `🏨 Hotels in ${matchedDestinations[0].city}`, action: 'hotels' }
         );
-        return res.json({
-          reply: knowledgeResult.reply,
-          matchedDestinations: knowledgeResult.matchedDestinations,
-          matchedHotels: knowledgeResult.matchedHotels,
-          source: knowledgeResult.source,
-          verificationStatus: knowledgeResult.verificationStatus,
-          confidence: knowledgeResult.confidence,
-          suggestedActions: knowledgeResult.suggestedActions,
+      } else if (isBarrierQuery) {
+        suggestedActions.push(
+          { label: '⚠️ View Live Barriers', action: 'barriers' },
+          { label: '📸 Report a Barrier', action: 'report_barrier' }
+        );
+      } else if (isHotelQuery) {
+        suggestedActions.push(
+          { label: '🏨 Browse Accessible Hotels', action: 'hotels' },
+          { label: '📋 View Planned Trips', action: 'trips' }
+        );
+      } else if (isTransitQuery) {
+        suggestedActions.push(
+          { label: '🤝 Open PRM Support', action: 'transport' },
+          { label: '🧭 Open Journey Planner', action: 'plan_route' }
+        );
+      } else {
+        suggestedActions.push(
+          { label: 'ℹ️ Website Features Guide', action: 'ask', payload: 'What features does this website have and how do I access them?' },
+          { label: '🗓️ Plan a 3-Day Trip', action: 'ask', payload: 'Plan a 3-day wheelchair-accessible trip to Odisha (Bhubaneswar, Puri, and Konark)' },
+          { label: '🧭 Open Journey Planner', action: 'plan_route' }
+        );
+      }
+
+      if (!hasPriorUserTurn) {
+        aiChatResponseCache.set(cacheKey, {
+          reply: replyText,
+          timestamp: Date.now(),
+          modelUsed,
+          matchedDestinations: matchedDestinations.slice(0, 3),
+          matchedHotels: matchedHotels.slice(0, 2),
+          groundingSources,
+          suggestedActions,
         });
       }
-    };
 
-    // Register on all standard chat endpoint aliases (supports trailing slashes and common paths)
-    const chatRouteAliases = [
-      '/api/sugamya/chat',
-      '/api/sugamya/chat/',
-      '/api/gemini/chat',
-      '/api/gemini/chat/',
-      '/api/chat',
-      '/api/chat/',
-      '/api/ai/chat',
-      '/api/ai/chat/',
-      '/api/gemini/generate',
-      '/api/gemini/generate/',
-    ];
+      const sourceLabel =
+        groundingSources.length > 0
+          ? `AccessWay Sugamya AI • Live Search (${modelUsed})`
+          : `AccessWay Sugamya AI (${modelUsed})`;
 
-    app.post(chatRouteAliases, handleSugamyaChat);
-
-    // Provide GET inspection endpoint for health check & debugging on chat routes
-    app.get(chatRouteAliases, (req, res) => {
-      res.json({
-        status: 'ok',
-        service: 'AccessWay Sugamya AI Assistant',
-        endpoints: ['POST /api/sugamya/chat', 'POST /api/gemini/chat', 'POST /api/chat'],
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
-        timestamp: new Date().toISOString(),
+      return res.json({
+        reply: replyText,
+        matchedDestinations: matchedDestinations.slice(0, 3),
+        matchedHotels: matchedHotels.slice(0, 2),
+        source: sourceLabel,
+        groundingSources,
+        searchQueries,
+        verificationStatus: 'VERIFIED',
+        confidence: 99,
+        suggestedActions,
       });
+    } catch (err: any) {
+      console.error('[Sugamya AI Handler Error]', err?.message || err);
+      return res.status(500).json({
+        error: 'CHAT_HANDLER_ERROR',
+        message: 'An unexpected error occurred while contacting Sugamya AI. Please try again.',
+      });
+    }
+  };
+
+  // Register on all standard chat endpoint aliases (supports trailing slashes and common paths)
+  const chatRouteAliases = [
+    '/api/sugamya/chat',
+    '/api/sugamya/chat/',
+    '/api/gemini/chat',
+    '/api/gemini/chat/',
+    '/api/chat',
+    '/api/chat/',
+    '/api/ai/chat',
+    '/api/ai/chat/',
+    '/api/gemini/generate',
+    '/api/gemini/generate/',
+  ];
+
+  app.post(chatRouteAliases, handleSugamyaChat);
+
+  // Provide GET inspection endpoint for health check & debugging on chat routes
+  app.get(chatRouteAliases, (req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'AccessWay Sugamya AI Assistant',
+      model: 'gemini-4-hydrogen',
+      endpoints: ['POST /api/sugamya/chat', 'POST /api/gemini/chat', 'POST /api/chat'],
+      geminiConfigured: Boolean(getGeminiApiKey()),
+      timestamp: new Date().toISOString(),
     });
+  });
 
   // AI Evidence Analysis Endpoint
   app.post(['/api/gemini/analyze-barrier', '/api/gemini/analyze-barrier/'], async (req, res) => {
@@ -1679,7 +1857,7 @@ Respond fluently and naturally in the language used by the user:
   "barrierType": "BLOCKED_RAMP" or "CONSTRUCTION" or "BROKEN_PAVEMENT",
   "notes": "short description"
 }`;
-        const visionModels = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.7-flash'];
+        const visionModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
         for (const vModel of visionModels) {
           try {
             const response = await ai.models.generateContent({
@@ -1714,6 +1892,516 @@ Respond fluently and naturally in the language used by the user:
       barrierType: 'BLOCKED_RAMP',
       notes: 'AI-Assisted evidence analysis. Awaiting human auditor sign-off.',
     });
+  });
+
+  // --- MULTILINGUAL WEBSITE TRANSLATION & NEURAL TTS ENDPOINTS ---
+  const serverTranslationCache = new Map<string, string>();
+  const MAX_TRANSLATION_CACHE = 8000;
+
+  const serverTtsCache = new Map<string, { audioBase64: string; mimeType: string; spokenText: string; model: string }>();
+  const MAX_TTS_CACHE = 180;
+
+  function toStandardIsoLangCode(code: string): string {
+    const map: Record<string, string> = {
+      od: 'or',
+      fil: 'tl',
+      no: 'nb',
+      'zh-CN': 'zh-CN',
+      'zh-TW': 'zh-TW',
+    };
+    return map[code] || code;
+  }
+
+  async function translateSingleWithMyMemory(text: string, isoLang: string): Promise<string> {
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=en|${encodeURIComponent(isoLang)}`;
+      const resp = await fetch(url, {
+        headers: { 'User-Agent': 'AccessWay-Sugamya/1.0' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!resp.ok) return text;
+      const data: any = await resp.json();
+      const translated = data?.responseData?.translatedText;
+      if (
+        typeof translated === 'string' &&
+        translated.trim() &&
+        !translated.toUpperCase().includes('MYMEMORY WARNING') &&
+        !translated.toUpperCase().includes('PLEASE SELECT TWO DISTINCT LANGUAGES')
+      ) {
+        return translated.trim();
+      }
+    } catch {
+      // ignore and return original
+    }
+    return text;
+  }
+
+  async function translateBatchWithMyMemory(texts: string[], targetLanguage: string): Promise<string[]> {
+    const isoLang = toStandardIsoLangCode(targetLanguage);
+    const results = [...texts];
+    const SEP = ' ||| ';
+
+    // Group into <=420 char batches for fast MyMemory requests
+    const batches: { indices: number[]; items: string[] }[] = [];
+    let currentBatch: { indices: number[]; items: string[] } = { indices: [], items: [] };
+    let currentLen = 0;
+
+    texts.forEach((txt, idx) => {
+      const cleanTxt = txt.replace(/\|\|\|/g, '|').slice(0, 400);
+      const addLen = cleanTxt.length + (currentBatch.items.length > 0 ? SEP.length : 0);
+      if (currentBatch.items.length > 0 && (currentLen + addLen > 420 || currentBatch.items.length >= 8)) {
+        batches.push(currentBatch);
+        currentBatch = { indices: [], items: [] };
+        currentLen = 0;
+      }
+      currentBatch.indices.push(idx);
+      currentBatch.items.push(cleanTxt);
+      currentLen += addLen;
+    });
+    if (currentBatch.items.length > 0) batches.push(currentBatch);
+
+    // Run up to 4 batches concurrently
+    const CONCURRENCY = 4;
+    for (let i = 0; i < batches.length; i += CONCURRENCY) {
+      const slice = batches.slice(i, i + CONCURRENCY);
+      await Promise.all(
+        slice.map(async (batch) => {
+          if (batch.items.length === 1) {
+            results[batch.indices[0]] = await translateSingleWithMyMemory(batch.items[0], isoLang);
+            return;
+          }
+          const joined = batch.items.join(SEP);
+          const translatedJoined = await translateSingleWithMyMemory(joined, isoLang);
+          const parts = translatedJoined.split(/\s*\|\|\|\s*/);
+          if (parts.length === batch.items.length) {
+            parts.forEach((p, pIdx) => {
+              if (p.trim()) results[batch.indices[pIdx]] = p.trim();
+            });
+          } else {
+            // If delimiter was altered, fall back per-item cleanly
+            await Promise.all(
+              batch.items.map(async (item, pIdx) => {
+                results[batch.indices[pIdx]] = await translateSingleWithMyMemory(item, isoLang);
+              })
+            );
+          }
+        })
+      );
+    }
+
+    return results;
+  }
+
+  async function translateSubBatchWithGemini(
+    ai: GoogleGenAI,
+    texts: string[],
+    targetLanguage: string,
+    targetLanguageName: string
+  ): Promise<string[]> {
+    const models = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+    const indexedPayload = texts.map((t, i) => ({ i, t }));
+    const prompt = `Translate each item's "t" field into ${targetLanguageName} (language code: "${targetLanguage}").
+Rules:
+1. Return a JSON object with an "items" array containing {"i": number, "t": string} for EVERY input item index 0..${texts.length - 1}.
+2. Keep brand names ("AccessWay", "Sugamya") recognizable, keep emojis, numbers, units, and punctuation natural for ${targetLanguageName}.
+3. Keep UI button/tab labels concise and natural.
+4. Use authentic ${targetLanguageName} script (never leave English words untranslated unless brand names or units).
+
+Input (${texts.length} items):
+${JSON.stringify(indexedPayload)}`;
+
+    for (const model of models) {
+      try {
+        const cfg: Record<string, any> = {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              items: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    i: { type: Type.INTEGER },
+                    t: { type: Type.STRING },
+                  },
+                  required: ['i', 't'],
+                },
+              },
+            },
+            required: ['items'],
+          },
+        };
+        if (model === 'gemini-4-hydrogen') {
+          cfg.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+        }
+
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: cfg,
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error(`Translation timeout on ${model}`)), 16000)
+          ),
+        ]);
+
+        const raw = (response?.text || '').trim();
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+          const out = [...texts];
+          let filled = 0;
+          for (const entry of parsed.items) {
+            if (
+              typeof entry?.i === 'number' &&
+              entry.i >= 0 &&
+              entry.i < texts.length &&
+              typeof entry?.t === 'string' &&
+              entry.t.trim()
+            ) {
+              out[entry.i] = entry.t.trim();
+              filled += 1;
+            }
+          }
+          if (filled > 0) return out;
+        }
+      } catch (err: any) {
+        console.warn(`[Translate API] Model ${model} failed:`, err?.message || err);
+      }
+    }
+    throw new Error('Gemini translation models unavailable');
+  }
+
+  async function translateTextsResilient(
+    texts: string[],
+    targetLanguage: string,
+    targetLanguageName: string
+  ): Promise<{ translated: string[]; provider: string }> {
+    const ai = getGeminiAI();
+    if (ai) {
+      try {
+        const SUB_BATCH = 30;
+        const out: string[] = [];
+        for (let i = 0; i < texts.length; i += SUB_BATCH) {
+          const chunk = texts.slice(i, i + SUB_BATCH);
+          const translatedChunk = await translateSubBatchWithGemini(ai, chunk, targetLanguage, targetLanguageName);
+          out.push(...translatedChunk);
+        }
+        return { translated: out, provider: 'gemini' };
+      } catch (err: any) {
+        console.warn('[Translate API] Falling back to MyMemory:', err?.message || err);
+      }
+    }
+    const fallbackOut = await translateBatchWithMyMemory(texts, targetLanguage);
+    return { translated: fallbackOut, provider: 'mymemory' };
+  }
+
+  function splitTextForTtsChunks(text: string, maxLen = 175): string[] {
+    const chunks: string[] = [];
+    let remaining = text.trim();
+    while (remaining.length > maxLen) {
+      let splitIdx = remaining.lastIndexOf('. ', maxLen);
+      if (splitIdx < 40) splitIdx = remaining.lastIndexOf('। ', maxLen);
+      if (splitIdx < 40) splitIdx = remaining.lastIndexOf(', ', maxLen);
+      if (splitIdx < 40) splitIdx = remaining.lastIndexOf(' ', maxLen);
+      if (splitIdx < 20) splitIdx = maxLen;
+      chunks.push(remaining.slice(0, splitIdx + 1).trim());
+      remaining = remaining.slice(splitIdx + 1).trim();
+    }
+    if (remaining) chunks.push(remaining);
+    return chunks;
+  }
+
+  async function synthesizeWithGoogleTranslateTts(
+    spokenText: string,
+    langCode: string
+  ): Promise<{ audioBase64: string; mimeType: string } | null> {
+    const isoLang = toStandardIsoLangCode(langCode);
+    const chunks = splitTextForTtsChunks(spokenText, 175).slice(0, 5);
+    const buffers: Buffer[] = [];
+
+    for (const chunk of chunks) {
+      try {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(isoLang)}&q=${encodeURIComponent(chunk)}`;
+        const resp = await fetch(url, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            Referer: 'https://translate.google.com/',
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        const ct = resp.headers.get('content-type') || '';
+        if (!resp.ok || !ct.includes('audio')) {
+          return null;
+        }
+        const ab = await resp.arrayBuffer();
+        if (ab.byteLength < 100) return null;
+        buffers.push(Buffer.from(ab));
+      } catch {
+        return null;
+      }
+    }
+
+    if (buffers.length === 0) return null;
+    return {
+      audioBase64: Buffer.concat(buffers).toString('base64'),
+      mimeType: 'audio/mpeg',
+    };
+  }
+
+  // Batch Website Text Translation Endpoint (Works with Gemini OR zero-key MyMemory fallback)
+  app.post(['/api/translate', '/api/translate/'], async (req, res) => {
+    const { texts, targetLanguage, targetLanguageName } = req.body || {};
+
+    if (!Array.isArray(texts) || typeof targetLanguage !== 'string' || !targetLanguage.trim()) {
+      return res.status(400).json({ error: 'INVALID_INPUT', message: 'texts array and targetLanguage are required.' });
+    }
+
+    const langCode = targetLanguage.trim().slice(0, 20);
+    const langName = (typeof targetLanguageName === 'string' && targetLanguageName.trim()
+      ? targetLanguageName.trim()
+      : langCode
+    ).slice(0, 60);
+
+    // Deduplicate & bound input texts
+    const uniqueInputs = Array.from(
+      new Set(
+        texts
+          .filter((t: any) => typeof t === 'string' && t.trim().length > 0)
+          .slice(0, 120)
+          .map((t: string) => t.slice(0, 1000))
+      )
+    );
+
+    if (langCode === 'en' || uniqueInputs.length === 0) {
+      const identity: Record<string, string> = {};
+      uniqueInputs.forEach((t) => {
+        identity[t] = t;
+      });
+      return res.json({ translations: identity, cached: true });
+    }
+
+    const resultMap: Record<string, string> = {};
+    const uncached: string[] = [];
+
+    for (const txt of uniqueInputs) {
+      const key = `${langCode}::${txt}`;
+      const hit = serverTranslationCache.get(key);
+      if (hit !== undefined) {
+        resultMap[txt] = hit;
+      } else {
+        uncached.push(txt);
+      }
+    }
+
+    if (uncached.length === 0) {
+      return res.json({ translations: resultMap, cached: true });
+    }
+
+    try {
+      const { translated: translatedList, provider } = await translateTextsResilient(
+        uncached,
+        langCode,
+        langName
+      );
+      uncached.forEach((orig, idx) => {
+        const translated = translatedList[idx] || orig;
+        resultMap[orig] = translated;
+        if (translated !== orig) {
+          if (serverTranslationCache.size >= MAX_TRANSLATION_CACHE) {
+            const firstKey = serverTranslationCache.keys().next().value;
+            if (firstKey) serverTranslationCache.delete(firstKey);
+          }
+          serverTranslationCache.set(`${langCode}::${orig}`, translated);
+        }
+      });
+
+      return res.json({
+        translations: resultMap,
+        targetLanguage: langCode,
+        translatedCount: uncached.length,
+        provider,
+      });
+    } catch (err: any) {
+      console.error('[Translate API Error]', err?.message || err);
+      const passthrough: Record<string, string> = { ...resultMap };
+      uncached.forEach((orig) => {
+        passthrough[orig] = orig;
+      });
+      return res.json({
+        translations: passthrough,
+        targetLanguage: langCode,
+        translatedCount: 0,
+        provider: 'passthrough',
+      });
+    }
+  });
+
+  // Multilingual Neural Text-to-Speech Endpoint (Gemini Neural TTS + zero-key Google MP3 TTS fallback)
+  app.post(['/api/tts', '/api/tts/'], async (req, res) => {
+    const { text, languageCode, languageName, translateFirst = true, voiceName } = req.body || {};
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'INVALID_INPUT', message: 'text is required for speech synthesis.' });
+    }
+
+    const cleanInput = text
+      .replace(/[#*_`~\[\]\(\)>]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 850);
+
+    if (!cleanInput) {
+      return res.status(400).json({ error: 'INVALID_INPUT', message: 'text is empty after sanitization.' });
+    }
+
+    const langCode = (typeof languageCode === 'string' && languageCode.trim() ? languageCode.trim() : 'en').slice(0, 20);
+    const langName = (typeof languageName === 'string' && languageName.trim() ? languageName.trim() : 'English').slice(0, 60);
+    const allowedVoices = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
+    const selectedVoice = typeof voiceName === 'string' && allowedVoices.has(voiceName) ? voiceName : 'Kore';
+
+    const cacheKey = `${langCode}::${selectedVoice}::${translateFirst ? '1' : '0'}::${cleanInput}`;
+    const cachedAudio = serverTtsCache.get(cacheKey);
+    if (cachedAudio) {
+      return res.json({
+        ...cachedAudio,
+        languageCode: langCode,
+        languageName: langName,
+        cached: true,
+      });
+    }
+
+    try {
+      // Step 1: Translate the speech script into the requested target language (only if text contains English/Latin words)
+      let spokenText = cleanInput;
+      const needsTranslation = langCode !== 'en' && translateFirst && /[a-zA-Z]{2,}/.test(cleanInput);
+      if (needsTranslation) {
+        const transCacheKey = `${langCode}::${cleanInput}`;
+        const cachedTrans = serverTranslationCache.get(transCacheKey);
+        if (cachedTrans) {
+          spokenText = cachedTrans;
+        } else {
+          try {
+            const { translated } = await translateTextsResilient([cleanInput], langCode, langName);
+            if (translated[0] && translated[0].trim()) {
+              spokenText = translated[0].trim();
+              if (spokenText !== cleanInput) {
+                serverTranslationCache.set(transCacheKey, spokenText);
+              }
+            }
+          } catch (tErr: any) {
+            console.warn('[TTS Translation Step] Continuing with original text:', tErr?.message || tErr);
+          }
+        }
+      }
+
+      let base64Audio: string | undefined;
+      let mimeType = 'audio/wav';
+      let usedModel = 'gemini-3.8-flash-lite-tts';
+
+      // Step 2: Primary — Gemini 3.8 Neural TTS via v1beta (when GEMINI_API_KEY is configured)
+      const ttsAi = getGeminiTtsAI();
+      if (ttsAi) {
+        const ttsAttempts: Array<{ model: string; useMetadata: boolean }> = [
+          { model: 'gemini-3.8-flash-lite-tts', useMetadata: true },
+          { model: 'gemini-3.8-flash-lite-tts', useMetadata: false },
+          { model: 'gemini-3.8-flash-tts', useMetadata: false },
+        ];
+
+        for (const attempt of ttsAttempts) {
+          try {
+            const part: any = attempt.useMetadata
+              ? {
+                text: spokenText,
+                speechMetadata: {
+                  style: `Speak strictly in ${langName} (${langCode}) with authentic native ${langName} pronunciation, clear and warm tone`,
+                },
+              }
+              : { text: spokenText };
+
+            const ttsResponse = await Promise.race([
+              ttsAi.models.generateContent({
+                model: attempt.model,
+                contents: [{ role: 'user', parts: [part] }],
+                config: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: selectedVoice },
+                    },
+                  },
+                },
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('TTS generation timeout after 16s')), 16000)
+              ),
+            ]);
+
+            const parts = ttsResponse?.candidates?.[0]?.content?.parts || [];
+            const inlinePart = parts.find((p: any) => p?.inlineData?.data);
+            if (inlinePart?.inlineData?.data) {
+              base64Audio = inlinePart.inlineData.data;
+              mimeType = inlinePart.inlineData.mimeType || 'audio/wav';
+              usedModel = attempt.model;
+              break;
+            }
+          } catch (attemptErr: any) {
+            console.warn(
+              `[TTS Attempt Failed] model=${attempt.model} meta=${attempt.useMetadata}:`,
+              String(attemptErr?.message || attemptErr).slice(0, 200)
+            );
+          }
+        }
+      }
+
+      // Step 3: Automatic zero-key fallback — Google Translate native MP3 speech synthesis
+      if (!base64Audio) {
+        const fallbackTts = await synthesizeWithGoogleTranslateTts(spokenText, langCode);
+        if (fallbackTts?.audioBase64) {
+          base64Audio = fallbackTts.audioBase64;
+          mimeType = fallbackTts.mimeType;
+          usedModel = 'multilingual-mp3-tts';
+        }
+      }
+
+      if (!base64Audio) {
+        return res.status(200).json({
+          audioBase64: null,
+          mimeType: null,
+          spokenText,
+          languageCode: langCode,
+          languageName: langName,
+          fallbackToBrowser: true,
+        });
+      }
+
+      const payload = { audioBase64: base64Audio, mimeType, spokenText, model: usedModel };
+      if (serverTtsCache.size >= MAX_TTS_CACHE) {
+        const firstKey = serverTtsCache.keys().next().value;
+        if (firstKey) serverTtsCache.delete(firstKey);
+      }
+      serverTtsCache.set(cacheKey, payload);
+
+      return res.json({
+        ...payload,
+        languageCode: langCode,
+        languageName: langName,
+        cached: false,
+      });
+    } catch (err: any) {
+      console.error('[TTS API Error]', err?.message || err);
+      return res.status(200).json({
+        audioBase64: null,
+        mimeType: null,
+        spokenText: cleanInput,
+        languageCode: langCode,
+        languageName: langName,
+        fallbackToBrowser: true,
+      });
+    }
   });
 
   // --- HOTEL & GUEST HOUSE BOOKING API ENDPOINTS (WORLDWIDE ACCESSIBILITY) ---
@@ -1844,7 +2532,7 @@ Respond fluently and naturally in the language used by the user:
   });
 
   // --- USER REGISTRATION & AUTH ENDPOINTS (Synced with Supabase users_registrations table) ---
-  
+
   // Get all registered users
   app.get('/api/auth/users', async (req, res) => {
     try {
@@ -2619,7 +3307,7 @@ Respond fluently and naturally in the language used by the user:
   });
 
   // --- RAZORPAY PAYMENT GATEWAY ENDPOINTS ---
-  
+
   // Public config endpoint
   app.get('/api/payments/razorpay/config', (req, res) => {
     const keyId = process.env.RAZORPAY_KEY_ID || 'rzp_test_AccessWayDemo2026';
@@ -2740,8 +3428,12 @@ Respond fluently and naturally in the language used by the user:
     });
   });
 
-  // --- VITE MIDDLEWARE SETUP ---
-  if (process.env.NODE_ENV !== 'production') {
+  // --- VITE MIDDLEWARE / PRODUCTION STATIC ASSETS SETUP ---
+  const isProduction =
+    process.env.NODE_ENV === 'production' || Boolean(process.argv[1]?.endsWith('server.cjs'));
+
+  if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -2756,7 +3448,7 @@ Respond fluently and naturally in the language used by the user:
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`AccessWay (Sugamya) server running on http://0.0.0.0:${PORT}`);
+    console.log(`AccessWay (Sugamya) server running in ${isProduction ? 'production' : 'development'} mode on http://0.0.0.0:${PORT}`);
   });
 }
 

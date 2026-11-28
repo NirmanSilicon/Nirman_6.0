@@ -26,11 +26,14 @@ import {
   User,
   LogIn,
   Building2,
+  Languages,
+  Loader2,
 } from 'lucide-react';
 
 interface NavbarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onNavigateToHome?: () => void;
   onOpenLanguageModal: () => void;
   onOpenAccessibilityModal: () => void;
   onOpenGuidedTour: () => void;
@@ -53,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     toggleAudioMute,
     speak,
   } = useAccessibility();
-  const { currentLanguage, t } = useLanguage();
+  const { currentLanguage, audioLanguage, isTranslating, t } = useLanguage();
   const { user, isAuthenticated } = useAuth();
 
   const [showNotifications, setShowNotifications] = useState(false);
@@ -134,6 +137,33 @@ export const Navbar: React.FC<NavbarProps> = ({
               onOpenGuidedTour={onOpenGuidedTour}
               onOpenAuthModal={onOpenAuthModal}
             />
+
+            {/* Separate Language Logo Button in Taskbar */}
+            <button
+              type="button"
+              id="navbar-language-logo-btn"
+              data-no-translate="true"
+              onClick={onOpenLanguageModal}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 text-xs font-bold shadow-xs ${
+                currentLanguage.code !== 'en'
+                  ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
+              title={`Website Language: ${currentLanguage.name} | Audio Voice: ${audioLanguage.name} — Click to change language`}
+              aria-label={`Change website and audio language. Current language: ${currentLanguage.name}`}
+            >
+              {isTranslating ? (
+                <Loader2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 animate-spin shrink-0" />
+              ) : (
+                <Languages className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              )}
+              <span data-no-translate="true" className="text-sm leading-none" aria-hidden="true">
+                {currentLanguage.flag}
+              </span>
+              <span data-no-translate="true" className="hidden sm:inline uppercase tracking-wide text-[11px] font-extrabold">
+                {currentLanguage.code}
+              </span>
+            </button>
 
             {/* Audio Mute / Unmute Quick Toggle Button */}
             <button

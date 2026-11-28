@@ -42,4 +42,6 @@ export const API_ENDPOINTS = {
   AUTH_USERS: '/api/auth/users',
   TRIPS: '/api/trips',
   OFFLINE_DOCS: '/api/offline-documents',
+  TRANSLATE: '/api/translate',
+  TTS: '/api/tts',
 };

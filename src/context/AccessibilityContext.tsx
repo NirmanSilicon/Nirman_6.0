@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   AccessibilityProfile,
   UserRole,
@@ -9,6 +9,8 @@ import {
   PlannedTrip,
 } from '../types';
 import { syncTripToSupabase } from '../utils/supabase';
+import { useLanguage } from './LanguageContext';
+import { speakInLanguage, stopAllMultilingualSpeech } from '../utils/multilingualTTS';
 
 interface AccessibilityContextType {
   profile: AccessibilityProfile;
@@ -74,6 +76,9 @@ const DEFAULT_PROFILE: AccessibilityProfile = {
 const AccessibilityContext = createContext<AccessibilityContextType | undefined>(undefined);
 
 export const AccessibilityProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { audioLanguage } = useLanguage();
+  const audioLanguageRef = useRef(audioLanguage);
+  audioLanguageRef.current = audioLanguage;
   const [profile, setProfile] = useState<AccessibilityProfile>(() => {
     const saved = localStorage.getItem('accessway_profile');
     if (saved) {
@@ -161,13 +166,16 @@ export const AccessibilityProvider: React.FC<{ children: React.ReactNode }> = ({
     const saved = localStorage.getItem('accessway_audio_muted');
     return saved === 'true';
   });
+  const isAudioMutedRef = useRef(isAudioMuted);
+  isAudioMutedRef.current = isAudioMuted;
 
   const toggleAudioMute = () => {
     setIsAudioMuted((prev) => {
       const next = !prev;
+      isAudioMutedRef.current = next;
       localStorage.setItem('accessway_audio_muted', String(next));
-      if (next && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (next) {
+        stopAllMultilingualSpeech();
         setIsSpeaking(false);
       }
       return next;
@@ -175,9 +183,10 @@ export const AccessibilityProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   useEffect(() => {
+    isAudioMutedRef.current = isAudioMuted;
     localStorage.setItem('accessway_audio_muted', String(isAudioMuted));
-    if (isAudioMuted && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+    if (isAudioMuted) {
+      stopAllMultilingualSpeech();
       setIsSpeaking(false);
     }
   }, [isAudioMuted]);
@@ -267,24 +276,25 @@ export const AccessibilityProvider: React.FC<{ children: React.ReactNode }> = ({
     setNotifications([]);
   };
 
-  // Text to Speech
-  const speak = (text: string) => {
-    if (isAudioMuted || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
-  };
+  // Multilingual Text to Speech (always reads live audioLanguageRef so closures never get stuck on English)
+  const speak = useCallback((text: string) => {
+    if (isAudioMutedRef.current || !text?.trim()) return;
+    const liveLang = audioLanguageRef.current;
+    speakInLanguage(text, {
+      languageCode: liveLang.code,
+      languageName: liveLang.name,
+      rate: 0.95,
+      translateFirst: true,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
+  }, []);
 
-  const stopSpeaking = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-    }
-  };
+  const stopSpeaking = useCallback(() => {
+    stopAllMultilingualSpeech();
+    setIsSpeaking(false);
+  }, []);
 
   // Planned Trips Library Operations
   const savePlannedTrip = (

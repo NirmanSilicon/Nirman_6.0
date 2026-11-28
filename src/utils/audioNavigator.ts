@@ -1,10 +1,19 @@
-// Audio Navigation Utility with Speech Synthesis and Sound Cues
+// Audio Navigation Utility with Multilingual Neural Speech Synthesis and Sound Cues
+import {
+  speakInLanguage,
+  stopAllMultilingualSpeech,
+  getLanguageDisplayName,
+  unlockAudioPlayback,
+  getBrowserVoicesForLanguage,
+} from './multilingualTTS';
 
 export interface SpeechSettings {
   rate: number;
   pitch: number;
   volume: number;
   voiceURI?: string;
+  voiceName?: string;
+  languageCode?: string;
   playChime: boolean;
   autoSpeakOnStepChange: boolean;
   muted: boolean;
@@ -14,6 +23,7 @@ export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
   rate: 1.0,
   pitch: 1.0,
   volume: 1.0,
+  voiceName: 'Kore',
   playChime: true,
   autoSpeakOnStepChange: true,
   muted: false,
@@ -135,9 +145,9 @@ export const formatStepForSpeech = (
   return speech;
 };
 
-// Voice synthesis manager with speech queue & cancel support
+// Voice synthesis manager with multilingual neural TTS, queue & cancel support
 export class TurnByTurnVoiceEngine {
-  private currentUtterance: SpeechSynthesisUtterance | null = null;
+  private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: SpeechSettings;
   private isSpeakingCallback?: (speaking: boolean) => void;
 
@@ -177,7 +187,8 @@ export class TurnByTurnVoiceEngine {
       return;
     }
 
-    if (!('speechSynthesis' in window)) return;
+    // Unlock Web Audio synchronously before any chime timeout or async fetch!
+    unlockAudioPlayback();
 
     if (priority) {
       this.stop();
@@ -190,55 +201,59 @@ export class TurnByTurnVoiceEngine {
     // Small delay to let the chime ring first
     const delay = this.settings.playChime ? 220 : 0;
 
-    setTimeout(() => {
+    this.pendingTimer = setTimeout(() => {
+      this.pendingTimer = null;
       if (this.settings.muted) {
         this.stop();
         return;
       }
 
+      let storedAudioLang: string | null = null;
       try {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = this.settings.rate;
-        utterance.pitch = this.settings.pitch;
-        utterance.volume = this.settings.volume;
-
-        if (this.settings.voiceURI) {
-          const voices = window.speechSynthesis.getVoices();
-          const matched = voices.find((v) => v.voiceURI === this.settings.voiceURI);
-          if (matched) utterance.voice = matched;
-        }
-
-        utterance.onstart = () => {
-          this.isSpeakingCallback?.(true);
-        };
-        utterance.onend = () => {
-          this.isSpeakingCallback?.(false);
-          this.currentUtterance = null;
-        };
-        utterance.onerror = () => {
-          this.isSpeakingCallback?.(false);
-          this.currentUtterance = null;
-        };
-
-        this.currentUtterance = utterance;
-        window.speechSynthesis.speak(utterance);
-      } catch (e) {
-        console.error('TTS execution error:', e);
-        this.isSpeakingCallback?.(false);
+        storedAudioLang =
+          localStorage.getItem('accessway_audio_lang') ||
+          localStorage.getItem('accessway_lang');
+      } catch {
+        storedAudioLang = null;
       }
+
+      const activeLangCode =
+        this.settings.languageCode ||
+        storedAudioLang ||
+        'en';
+
+      speakInLanguage(text, {
+        languageCode: activeLangCode,
+        languageName: getLanguageDisplayName(activeLangCode),
+        rate: this.settings.rate,
+        pitch: this.settings.pitch,
+        volume: this.settings.volume,
+        voiceURI: this.settings.voiceURI,
+        voiceName: this.settings.voiceName || 'Kore',
+        translateFirst: true,
+        onStart: () => this.isSpeakingCallback?.(true),
+        onEnd: () => this.isSpeakingCallback?.(false),
+        onError: () => this.isSpeakingCallback?.(false),
+      });
     }, delay);
   }
 
   public stop() {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      this.isSpeakingCallback?.(false);
-      this.currentUtterance = null;
+    if (this.pendingTimer) {
+      clearTimeout(this.pendingTimer);
+      this.pendingTimer = null;
     }
+    stopAllMultilingualSpeech();
+    this.isSpeakingCallback?.(false);
   }
 
-  public getAvailableVoices(): SpeechSynthesisVoice[] {
+  public getAvailableVoices(langCode?: string): SpeechSynthesisVoice[] {
     if (!('speechSynthesis' in window)) return [];
+    const targetCode = langCode || this.settings.languageCode;
+    if (targetCode) {
+      const matched = getBrowserVoicesForLanguage(targetCode);
+      if (matched.length > 0) return matched;
+    }
     return window.speechSynthesis.getVoices();
   }
 }

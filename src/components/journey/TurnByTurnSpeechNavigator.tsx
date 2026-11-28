@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { RouteOption, RouteStep, Destination } from '../../types';
 import { useAccessibility } from '../../context/AccessibilityContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   TurnByTurnVoiceEngine,
   formatStepForSpeech,
@@ -9,6 +10,7 @@ import {
   SpeechSettings,
   playNavigationChime,
 } from '../../utils/audioNavigator';
+import { selectBestBrowserVoice } from '../../utils/multilingualTTS';
 import {
   Volume2,
   VolumeX,
@@ -33,6 +35,7 @@ import {
   Layers,
   MapPin,
   Flame,
+  Globe2,
 } from 'lucide-react';
 
 interface TurnByTurnSpeechNavigatorProps {
@@ -53,18 +56,24 @@ export const TurnByTurnSpeechNavigator: React.FC<TurnByTurnSpeechNavigatorProps>
   onRecalculate,
 }) => {
   const { profile, speak: contextSpeak, isAudioMuted, toggleAudioMute, setIsAudioMuted } = useAccessibility();
+  const { audioLanguage, changeAudioLanguage, allLanguages } = useLanguage();
 
   // Speech settings state
   const [speechSettings, setSpeechSettings] = useState<SpeechSettings>(() => {
     const saved = localStorage.getItem('accessway_speech_settings');
     if (saved) {
       try {
-        return { ...DEFAULT_SPEECH_SETTINGS, ...JSON.parse(saved), muted: isAudioMuted };
+        return {
+          ...DEFAULT_SPEECH_SETTINGS,
+          ...JSON.parse(saved),
+          muted: isAudioMuted,
+          languageCode: audioLanguage.code,
+        };
       } catch (e) {
         console.error(e);
       }
     }
-    return { ...DEFAULT_SPEECH_SETTINGS, muted: isAudioMuted };
+    return { ...DEFAULT_SPEECH_SETTINGS, muted: isAudioMuted, languageCode: audioLanguage.code };
   });
 
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -72,10 +81,16 @@ export const TurnByTurnSpeechNavigator: React.FC<TurnByTurnSpeechNavigatorProps>
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [showMuteFeedback, setShowMuteFeedback] = useState<string | null>(null);
 
-  // Sync global isAudioMuted with speechSettings
+  // Sync global isAudioMuted, audioLanguage, and matching browser voiceURI with speechSettings
   useEffect(() => {
-    setSpeechSettings((prev) => ({ ...prev, muted: isAudioMuted }));
-  }, [isAudioMuted]);
+    const matched = selectBestBrowserVoice(availableVoices, audioLanguage.code);
+    setSpeechSettings((prev) => ({
+      ...prev,
+      muted: isAudioMuted,
+      languageCode: audioLanguage.code,
+      voiceURI: matched?.voiceURI || '',
+    }));
+  }, [isAudioMuted, audioLanguage.code, availableVoices]);
 
   // Handle Mute Toggle
   const handleToggleMute = (newVal?: boolean) => {
@@ -131,16 +146,29 @@ export const TurnByTurnSpeechNavigator: React.FC<TurnByTurnSpeechNavigatorProps>
     const updateVoices = () => {
       if ('speechSynthesis' in window) {
         const voices = window.speechSynthesis.getVoices();
-        setAvailableVoices(voices);
+        if (voices.length > 0) {
+          setAvailableVoices(voices);
+        }
       }
     };
 
     updateVoices();
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = updateVoices;
+      try {
+        window.speechSynthesis.addEventListener('voiceschanged', updateVoices);
+      } catch {
+        // ignore
+      }
     }
 
     return () => {
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.removeEventListener('voiceschanged', updateVoices);
+        } catch {
+          // ignore
+        }
+      }
       voiceEngine.current?.stop();
     };
   }, []);
@@ -506,28 +534,51 @@ export const TurnByTurnSpeechNavigator: React.FC<TurnByTurnSpeechNavigatorProps>
                 {speechSettings.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 <span>{speechSettings.muted ? 'Muted' : 'Mute'}</span>
               </button>
-              <span className="text-[11px] text-slate-400">Web Speech API</span>
+              <span className="text-[11px] text-emerald-400 font-semibold">Multilingual Neural Audio</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            {/* Voice Selection */}
+            {/* Audio Language Selection (Works across all browsers & deployments) */}
             <div className="space-y-1.5">
-              <label className="text-slate-300 font-semibold">Synthesizer Voice</label>
+              <label className="text-slate-300 font-semibold flex items-center gap-1.5">
+                <Globe2 className="w-3.5 h-3.5 text-blue-400" />
+                <span>Audio Voice Language</span>
+              </label>
               <select
-                value={speechSettings.voiceURI || ''}
-                onChange={(e) =>
-                  setSpeechSettings((prev) => ({ ...prev, voiceURI: e.target.value }))
-                }
-                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-200 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                data-no-translate="true"
+                value={audioLanguage.code}
+                onChange={(e) => {
+                  const newCode = e.target.value;
+                  changeAudioLanguage(newCode);
+                  setSpeechSettings((prev) => ({ ...prev, languageCode: newCode }));
+                }}
+                aria-label="Select audio voice language"
+                className="w-full px-3 py-2 bg-slate-900 border border-blue-500/50 rounded-xl text-slate-100 text-xs font-semibold focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
               >
-                <option value="">Default System Natural Voice</option>
-                {availableVoices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
+                {allLanguages.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.flag} {lang.nativeName} ({lang.name})
                   </option>
                 ))}
               </select>
+              <div className="space-y-1 pt-1">
+                <label className="text-[11px] text-slate-400 font-medium block">Voice Style</label>
+                <select
+                  value={speechSettings.voiceName || 'Kore'}
+                  onChange={(e) =>
+                    setSpeechSettings((prev) => ({ ...prev, voiceName: e.target.value }))
+                  }
+                  aria-label="Select neural voice style"
+                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200 text-[11px] focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                >
+                  <option value="Kore">Kore — Warm & Clear (Default)</option>
+                  <option value="Puck">Puck — Friendly & Crisp</option>
+                  <option value="Zephyr">Zephyr — Calm Guide</option>
+                  <option value="Charon">Charon — Deep & Steady</option>
+                  <option value="Fenrir">Fenrir — Direct & Firm</option>
+                </select>
+              </div>
             </div>
 
             {/* Speed / Rate */}
@@ -634,16 +685,23 @@ export const TurnByTurnSpeechNavigator: React.FC<TurnByTurnSpeechNavigatorProps>
                 if (speechSettings.muted) {
                   handleToggleMute(false);
                 }
-                playNavigationChime('turn');
+                voiceEngine.current?.updateSettings({
+                  ...speechSettings,
+                  muted: false,
+                  languageCode: audioLanguage.code,
+                });
                 voiceEngine.current?.speak(
-                  'Voice test: Step-free turn by turn audio navigation is ready.',
+                  'Voice test: Step-free turn by turn audio navigation is ready in your selected language.',
                   'turn'
                 );
               }}
-              className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 text-blue-300 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 text-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Test Audio Engine</span>
+              <span data-no-translate="true" className="px-1.5 py-0.5 rounded bg-blue-900/70 text-[10px] font-bold">
+                {audioLanguage.flag} {audioLanguage.code.toUpperCase()}
+              </span>
             </button>
           </div>
         </div>

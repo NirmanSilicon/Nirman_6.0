@@ -33,10 +33,13 @@ import {
   Check,
   AlertCircle,
   HelpCircle,
+  Languages,
+  Loader2,
 } from 'lucide-react';
 
 interface HomePage3DProps {
   onEnterWebsite: () => void;
+  onOpenLanguageModal?: () => void;
 }
 
 // 3D Travel Environments with rich high-res travel scenery and depth layers
@@ -103,10 +106,10 @@ const TRAVEL_SCENES = [
   },
 ];
 
-export const HomePage3D: React.FC<HomePage3DProps> = ({ onEnterWebsite }) => {
+export const HomePage3D: React.FC<HomePage3DProps> = ({ onEnterWebsite, onOpenLanguageModal }) => {
   const { user, login, register, accountExists } = useAuth();
   const { setRole, reducedMotion } = useAccessibility();
-  const { t } = useLanguage();
+  const { currentLanguage, isTranslating, t } = useLanguage();
 
   const [activeSceneIdx, setActiveSceneIdx] = useState(0);
   const currentScene = TRAVEL_SCENES[activeSceneIdx];
@@ -453,9 +456,30 @@ export const HomePage3D: React.FC<HomePage3DProps> = ({ onEnterWebsite }) => {
           ))}
         </div>
 
-        {/* Live Security Badge */}
+        {/* Right Action Controls: Language Logo Button & Live Security Badge */}
         <div className="flex items-center gap-2.5">
-          <div className="px-3 py-1.5 rounded-2xl bg-white/10 border border-white/20 text-white text-[11px] font-bold shadow-xs flex items-center gap-1.5">
+          {onOpenLanguageModal && (
+            <button
+              type="button"
+              id="home-language-logo-btn"
+              data-no-translate="true"
+              onClick={onOpenLanguageModal}
+              className="px-3 py-1.5 rounded-2xl bg-indigo-600/80 hover:bg-indigo-500/90 border border-indigo-300/40 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+              title={`Website & Audio Language: ${currentLanguage.name}`}
+              aria-label={`Change language. Current language: ${currentLanguage.name}`}
+            >
+              {isTranslating ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              ) : (
+                <Languages className="w-4 h-4 shrink-0" />
+              )}
+              <span data-no-translate="true">{currentLanguage.flag}</span>
+              <span data-no-translate="true" className="uppercase tracking-wide">
+                {currentLanguage.code}
+              </span>
+            </button>
+          )}
+          <div className="hidden sm:flex px-3 py-1.5 rounded-2xl bg-white/10 border border-white/20 text-white text-[11px] font-bold shadow-xs items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>Verified Secure Access</span>
           </div>

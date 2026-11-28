@@ -162,9 +162,56 @@ const MainAppContent: React.FC = () => {
 
   if (viewMode === 'home') {
     return (
-      <HomePage3D
-        onEnterWebsite={() => setViewMode('website')}
-      />
+      <>
+        <HomePage3D
+          onEnterWebsite={() => setViewMode('website')}
+          onOpenLanguageModal={() => setIsLanguageModalOpen(true)}
+        />
+        <LanguageModal
+          isOpen={isLanguageModalOpen}
+          onClose={() => setIsLanguageModalOpen(false)}
+        />
+        <SugamyaChatbot
+          destinations={destinations}
+          onPlanJourney={(d) => {
+            setSelectedDestination(d);
+            setActiveTab('planner');
+            setViewMode('website');
+          }}
+          onViewOnMap={(d) => {
+            handleNavigateToMap(d);
+            setViewMode('website');
+          }}
+          onInspectDestination={(d) => {
+            setInspectingDestination(d);
+            setViewMode('website');
+          }}
+          onNavigateTab={(tab) => {
+            setActiveTab(tab);
+            setViewMode('website');
+          }}
+          onOpenAccessibilityModal={() => {
+            setViewMode('website');
+            setIsAccessibilityModalOpen(true);
+          }}
+          onOpenLanguageModal={() => {
+            setIsLanguageModalOpen(true);
+          }}
+          onOpenReportModal={() => {
+            setViewMode('website');
+            setIsReportModalOpen(true);
+          }}
+          onOpenGuidedTour={() => {
+            setViewMode('website');
+            setIsGuidedTourOpen(true);
+          }}
+          onOpenAuthModal={() => {
+            setViewMode('website');
+            setIsAuthModalOpen(true);
+          }}
+          userLiveCoordinates={currentGpsCoords}
+        />
+      </>
     );
   }
 
@@ -416,8 +463,13 @@ const MainAppContent: React.FC = () => {
           setInspectingDestination(d);
         }}
         onNavigateTab={(tab) => {
-          setActiveTab(tab as any);
+          setActiveTab(tab);
         }}
+        onOpenAccessibilityModal={() => setIsAccessibilityModalOpen(true)}
+        onOpenLanguageModal={() => setIsLanguageModalOpen(true)}
+        onOpenReportModal={() => setIsReportModalOpen(true)}
+        onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
         userLiveCoordinates={currentGpsCoords}
       />
     </div>

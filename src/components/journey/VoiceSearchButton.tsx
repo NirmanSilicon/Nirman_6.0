@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { toBcp47Locale } from '../../utils/multilingualTTS';
 
 interface VoiceSearchButtonProps {
   onTranscript: (text: string) => void;
@@ -14,6 +16,8 @@ export const VoiceSearchButton: React.FC<VoiceSearchButtonProps> = ({
   fieldLabel,
   id = 'voice-search-btn',
 }) => {
+  const { currentLanguage, audioLanguage } = useLanguage();
+  const activeLocale = toBcp47Locale(audioLanguage.code || currentLanguage.code);
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(true);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
@@ -33,7 +37,7 @@ export const VoiceSearchButton: React.FC<VoiceSearchButtonProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'en-US';
+      recognition.lang = activeLocale;
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -79,7 +83,7 @@ export const VoiceSearchButton: React.FC<VoiceSearchButtonProps> = ({
         } catch (_) {}
       }
     };
-  }, [onTranscript]);
+  }, [onTranscript, activeLocale]);
 
   const toggleListening = () => {
     if (!isSupported) {
@@ -96,6 +100,9 @@ export const VoiceSearchButton: React.FC<VoiceSearchButtonProps> = ({
       setFeedbackMessage(null);
     } else {
       try {
+        if (recognitionRef.current) {
+          recognitionRef.current.lang = activeLocale;
+        }
         recognitionRef.current?.start();
       } catch (err) {
         console.warn('Speech recognition start error:', err);

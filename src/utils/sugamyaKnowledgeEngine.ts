@@ -123,6 +123,152 @@ export function generateLogicalSugamyaResponse(
   });
 
   // -------------------------------------------------------------
+  // INTENT 0A: WEBSITE DETAILS & HOW TO ACCESS FEATURES
+  // -------------------------------------------------------------
+  const isWebsiteHelp =
+    /(website|this\s+site|this\s+app|accessway|what\s+can\s+you\s+do|how\s+to\s+(use|access|find|book|report|change|plan|open|navigate)|feature|tab|menu|portal|auditor|analytics|offline\s+pass|guided\s+tour|settings|language|high\s+contrast|dark\s+mode|sign\s*in|login)/i.test(
+      q
+    );
+
+  if (isWebsiteHelp) {
+    const guideReply =
+      `### Welcome to AccessWay – Sugamya\n\n` +
+      `**AccessWay – Sugamya** is an inclusive, universal accessible travel & journey planner built for wheelchair users, senior citizens, visually/hearing-impaired travelers, sensory-sensitive visitors, and families with strollers.\n\n` +
+      `### How to Access Every Feature\n\n` +
+      `- **Step-Free Journey Planner:** Click **Planner** in the top navigation bar. Choose your starting point (Live GPS or custom location) and destination to compare 4 routes (**Recommended 0-Stairs**, **Fastest Transit**, **Lowest Crowd**, and **Elevator Priority**), start navigation, save trips, or download offline passes.\n` +
+      `- **Live Interactive Map & GPS:** Click **Live Map** in the top navigation bar for a full-screen map showing verified ramps, lifts, tactile corridors, live barriers, and turn-by-turn voice GPS.\n` +
+      `- **Accessible Destinations Directory:** Click **Places** in the top navigation bar to browse 44+ verified landmarks across India and worldwide with full accessibility audit scores.\n` +
+      `- **Verified Accessible Hotels:** Click **Hotels** in the top navigation bar to search and book stays verified for roll-in showers, ≥85cm wide doorways, grab bars, and elevators.\n` +
+      `- **Planned Trips & Offline Passes:** Click **Planned Trips** in the top navigation bar to view saved routes, hotel bookings, and downloadable offline travel passes.\n` +
+      `- **Real-Time Barrier Tracker:** Click **Barriers** in the top navigation bar to check live broken lifts/ramps or click **Report Barrier** to submit an obstacle with photo evidence.\n` +
+      `- **PRM Assistance & Support:** Click **Support** in the top navigation bar for 24/7 station escorts, airport ambulifts, railway buggies, and transit helplines.\n` +
+      `- **All Features Menu (⋮):** Click **Features (⋮)** in the top-right corner to access **Certified Auditor Portal**, **Admin Analytics**, **22-Step Guided Tour**, **Accessibility & Contrast Preferences**, and **Language Selector** (10+ languages).\n` +
+      `- **Quick Controls (Top-Right):** Toggle **Voice Audio** (speaker icon), view **Alerts** (bell icon), or **Sign In** to sync your profile.\n\n` +
+      `Use the buttons below to jump directly to any feature!`;
+
+    return {
+      reply: guideReply,
+      matchedDestinations: [],
+      matchedHotels: [],
+      source: 'AccessWay Local Guide (Offline Mode)',
+      verificationStatus: 'VERIFIED',
+      confidence: 98,
+      suggestedActions: [
+        { label: '🧭 Open Journey Planner', action: 'plan_route' },
+        { label: '🗺️ Open Live Map', action: 'map' },
+        { label: '🏛️ Browse Accessible Places', action: 'find_places' },
+        { label: '🏨 Find Accessible Hotels', action: 'hotels' },
+        { label: '✨ Start Guided Tour', action: 'tour' },
+      ],
+    };
+  }
+
+  // -------------------------------------------------------------
+  // INTENT 0B: MULTI-DAY CUSTOM ACCESSIBLE TRIP PLANNER
+  // -------------------------------------------------------------
+  const dayMatch =
+    q.match(/(\d+)\s*-?\s*day/i) ||
+    q.match(/\b(one|two|three|four|five|six|seven)\s*-?\s*day/i);
+  const wordToDays: Record<string, number> = {
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+  };
+  const isTripPlan =
+    Boolean(dayMatch) ||
+    /(itinerary|trip\s+plan|tour\s+plan|day\s*by\s*day|weekend\s+trip|plan\s+(a|my|an)\s+.*trip)/i.test(q);
+
+  if (isTripPlan) {
+    let numDays = 3;
+    if (dayMatch) {
+      const raw = dayMatch[1].toLowerCase();
+      numDays = Math.min(7, Math.max(1, Number(raw) || wordToDays[raw] || 3));
+    } else if (q.includes('weekend')) {
+      numDays = 2;
+    }
+
+    // Collect all cities mentioned in query
+    const mentionedCities: string[] = [];
+    for (const [cityKey, aliases] of Object.entries(locationAliases)) {
+      if (aliases.some((alias) => q.includes(alias))) {
+        mentionedCities.push(cityKey);
+      }
+    }
+    if (q.includes('odisha') && mentionedCities.length === 0) {
+      mentionedCities.push('bhubaneswar', 'puri', 'konark');
+    }
+
+    const cityListDisplay =
+      mentionedCities.length > 0
+        ? mentionedCities.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(', ')
+        : 'your chosen destination';
+
+    const poolDests =
+      matchedDests.length > 0
+        ? matchedDests
+        : allDestinations.filter((d) =>
+            mentionedCities.some(
+              (c) =>
+                d.city.toLowerCase().includes(c) ||
+                (d.state || '').toLowerCase().includes(c)
+            )
+          );
+
+    let planText = `### ${numDays}-Day Accessible Trip Plan for ${cityListDisplay}\n\n`;
+    planText += `Tailored for comfortable step-free pacing with gentle ramps, accessible restrooms, and low-crowd visiting windows:\n\n`;
+
+    for (let day = 1; day <= numDays; day++) {
+      const morningStop = poolDests[(day - 1) * 2 % Math.max(1, poolDests.length)];
+      const afternoonStop = poolDests[((day - 1) * 2 + 1) % Math.max(1, poolDests.length)];
+
+      planText += `### Day ${day}: ${
+        morningStop ? `${morningStop.city} Accessible Exploration` : `${cityListDisplay} Discovery`
+      }\n`;
+      if (morningStop) {
+        planText += `- **Morning (08:00 AM – 11:30 AM):** Visit **${morningStop.name}** (${morningStop.city}) during quiet morning hours (${morningStop.crowd?.quietHours || '07:00 AM – 10:00 AM'}). ♿ ${
+          morningStop.facilities.wheelchairEntrance
+            ? 'Verified step-free entrance & compliant ramp'
+            : 'Accessible viewing zone with staff assistance'
+        }; 🚻 ${morningStop.facilities.accessibleToilet ? 'PRM restroom verified on-site' : 'Confirm restroom at visitor center'}.\n`;
+      } else {
+        planText += `- **Morning (08:30 AM – 11:30 AM):** Begin at the primary heritage/cultural landmark in ${cityListDisplay} during cool, low-crowd hours. Request priority PRM entry and complimentary manual wheelchair or buggy service at the main gate.\n`;
+      }
+      planText += `- **Midday Break (12:00 PM – 02:30 PM):** Relaxed step-free lunch at a ground-level restaurant near your hotel plus energy recharge.\n`;
+      if (afternoonStop && afternoonStop.id !== morningStop?.id) {
+        planText += `- **Afternoon / Evening (03:30 PM – 06:30 PM):** Explore **${afternoonStop.name}** (${afternoonStop.city}). ${
+          afternoonStop.facilities.accessibilityNotes || 'Follow smooth paved corridors and shaded rest benches.'
+        }\n\n`;
+      } else {
+        planText += `- **Afternoon / Evening (04:00 PM – 06:30 PM):** Enjoy a level promenade, accessible museum gallery, or sunset viewpoint with zero stairs and nearby PRM drop-off.\n\n`;
+      }
+    }
+
+    planText += `### 🏨 Accessible Stay & Transport Tips\n`;
+    planText += `- **Hotels:** Open the **Hotels** tab on AccessWay to filter rooms with roll-in showers, ≥85cm doorways, and step-free elevators.\n`;
+    planText += `- **Routes & Navigation:** Open the **Planner** or **Live Map** tab to generate 0-stairs step-free routes and download Offline Travel Passes.\n`;
+    planText += `- **PRM Support:** Use the **Support** tab for station wheelchair buggies, airport ambulifts, and low-floor transit contacts.\n`;
+
+    return {
+      reply: planText,
+      matchedDestinations: poolDests.slice(0, 3),
+      matchedHotels: matchedHotels.slice(0, 2),
+      source: 'AccessWay Local Trip Planner (Offline Mode)',
+      verificationStatus: 'VERIFIED',
+      confidence: 96,
+      suggestedActions: [
+        { label: '🧭 Open Journey Planner', action: 'plan_route' },
+        { label: '🏨 Search Accessible Hotels', action: 'hotels' },
+        { label: '📋 Open Planned Trips', action: 'trips' },
+        { label: '🤝 PRM Transport Support', action: 'transport' },
+      ],
+    };
+  }
+
+  // -------------------------------------------------------------
   // INTENT 1: SPECIFIC CITY TOURIST PLACES (e.g. "tourist place in delhi")
   // -------------------------------------------------------------
   if (detectedCity && (q.includes('place') || q.includes('tourist') || q.includes('visit') || q.includes('attraction') || q.includes('where') || q.includes('top') || q.includes('best') || q.includes('monument') || q.includes('sight') || q.includes('spot') || q.includes('temple') || q.includes('beach') || matchedDests.length > 0)) {

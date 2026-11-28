@@ -39,7 +39,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({ isOpen, 
     toggleAudioMute,
     resetProfile,
   } = useAccessibility();
-  const { t } = useLanguage();
+  const { t, audioLanguage, changeAudioLanguage, allLanguages } = useLanguage();
 
   if (!isOpen) return null;
 
@@ -202,6 +202,31 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({ isOpen, 
                 >
                   <span className="w-4 h-4 rounded-full bg-white shadow-md transform" />
                 </button>
+              </div>
+              {/* Audio Voice Language Selector */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2 bg-slate-50 dark:bg-slate-800/50">
+                <div>
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Volume2 className="w-4 h-4 text-indigo-500" />
+                    <span>Audio Guidance Language</span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Speaks all navigation prompts & chatbot replies in this language
+                  </div>
+                </div>
+                <select
+                  data-no-translate="true"
+                  value={audioLanguage.code}
+                  onChange={(e) => changeAudioLanguage(e.target.value)}
+                  aria-label="Select audio guidance language"
+                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-600 focus:outline-hidden"
+                >
+                  {allLanguages.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.flag} {lang.nativeName} ({lang.name})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
