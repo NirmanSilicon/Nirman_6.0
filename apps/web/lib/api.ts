@@ -128,6 +128,11 @@ export const api = {
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   form: <T>(path: string, form: FormData, method: "POST" | "PATCH" = "POST") =>
     request<T>(path, { method, body: form }),
+  /** Fetch nearby assets for a given coordinate. */
+  assetsNearby: <T>(latitude: number, longitude: number, radiusMeters?: number, limit?: number) =>
+    request<T>(
+      `/api/v1/assets/nearby?latitude=${latitude}&longitude=${longitude}${radiusMeters ? `&radius_meters=${radiusMeters}` : ""}${limit ? `&limit=${limit}` : ""}`
+    ),
   /** Upload a file straight to the private object store using the signed URL. */
   uploadObject: async (uploadUrl: string, file: File | Blob, contentType: string) => {
     const response = await fetch(uploadUrl, {

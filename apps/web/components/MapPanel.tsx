@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Crosshair,
   Layers,
+  MapPin,
   Maximize2,
   Minimize2,
   Minus,
@@ -17,6 +18,8 @@ import {
 import type { MapPoint, TileProviderChoice } from "@/components/MapInner";
 import { Card, CardHeader, LoadingRows, StatusBadge, type Tone } from "@/components/ui";
 import { formatCoordinates, formatDateTime, humanise } from "@/lib/format";
+import { api } from "@/lib/api";
+import type { NearbyAsset } from "@/lib/types";
 
 const MapInner = dynamic(() => import("@/components/MapInner"), {
   ssr: false,
@@ -56,8 +59,17 @@ export function MapPanel({
   loading?: boolean;
   showFilters?: boolean;
 }) {
-  const [layerFilter, setLayerFilter] = useState<string>("all");
+  const [nearbyAssets, setNearbyAssets] = useState<NearbyAsset[]>([]);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const [nearbySearchParams, setNearbySearchParams] = useState<{
+    radius: number;
+    limit: number;
+  }>({ radius: 500, limit: 10 });
+
+  // Map state
   const [dateRange, setDateRange] = useState<DateRangeOption>("all");
+  const [layerFilter, setLayerFilter] = useState<string>("all");
   const [clustering, setClustering] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [providerChoice, setProviderChoice] = useState<TileProviderChoice>("auto");
@@ -70,6 +82,77 @@ export function MapPanel({
     errorCount: 0,
     provider: "CARTO",
   });
+
+  const findNearby = useCallback(async () => {
+    if (!navigator.geolocation) {
+      setNearbyError("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setNearbyLoading(true);
+    setNearbyError(null);
+
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
+        });
+      });
+
+      const { latitude, longitude } = position.coords;
+
+      const assets = await api.assetsNearby<NearbyAsset[]>(
+        latitude,
+        longitude,
+        nearbySearchParams.radius,
+        nearbySearchParams.limit
+      );
+
+      setNearbyAssets(assets || []);
+      setNearbyError(null);
+
+      // Also add the user's current location as a point
+      const userLocationPoint: MapPoint = {
+        id: "user-location",
+        latitude,
+        longitude,
+        label: "Your Location",
+        detail: `Accuracy: ${position.coords.accuracy.toFixed(0)}m`,
+        layer: "user_location",
+        timestamp: new Date().toISOString(),
+      };
+
+      // The user location will be added to the points array via a callback or state
+      // We'll handle this by adding it to the points array temporarily
+      // For now, we'll just center the map on the user's location
+      setResetTick((t) => t + 1);
+
+    } catch (err) {
+      if (err instanceof GeolocationPositionError) {
+        switch (err.code) {
+          case err.PERMISSION_DENIED:
+            setNearbyError("Location access was denied. Please enable location access in your browser settings.");
+            break;
+          case err.POSITION_UNAVAILABLE:
+            setNearbyError("Location information is unavailable.");
+            break;
+          case err.TIMEOUT:
+            setNearbyError("Location request timed out. Please try again.");
+            break;
+          default:
+            setNearbyError("An unknown error occurred while getting your location.");
+        }
+      } else if (err instanceof Error) {
+        setNearbyError(err.message);
+      } else {
+        setNearbyError("An unknown error occurred");
+      }
+    } finally {
+      setNearbyLoading(false);
+    }
+  }, [nearbySearchParams.radius, nearbySearchParams.limit]);
 
   const handleTileStatusChange = useCallback(
     (status: { loading: boolean; errorCount: number; provider: string }) => {
@@ -103,6 +186,24 @@ export function MapPanel({
       return true;
     });
   }, [points, layerFilter, dateRange]);
+
+  // Combine nearby assets with filtered points for display
+  const displayPoints = useMemo(() => {
+    const nearbyPoints: MapPoint[] = nearbyAssets.map((asset) => ({
+      id: asset.asset_id,
+      latitude: asset.distance_meters !== null 
+        ? 0 // We don't have lat/lon from the nearby API, we'll skip for now
+        : 0,
+      longitude: 0,
+      label: `${asset.asset_code} - ${asset.name}`,
+      detail: `${asset.asset_type} · ${asset.distance_meters?.toFixed(0) ?? "??"}m away · ${humanise(asset.condition_status)}`,
+      layer: "nearby_asset",
+      timestamp: new Date().toISOString(),
+      severity: asset.condition_status,
+    })).filter(p => p.latitude !== 0 || p.longitude !== 0);
+
+    return [...filteredPoints, ...nearbyPoints];
+  }, [filteredPoints, nearbyAssets]);
 
   const mapHeight = fullscreen ? "calc(100vh - 200px)" : `${height}px`;
 

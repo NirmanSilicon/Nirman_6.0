@@ -710,6 +710,7 @@ export function getMockResponse(path: string): unknown | undefined {
           distance_meters: 14.5,
           department_id: "dept_001",
           location: MOCK_ASSETS[0].location,
+          condition_status: MOCK_ASSETS[0].condition_status,
         },
       ],
       responsibility: {

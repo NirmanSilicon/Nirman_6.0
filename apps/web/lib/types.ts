@@ -276,6 +276,7 @@ export interface NearbyAsset {
   distance_meters: number;
   department_id: string | null;
   location: Location | null;
+  condition_status: string;
 }
 
 export interface Recommendation {
