@@ -737,6 +737,28 @@ class EmbryoCaseWorkflowTest extends TestCase
             ->assertSee('Access Denied');
     }
 
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get(route('login'))
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'same-origin');
+
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $cacheControl = $this->actingAs($user)->get(route('embryologist.dashboard'))
+            ->assertStatus(200)
+            ->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+    }
+
     public function test_authenticator_code_attempts_are_rate_limited(): void
     {
         $user = User::create([
