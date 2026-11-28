@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://peripherals-podcasts-travis-alternatively.trycloudflare.com/api/:path*"
+      "destination": "https://nato-luck-rip-pst.trycloudflare.com/api/:path*"
     },
     {
       "source": "/outputs/:path*",
-      "destination": "https://peripherals-podcasts-travis-alternatively.trycloudflare.com/outputs/:path*"
+      "destination": "https://nato-luck-rip-pst.trycloudflare.com/outputs/:path*"
     }
   ]
 }
