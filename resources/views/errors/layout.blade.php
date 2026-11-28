@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('code') @yield('title') — EMBRYOCASE</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/embryocase.css') }}">
     <style>
         body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-off-white); }
