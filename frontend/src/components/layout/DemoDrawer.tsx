@@ -7,10 +7,8 @@ import {
   injectFreightShadow,
   spawnRandomGoodsTrain,
   resetCorridor,
-  injectULIPFreight,
   fetchDisruptionCauses,
   applyDisruptionCauses,
-  triggerLiveOvertake,
 } from '../../services/api';
 import { useEscapeKey } from '../../hooks/useDismissible';
 import {
@@ -221,30 +219,21 @@ export const DemoDrawer: React.FC = () => {
     );
   };
 
-  const handleScenario2Overtake = async () => {
+  const handleScenarioDoubleCascade = async () => {
+    const rank4No = isKolkata ? '68001' : '58001';
+    const rank4Label = isKolkata ? '68001 MEMU (Rank 4)' : '58001 Passenger (Rank 4)';
     await runDemoAction(
       async () => {
-        const res = await triggerLiveOvertake();
-        setSelectedTrain('12821');
+        await resetCorridor();
+        await setSpeedMultiplier(10);
+        setSpeed(10);
+        setSelectedTrain(rank4No);
         triggerRefresh();
-        const holdTarget = isKolkata ? '12821 Steel Express' : '12821 Dhauli Express';
         setStatusMessage(
-          `Live overtake active: ${holdTarget} slowing to hold at ${res.hold_station_name} (${res.hold_station_code}) for 22895 Vande Bharat (no teleport).`
+          `Double Cascade active (10x): ${rank4Label} yields to Rank 2 (12821), resumes, then yields when Rank 1 (22895) comes in range.`
         );
       },
-      () => setStatusMessage('Vande Bharat overtake scenario simulated.')
-    );
-  };
-
-  const handleULIPTrigger = async () => {
-    const blk = isKolkata ? 'DN_SRC_ULB' : 'DN_CTC_BRAG';
-    await runDemoAction(
-      async () => {
-        await injectULIPFreight(blk);
-        triggerRefresh();
-        setStatusMessage(`Enterprise ULIP FOIS webhook applied: Confirmed Rake BOXN_COAL_CONFIRMED on ${blk}.`);
-      },
-      () => setStatusMessage('ULIP webhook simulated.')
+      () => setStatusMessage('Double Cascade Overtake scenario activated.')
     );
   };
 
@@ -576,37 +565,19 @@ export const DemoDrawer: React.FC = () => {
               </button>
 
               <button
-                onClick={handleULIPTrigger}
+                onClick={handleScenarioDoubleCascade}
                 disabled={isInjecting}
-                className="w-full text-left p-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-indigo-400 transition-all flex items-start gap-2.5 disabled:opacity-60 cursor-pointer"
-              >
-                <div className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                  ULIP
-                </div>
-                <div>
-                  <div className="font-bold text-[#0F172A]">Enterprise ULIP FOIS Override Webhook</div>
-                  <div className="text-xs text-[#64748B]">
-                    {isKolkata
-                      ? 'Simulate authenticated X-ULIP-API-Key webhook confirming coal rake BOXN_COAL_CONFIRMED on DN_SRC_ULB.'
-                      : 'Simulate authenticated X-ULIP-API-Key webhook confirming coal rake BOXN_COAL_CONFIRMED on DN_CTC_BRAG.'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                onClick={handleScenario2Overtake}
-                disabled={isInjecting}
-                className="w-full text-left p-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-purple-400 transition-all flex items-start gap-2.5 disabled:opacity-60 cursor-pointer"
+                className="w-full text-left p-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-purple-500 transition-all flex items-start gap-2.5 disabled:opacity-60 cursor-pointer"
               >
                 <div className="w-6 h-6 rounded-md bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                  2
+                  R4
                 </div>
                 <div>
-                  <div className="font-bold text-[#0F172A]">Vande Bharat Priority Overtake Hold</div>
+                  <div className="font-bold text-[#0F172A]">Double Cascade Overtake (Rank 4 &rarr; R2 &rarr; R1)</div>
                   <div className="text-xs text-[#64748B]">
                     {isKolkata
-                      ? 'Runs corridor at 10x speed as 22895 Vande Bharat closes at 130 km/h, triggering loop hold at Mecheda (MCA) on 12821 Steel Express.'
-                      : 'Runs corridor at 10x speed as 22895 Vande Bharat closes at 130 km/h, triggering a +16m loop hold on 12821.'}
+                      ? 'Selects 68001 MEMU (Rank 4) at 10x speed: yields to 12821 Steel Exp at PKU, resumes, then stops at BCK when 22895 Vande Bharat approaches.'
+                      : 'Selects 58001 Passenger (Rank 4) at 10x speed: yields to 12821 Dhauli Exp at BRAG, resumes, then yields when 22895 Vande Bharat enters 18 km range.'}
                   </div>
                 </div>
               </button>
@@ -637,7 +608,7 @@ export const DemoDrawer: React.FC = () => {
                 className="w-full text-left p-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-emerald-400 transition-all flex items-start gap-2.5 disabled:opacity-60 cursor-pointer"
               >
                 <div className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                  3
+                  <RotateCcw className="w-3.5 h-3.5" />
                 </div>
                 <div>
                   <div className="font-bold text-[#0F172A]">Reset Nominal Dispatch</div>

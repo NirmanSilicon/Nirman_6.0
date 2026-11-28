@@ -97,9 +97,11 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const activePopupRef = useRef<MapLibrePopup | null>(null);
+  const isFreightPopupOpenRef = useRef(false);
   const popupTimeoutRef = useRef<number | null>(null);
   const skipNextCameraEffectRef = useRef(false);
   const [mobileSelection, setMobileSelection] = useState<MobileMapSelection | null>(null);
+  const [mapReadyTick, setMapReadyTick] = useState(0);
 
   const clearPopupTimeout = useCallback(() => {
     if (popupTimeoutRef.current) {
@@ -229,8 +231,8 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
     const freights = activeSnapshot.phantom_freights ?? [];
     if (freights.length === 0) return null;
     const sameDir = freights.find((f) => f.direction === currentTrain?.direction);
-    return sameDir ?? freights[0];
-  }, [activeSnapshot.phantom_freights, currentTrain?.direction]);
+    return sameDir ?? (activeMapView === 'full_journey' ? freights[0] : null);
+  }, [activeSnapshot.phantom_freights, currentTrain?.direction, activeMapView]);
 
   const activeFreightGeom = useMemo(() => {
     return getTrackSliceForBlock(
@@ -243,6 +245,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
   const closeActivePopup = useCallback(() => {
     clearPopupTimeout();
     setMobileSelection(null);
+    isFreightPopupOpenRef.current = false;
     if (activePopupRef.current) {
       activePopupRef.current.remove();
       activePopupRef.current = null;
@@ -315,6 +318,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
         .addTo(map);
 
       activePopupRef.current = popup;
+      isFreightPopupOpenRef.current = true;
     },
     [closeActivePopup, activeFreightGeom.midpoint, getGoodsTrainPopupHtml]
   );
@@ -351,21 +355,26 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
 
       if (view === 'delays_ahead') {
         isTrackingTrainRef.current = false;
-        setSelectedDelayId('cause-2');
-        // Smoothly zoom in on the dynamic delay zone ahead of the train
-        map.flyTo({
-          center: activeFreightGeom.midpoint,
-          zoom: 12.0,
-          speed: 1.2,
-          duration: 800,
-        });
+        if (activeFreightShadow) {
+          setSelectedDelayId('cause-2');
+          // Smoothly zoom in on the dynamic delay zone ahead of the train
+          map.flyTo({
+            center: activeFreightGeom.midpoint,
+            zoom: 12.0,
+            speed: 1.2,
+            duration: 800,
+          });
 
-        // Show non-blocking delay explanation popup anchored to the left of the track
-        popupTimeoutRef.current = window.setTimeout(() => {
-          popupTimeoutRef.current = null;
-          if (!mapRef.current) return;
-          openGoodsTrainPopup(mapRef.current);
-        }, 200);
+          // Show non-blocking delay explanation popup anchored to the left of the track
+          popupTimeoutRef.current = window.setTimeout(() => {
+            popupTimeoutRef.current = null;
+            if (!mapRef.current) return;
+            openGoodsTrainPopup(mapRef.current);
+          }, 200);
+        } else {
+          setSelectedDelayId(null);
+          map.fitBounds(preset.bounds, { padding: preset.padding, duration: preset.duration });
+        }
       } else if (view === 'alternative_route') {
         isTrackingTrainRef.current = false;
         ['nh16-highway-casing', 'nh16-highway-line', 'nh16-highway-badge'].forEach((layerId) => {
@@ -394,6 +403,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       openGoodsTrainPopup,
       setActiveMapView,
       setSelectedDelayId,
+      activeFreightShadow,
       activeFreightGeom.midpoint,
       isKolkata,
       rescue?.bailout_plan?.deboard_station_code,
@@ -503,6 +513,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
               properties: {
                 train_no: t.train_no,
                 train_name: t.train_name,
+                priority_rank: t.priority_rank ?? 3,
                 speed_kmph: t.speed_kmph ?? 0,
                 delay_mins: t.current_delay_mins ?? 0,
                 is_target: t.train_no === selectedTrain,
@@ -541,6 +552,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
             highwayBadgeText,
             highwayBadgePosition
           );
+          setMapReadyTick((t) => t + 1);
 
           // Train click handler
           map.on('click', 'trains-point', (e) => {
@@ -723,12 +735,17 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       selectedDelayId?.includes('DRAG') ||
       selectedDelayId?.includes('BLOCK')
     );
-    const hasPhantomFreights = (activeSnapshot.phantom_freights?.length ?? 0) > 0;
-    const shouldShowFreight =
-      isFreightSelected ||
-      activeMapView === 'delays_ahead' ||
-      (hasPhantomFreights && activeMapView !== 'my_train');
+    const shouldShowFreight = Boolean(activeFreightShadow);
     const visibility = shouldShowFreight ? 'visible' : 'none';
+
+    if (!shouldShowFreight) {
+      if (isFreightSelected) {
+        setSelectedDelayId(null);
+      }
+      if (isFreightPopupOpenRef.current) {
+        closeActivePopup();
+      }
+    }
 
     ['freight-hazard-casing', 'freight-hazard-core', 'freight-badge-layer'].forEach((layerId) => {
       if (map.getLayer(layerId)) {
@@ -738,35 +755,42 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
 
     const hazardSource = map.getSource('freight-hazard-source') as any;
     if (hazardSource && typeof hazardSource.setData === 'function') {
-      hazardSource.setData({
-        type: 'Feature',
-        properties: { name: 'Delay Section Ahead' },
-        geometry: { type: 'LineString', coordinates: activeFreightGeom.coords },
-      });
+      hazardSource.setData(
+        shouldShowFreight
+          ? {
+              type: 'Feature',
+              properties: { name: 'Delay Section Ahead' },
+              geometry: { type: 'LineString', coordinates: activeFreightGeom.coords },
+            }
+          : { type: 'FeatureCollection', features: [] }
+      );
     }
 
     const badgeSource = map.getSource('freight-badge-source') as any;
     if (badgeSource && typeof badgeSource.setData === 'function') {
-      const shadow = activeFreightShadow;
-      const { accPct, delayMins } = getFreightDisplayMetrics(shadow);
-      const label = shadow
-        ? `⚠ Goods Train (${accPct}% acc • +${delayMins}m delay)`
-        : '⚠ Clear / No Active Freight Ahead';
-      badgeSource.setData({
-        type: 'Feature',
-        properties: { label },
-        geometry: {
-          type: 'Point',
-          coordinates: activeFreightGeom.midpoint,
-        },
-      });
+      if (shouldShowFreight && activeFreightShadow) {
+        const { accPct, delayMins } = getFreightDisplayMetrics(activeFreightShadow);
+        badgeSource.setData({
+          type: 'Feature',
+          properties: { label: `⚠ Goods Train (${accPct}% acc • +${delayMins}m delay)` },
+          geometry: {
+            type: 'Point',
+            coordinates: activeFreightGeom.midpoint,
+          },
+        });
+      } else {
+        badgeSource.setData({ type: 'FeatureCollection', features: [] });
+      }
     }
   }, [
     selectedDelayId,
+    setSelectedDelayId,
+    closeActivePopup,
     activeSnapshot.phantom_freights,
     activeMapView,
     activeFreightShadow,
     activeFreightGeom,
+    mapReadyTick,
   ]);
 
   const rescueDeboardCode = rescue?.bailout_plan?.deboard_station_code;

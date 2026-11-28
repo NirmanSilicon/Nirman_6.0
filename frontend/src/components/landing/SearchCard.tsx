@@ -210,58 +210,6 @@ interface StationOption {
   name: string;
 }
 
-interface StationSelectProps {
-  label: string;
-  value: string;
-  placeholder: string;
-  onChange: (value: string) => void;
-  ecorStations: StationOption[];
-  serStations: StationOption[];
-}
-
-const StationSelect: React.FC<StationSelectProps> = ({
-  label,
-  value,
-  placeholder,
-  onChange,
-  ecorStations,
-  serStations,
-}) => (
-  <div className="relative w-full min-w-0 md:flex-1">
-    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 pl-0.5">
-      {label}
-    </label>
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full appearance-none pl-3.5 pr-8 h-11 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] transition-all cursor-pointer truncate shadow-2xs ${
-          value ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'
-        }`}
-      >
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        <optgroup label="Bhadrak – Puri (ECoR)">
-          {ecorStations.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name} ({s.code})
-            </option>
-          ))}
-        </optgroup>
-        <optgroup label="Howrah – Kharagpur (SER)">
-          {serStations.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name} ({s.code})
-            </option>
-          ))}
-        </optgroup>
-      </select>
-      <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-    </div>
-  </div>
-);
-
 interface TrainResultRowProps {
   train: AllPilotTrain;
   isSelected: boolean;

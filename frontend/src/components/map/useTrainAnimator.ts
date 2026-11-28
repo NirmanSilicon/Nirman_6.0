@@ -3,7 +3,11 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { TrainKinematicState } from '../../types/corridor';
 import { wsClient } from '../../services/wsClient';
 import { useRailStore } from '../../stores/useRailStore';
-import { snapPointToTrack } from '../../services/corridorData';
+import { snapPointToTrack, SMOOTH_TRACK_COORDS } from '../../services/corridorData';
+import { SMOOTH_HWH_KGP_TRACK_COORDS } from './mapConstants';
+
+const getActiveTrackCoords = (corridorId?: string): [number, number][] =>
+  corridorId === 'SER_HWH_KGP' ? SMOOTH_HWH_KGP_TRACK_COORDS : SMOOTH_TRACK_COORDS;
 
 interface AnimatedTrainState {
   fromLat: number;
@@ -15,6 +19,7 @@ interface AnimatedTrainState {
   currentLat: number;
   currentLon: number;
   speedKmph: number;
+  priorityRank: number;
   trainNo: string;
   trainName: string;
   delayMins: number;
@@ -62,9 +67,10 @@ export function useTrainAnimator(
       }
     }
 
+    const activeTrack = getActiveTrackCoords(activeCorridorId);
     for (const t of allTrains) {
       if (t.lat == null || t.lon == null) continue;
-      const [snappedLon, snappedLat] = snapPointToTrack(t.lon, t.lat);
+      const [snappedLon, snappedLat] = snapPointToTrack(t.lon, t.lat, activeTrack);
       const existing = trainStateMap.current.get(t.train_no);
 
       if (!existing) {
@@ -78,6 +84,7 @@ export function useTrainAnimator(
           currentLat: snappedLat,
           currentLon: snappedLon,
           speedKmph: t.speed_kmph ?? 0,
+          priorityRank: t.priority_rank ?? 3,
           trainNo: t.train_no,
           trainName: t.train_name,
           delayMins: t.current_delay_mins ?? 0,
@@ -105,6 +112,7 @@ export function useTrainAnimator(
           existing.durationMs = 1500;
         }
         existing.speedKmph = t.speed_kmph ?? 0;
+        existing.priorityRank = t.priority_rank ?? existing.priorityRank;
         existing.delayMins = t.current_delay_mins ?? 0;
         existing.currentStation = t.current_station;
         existing.nextStation = t.next_station;
@@ -126,9 +134,10 @@ export function useTrainAnimator(
         }
       }
 
+      const activeTrack = getActiveTrackCoords(useRailStore.getState().activeCorridorId);
       for (const t of trains) {
         if (t.lat == null || t.lon == null) continue;
-        const [snappedLon, snappedLat] = snapPointToTrack(t.lon, t.lat);
+        const [snappedLon, snappedLat] = snapPointToTrack(t.lon, t.lat, activeTrack);
 
         const existing = trainStateMap.current.get(t.train_no);
         if (existing) {
@@ -151,6 +160,7 @@ export function useTrainAnimator(
           existing.startEpoch = now;
           existing.durationMs = 1500; // 1.5s broadcast window
           existing.speedKmph = t.speed_kmph;
+          existing.priorityRank = t.priority_rank ?? existing.priorityRank;
           existing.delayMins = t.current_delay_mins;
           existing.currentStation = t.current_station;
           existing.nextStation = t.next_station;
@@ -166,6 +176,7 @@ export function useTrainAnimator(
             currentLat: snappedLat,
             currentLon: snappedLon,
             speedKmph: t.speed_kmph,
+            priorityRank: t.priority_rank ?? 3,
             trainNo: t.train_no,
             trainName: t.train_name,
             delayMins: t.current_delay_mins,
@@ -214,6 +225,7 @@ export function useTrainAnimator(
         }
 
         if (hasActiveMotion || selectedTrainChanged || !isSettled || needsRenderRef.current) {
+          const activeTrack = getActiveTrackCoords(useRailStore.getState().activeCorridorId);
           const features = [];
           let targetCoords: [number, number] | null = null;
 
@@ -230,7 +242,7 @@ export function useTrainAnimator(
               state.currentLon = state.fromLon + (state.toLon - state.fromLon) * ease;
             }
 
-            const [renderLon, renderLat] = snapPointToTrack(state.currentLon, state.currentLat);
+            const [renderLon, renderLat] = snapPointToTrack(state.currentLon, state.currentLat, activeTrack);
 
             if (state.trainNo === selectedTrain) {
               targetCoords = [renderLon, renderLat];
@@ -241,6 +253,7 @@ export function useTrainAnimator(
               properties: {
                 train_no: state.trainNo,
                 train_name: state.trainName,
+                priority_rank: state.priorityRank,
                 speed_kmph: Math.round(state.speedKmph),
                 delay_mins: Math.round(state.delayMins),
                 is_target: state.trainNo === selectedTrain,

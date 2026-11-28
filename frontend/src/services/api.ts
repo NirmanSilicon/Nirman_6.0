@@ -38,15 +38,6 @@ interface ApplyCausesResponse {
   new_delay_mins: number;
 }
 
-interface LiveOvertakeResponse {
-  status: string;
-  hold_station_code: string;
-  hold_station_name: string;
-  hold_km: number;
-  dhauli_km: number;
-  vande_km: number;
-}
-
 interface SpawnRandomGoodsResponse {
   status: string;
   rake_id: string;
@@ -213,26 +204,5 @@ export function applyDisruptionCauses(
     train_no: trainNo,
     causes,
   });
-}
-
-export function triggerLiveOvertake(): Promise<LiveOvertakeResponse> {
-  return postJson<LiveOvertakeResponse>('/demo/trigger-overtake');
-}
-
-export function injectULIPFreight(
-  blockId: string = 'DN_CTC_BRAG',
-  rakeId: string = 'BOXN_COAL_CONFIRMED'
-): Promise<ApiResponseStatus> {
-  return postJson<ApiResponseStatus>(
-    '/webhooks/ulip-fois',
-    {
-      rake_id: rakeId,
-      block_id: blockId,
-      direction: 'DN',
-      speed_kmph: 28.0,
-      cargo_type: 'COAL',
-    },
-    { 'X-ULIP-API-Key': 'railpulse-enterprise-ulip-key' }
-  );
 }
 
