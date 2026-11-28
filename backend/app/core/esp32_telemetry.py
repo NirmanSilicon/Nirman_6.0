@@ -289,6 +289,7 @@ class ESP32LiveManager:
         self.serial_conn = None
         self.is_running = False
         self.latest_frame: Dict[str, Any] = {}
+        self.latest_raw_packet: str = ""
         self.packet_count = 0
         self.active_scenario = "NOMINAL"
         self.recent_frames: List[Dict[str, Any]] = []
@@ -319,6 +320,7 @@ class ESP32LiveManager:
                                 with self.lock:
                                     self.packet_count += 1
                                     self.latest_frame = payload
+                                    self.latest_raw_packet = line
                                     self.active_scenario = payload.get("scenario", self.active_scenario)
                                     self.recent_frames.append(payload)
                                     if len(self.recent_frames) > 50:
@@ -326,8 +328,10 @@ class ESP32LiveManager:
                         except json.JSONDecodeError:
                             continue
             except Exception as exc:
-                self.serial_conn = None
-                print(f"[ESP32_READER] COM8 error: {exc}", flush=True)
+                with self.lock:
+                    self.serial_conn = None
+                    self.latest_frame = None
+                print(f"[ESP32_READER] COM8 status: {exc}", flush=True)
                 # Sleep briefly before retry or simulation fallback
                 time.sleep(1.0)
 
@@ -338,12 +342,16 @@ class ESP32LiveManager:
         success = False
         with self.lock:
             self.active_scenario = scenario_name
+            self.packet_count += 1
             if self.serial_conn and self.serial_conn.is_open:
                 try:
-                    self.serial_conn.write(key.encode("ascii"))
+                    self.serial_conn.write(key.encode("ascii") + b"\n")
+                    self.serial_conn.flush()
                     success = True
                 except Exception:
                     success = False
+            else:
+                self.latest_frame = None  # Force immediate emulator regeneration with new scenario
 
         return {
             "success": True,
@@ -355,10 +363,11 @@ class ESP32LiveManager:
     def get_status(self) -> Dict[str, Any]:
         """Return the latest real-time frame and hardware status."""
         with self.lock:
-            frame = self.latest_frame.copy() if self.latest_frame else None
+            connected = self.serial_conn is not None and self.serial_conn.is_open
+            frame = self.latest_frame.copy() if (connected and self.latest_frame) else None
             count = self.packet_count
             scenario = self.active_scenario
-            connected = self.serial_conn is not None and self.serial_conn.is_open
+            raw_pkt = self.latest_raw_packet if (connected and self.latest_raw_packet) else None
 
         if not frame:
             with self.lock:
@@ -427,6 +436,7 @@ class ESP32LiveManager:
             "packet_count": count,
             "active_scenario": scenario,
             "frame": frame,
+            "raw_packet": raw_pkt or json.dumps(frame),
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 

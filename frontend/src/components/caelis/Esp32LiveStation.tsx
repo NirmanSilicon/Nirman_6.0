@@ -46,27 +46,40 @@ export const Esp32LiveStation: React.FC<Esp32LiveStationProps> = ({ theme = 'lig
     { key: 'R', name: 'Reset Baseline', desc: 'Welford 20-sample re-calibration', icon: RotateCw, color: 'text-slate-400' },
   ];
 
+  const pollTelemetryRef = useRef<() => void>(() => {});
+
   // Live polling effect
   useEffect(() => {
     let intervalId: any = null;
     let isSubscribed = true;
 
-    const pollTelemetry = async () => {
+    const poll = async () => {
       try {
         const res = await backendApi.fetchEsp32LiveTelemetry();
         if (isSubscribed) {
           setData(res);
-          const frameStr = `[${new Date().toLocaleTimeString()}] PKT #${res.packet_count} | MET: ${(res.frame?.timestamp_ms || 0)/1000}s | SCENARIO: ${res.frame?.scenario} | EDGE STATUS: ${res.frame?.edge_ai?.simulated?.overall_status || 'NOMINAL'}`;
-          setLogHistory((prev) => [frameStr, ...prev.slice(0, 39)]);
+          const rawLine = (res as any).raw_packet || JSON.stringify({
+            ts: res.frame?.timestamp_ms,
+            scenario: res.frame?.scenario,
+            anomaly: res.frame?.anomaly,
+            edge: res.frame?.edge_ai?.simulated?.overall_status || 'NOMINAL',
+            bmp_t: res.frame?.raw?.bmp_temp_c,
+            v_bus: res.frame?.raw?.voltage_v,
+            i_ma: res.frame?.raw?.current_ma,
+          });
+          const logEntry = `[${new Date().toLocaleTimeString()}] (PKT #${res.packet_count}) ${rawLine}`;
+          setLogHistory((prev) => [logEntry, ...prev.slice(0, 49)]);
         }
       } catch (err: any) {
         // Fallback gracefully without throwing
       }
     };
 
+    pollTelemetryRef.current = poll;
+
     if (isPolling) {
-      pollTelemetry();
-      intervalId = setInterval(pollTelemetry, 1000);
+      poll();
+      intervalId = setInterval(poll, 1000);
     }
 
     return () => {
@@ -78,10 +91,13 @@ export const Esp32LiveStation: React.FC<Esp32LiveStationProps> = ({ theme = 'lig
   const handleSendCommand = async (key: string, name: string) => {
     setIsCommanding(true);
     setCommandFeedback(`Dispatching circumstance "${name}" (${key}) to ESP32...`);
+    const cmdLog = `>> [115200 BAUD TX] Injected Circumstance: '${key}' (${name.toUpperCase()})`;
+    setLogHistory((prev) => [cmdLog, ...prev.slice(0, 49)]);
     try {
       const res = await backendApi.sendEsp32ScenarioCommand(key);
       setCommandFeedback(`Triggered ${res.scenario} on hardware (${res.command_key})`);
       setTimeout(() => setCommandFeedback(null), 3000);
+      pollTelemetryRef.current();
     } catch (err: any) {
       setCommandFeedback(`Command sent: ${name}`);
       setTimeout(() => setCommandFeedback(null), 3000);
@@ -389,7 +405,18 @@ export const Esp32LiveStation: React.FC<Esp32LiveStationProps> = ({ theme = 'lig
               <span className="text-slate-600">Awaiting serial packets from ESP32...</span>
             ) : (
               logHistory.map((log, idx) => (
-                <div key={idx} className="text-slate-400 hover:text-cyan-300 transition-colors leading-relaxed">
+                <div 
+                  key={idx} 
+                  className={`leading-relaxed break-all transition-colors ${
+                    log.startsWith('>>')
+                      ? 'text-amber-400 font-bold bg-amber-500/10 px-1 py-0.5 rounded'
+                      : log.includes('"CRITICAL"') || log.includes('CRITICAL')
+                        ? 'text-red-400 font-mono'
+                        : log.includes('"WARNING"') || log.includes('WARNING')
+                          ? 'text-amber-300 font-mono'
+                          : 'text-slate-400 hover:text-cyan-300 font-mono'
+                  }`}
+                >
                   {log}
                 </div>
               ))
