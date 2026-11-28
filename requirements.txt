@@ -1,0 +1,10 @@
+# DocuReady Compatibility Installer
+# pyproject.toml is the authoritative dependency source of truth.
+#
+# Canonical installation commands:
+#   Core engine only:          pip install .
+#   With Streamlit UI:         pip install ".[ui]"
+#   With Synthetic Generator:  pip install ".[generator]"
+#   Full Developer & Test:     pip install -e ".[all]"
+#
+-e .[all]

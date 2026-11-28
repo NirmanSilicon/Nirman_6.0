@@ -1,0 +1,90 @@
+# DEEPTIMAN PROJECT SCOPE — DOCUREADY 2.0 (NIRMAN 6.0)
+
+**Contributor:** Deeptiman (Lane A: Engineering)  
+**Working Branch (Nirman):** `Deeptiman` (branched from `origin/algoryxz` at `06c65b4ad83a4aa250711d3e85d842264c29bb1e`)  
+**Nirman Repository:** `https://github.com/Smarak-padhi/Nirman_6.0.git` (team branch: `algoryxz`)  
+**Canonical Product Repository:** `https://github.com/Algoryxz/DocuReady.git`  
+**Local Canonical Checkout:** `C:\Users\AYUSH\OneDrive\Desktop\DocuReady`  
+**Date:** 2026-11-28 (IST)
+
+---
+
+## 1. Product Overview — DocuReady 2.0
+
+Team `algoryxz` is integrating and delivering **DocuReady 2.0** through the Nirman 6.0 submission repository.
+
+**DocuReady** is an offline-first, deterministic pre-flight document readiness assistant for Indian scholarship and public-benefit applicants (and assisted-service/CSC operators). It checks multi-document PDF/image application packets **before submission** for missing or mismatched documents, poor scan legibility, expired certificates, and cross-document clerical discrepancies, anchoring every finding to visual source-page coordinates.
+
+### Non-Negotiable Product Boundaries
+- Applicant-side preparation aid only — **not** a government portal, sanctioning authority, or legal advisor.
+- **Never** issues automatic fraud/authenticity verdicts, AI eligibility predictions, or official portal acceptance guarantees.
+- `"NO_ISSUES_FOUND"` means only that configured deterministic checks passed on the supplied evidence.
+
+---
+
+## 2. Team Ownership
+
+| Contributor | Role / Lane | Scope & Authority | Boundaries |
+|---|---|---|---|
+| **Deeptiman** | **Lane A — Engineering** | Production backend engineering (`src/docuready/**`, `sidecar/`, `packs/**`), memory stability & resource management, CI reproducibility, production `PackExecutionEngine`, document-slot architecture, validation primitives, complete applicant workflow, document replacement & re-audit, reporting integration, desktop/frontend engineering integration (`apps/desktop/**`), engineering tests, and architecture documentation. | Work only on `Deeptiman` branch in Nirman; do not claim Akriti's independent evaluation scoring or Smarak's security/licensing acceptance. |
+| **Akriti** | **Evaluation** | Evaluation dataset (`eval/`, `synthetic_data/`), independent scoring decisions, and evaluation-related acceptance (including pending 24-document paired OCR accuracy benchmark). | Do not override or take ownership of her independent scoring decisions. |
+| **Smarak** | **Security & Integration** | Security acceptance, licensing acceptance (including AGPLv3/PyMuPDF `LICENSING_DECISION.md` gate), team-level integration coordination into `algoryxz`, and final Nirman submission coordination. | Do not independently declare security or licensing acceptance or merge into `algoryxz`. |
+
+---
+
+## 3. Existing Product Architecture
+
+- **Core Python Engine (`src/docuready/`):**
+  - `pipeline.py`: `AuditPipeline` (`load_and_audit_packet`, `replace_document_and_reaudit`).
+  - `domain/models.py`: `ExtractedDocument`, `ExtractedField`, `AuditResult` (`NO_ISSUES_FOUND` / `NEEDS_CHECKS` / `NOT_READY`).
+  - `ingest/`: PDF/image extraction (`extractor.py`), projection-profile deskew (`deskew.py`), adaptive OCR & tessdata discovery (`adaptive_ocr.py`, `tesseract_discovery.py`).
+  - `rules/`: `PackExecutionEngine` (`engine.py`, 9 closed deterministic primitives, zero `eval`/`exec`), legacy `DocuReadyValidator` (`validator.py`), `slot_classifier.py`, `slot_validator.py`.
+  - `evidence/`, `normalize/`, `outcome/`, `report/` (`redact.py`, `exporter.py`), `interfaces/` (CLI/UI entry points).
+- **Scheme Packs (`packs/`):** Declarative scheme definitions (`generic.demo`, `odisha.subhadra` with `DEMO SNAPSHOT` boundary).
+- **Desktop Application (`apps/desktop/`):** Electron + React three-panel Evidence Review Workspace (`DocumentNav`, `EvidenceViewer`, `FindingPanel`), IPC & workspace lifecycle (`src/main/`), shared contracts (`src/shared/`).
+- **Python Sidecar (`sidecar/`):** `docuready_sidecar.py` + PyInstaller spec (`docuready_sidecar.spec`).
+- **Tests, Eval & CI (`tests/`, `eval/`, `synthetic_data/`, `.github/workflows/`):** 1000+ automated tests, multi-Python (3.11–3.14) CI matrix (`tests.yml`), and Windows release qualification (`windows-release-qualification.yml`).
+
+---
+
+## 4. Canonical Source Repository & Nirman Integration Architecture
+
+- **Canonical Source (`Algoryxz/DocuReady`):**
+  - `origin/main` at `f85e46a05c3bdb4895773fc82793c82e24cf5908` (Merge PR #101).
+  - Local checkout `C:\Users\AYUSH\OneDrive\Desktop\DocuReady` is on branch `fix/loop03-memory-test-validity` at `9f57bb877e2fd6f76a16e30ca061fe375721027b` (1 commit ahead of `origin/main`: Loop 03 test-validity follow-up + `STATUS.md` reconciliation, verified not to weaken regression thresholds).
+  - **Selected Import Snapshot:** `9f57bb877e2fd6f76a16e30ca061fe375721027b`.
+- **Nirman Integration Strategy:**
+  - Integrate the clean, tracked-file-only `git archive` snapshot of `9f57bb8` directly into `Smarak-padhi/Nirman_6.0` root on branch `Deeptiman` (excluding `.git/`, `.venv/`, `node_modules/`, `__pycache__/`, `.pytest_cache/`, build/dist/out/release artifacts, `.env`, and local profiling/scratch files).
+  - Merge Nirman's `.gitignore` with DocuReady's `.gitignore`, preserve `algoryxz.txt` and Deeptiman's discovery/baseline docs, and record provenance in `DOCUREADY_INTEGRATION_PROVENANCE.md`.
+  - Keep all Lane A commits isolated on `Deeptiman` so Smarak can integrate them into `algoryxz` cleanly.
+
+---
+
+## 5. Lane A Work Packages (A1–A8) Status
+
+| WP | Authoritative Responsibility | Status | Evidence & Remaining Work |
+|---|---|---|---|
+| **A1** | Loop 03 repeated deskew memory stability; growth below 10 MB | `IN PROGRESS` | PR #100 (`c3d48ab` / `bf045e2`) stabilized Loop 03 memory test & PIL buffer cleanup in CI; local follow-up `9f57bb8` strengthens `test_repeated_deskew_memory_stability` fixture/extraction/deskew-path assertions while preserving `< 10.0` MB threshold. Local Windows Tesseract missing in `PATH`. |
+| **A2** | Loop 04 repeated deskew ingestion memory stability; growth below 50 MB | `IMPLEMENTED — NOT VERIFIED` | PR #100 (`c3d48ab` / `bf045e2`) stabilized `test_memory_stability_across_repeated_deskew_ingestion` in CI; independent verification in Nirman environment pending. |
+| **A3** | CI reproducibility and supported Python-version verification | `VERIFIED` (upstream CI) / `OPEN` (Nirman) | Upstream `CI Tests` (`46151091128`, Python 3.11–3.14) and `Windows desktop release qualification` (`46151091118`) passed on `bf045e2`. Nirman-side verification pending post-import. |
+| **A4** | Production `PackExecutionEngine` integration and execution | `IMPLEMENTED — NOT VERIFIED` | `PackExecutionEngine` (`src/docuready/rules/engine.py`) has 9 deterministic primitives & `DRAFT` guard, but `AuditPipeline` (`pipeline.py`) still defaults to legacy `DocuReadyValidator` unless `--ocr-pack` is supplied. |
+| **A5** | Document slots, classification, eligibility, and validation | `IN PROGRESS` | `doc_slots`, `slot_classifier.py`, `slot_validator.py`, `get_slot_ocr_langs()` exist; preserves `odisha.subhadra` `ration_card` optional-status restriction. Needs `slot_validator.py` vs `PackExecutionEngine` `mismatched_slots` unification and UI slot checklist wiring. |
+| **A6** | Complete applicant workflow | `OPEN` | `AuditPipeline` backend exists, but `ApplicantSession` stage state machine, `correct_field()` flow, per-slot status badges, and ephemeral session review notes are missing end-to-end across UI, IPC, and sidecar. |
+| **A7** | Replacement, revalidation, re-audit, and reporting consistency | `IN PROGRESS` | Python `replace_document_and_reaudit()` and `redact.py`/`exporter.py` exist, but replacement traceability (`replaces`, `replacement_chain`, `SUPERSEDED`), UI/IPC/sidecar replacement flow, `exporter.py:110` `f.remediation` redaction fix, and `AuditResult` vs `RedactedAuditResult` alignment remain pending. |
+| **A8** | Architecture documentation and engineering interface contracts | `IN PROGRESS` | `docs/07-DOCUREADY-2.0/` and 1000+ tests exist; formal interface contracts (`INTERFACE_CONTRACTS.md`) for Akriti & Smarak and E2E workflow/replacement tests remain pending. |
+
+---
+
+## 6. Integration Dependencies
+
+- **With Akriti (Evaluation):** Keep `PackExecutionEngine.validate_packet(packet_id, documents, as_of, audit_date, timestamp)` contract stable; do not alter `eval/` or `tests/golden/` scoring without coordination.
+- **With Smarak (Security & Integration):** Coordinate Electron IPC (`apps/desktop/src/main/ipc.ts`, `preload.ts`), sidecar subprocess boundaries (`sidecar/docuready_sidecar.py`), PII redaction (`report/redact.py`, `exporter.py`), AGPLv3/PyMuPDF licensing gate (`LICENSING_DECISION.md`), and integration from `Deeptiman` into `algoryxz`.
+
+---
+
+## 7. Risks & Blockers
+
+1. **Unmerged local commit & untracked files in `C:\Users\AYUSH\OneDrive\Desktop\DocuReady`:** `fix/loop03-memory-test-validity` (`9f57bb8`) is 1 commit ahead of `Algoryxz/DocuReady` `origin/main` (`f85e46a`), with untracked `LANE_A_BASELINE_REPORT.md` and `memory_profile_loop03.py`. Must decide whether to integrate from `9f57bb8` or `origin/main` (`f85e46a`).
+2. **Local Windows Tesseract absence:** Loop 03/OCR extraction tests fail locally without Tesseract in `PATH` (though CI passes on Ubuntu/Windows).
+3. **AGPLv3 / PyMuPDF Licensing Gate:** Remains `OPEN` pending Smarak's licensing review (`LICENSING_DECISION.md`).
+4. **Nirman 6.0 Submission Milestones (IST):** 28 Nov 9:00 PM (First Progress), 29 Nov 3:00 AM (Second Progress), 29 Nov 6:00 AM (Final Submission).
