@@ -106,6 +106,28 @@ export const Esp32LiveStation: React.FC<Esp32LiveStationProps> = ({ theme = 'lig
     }
   };
 
+  const [isReleasing, setIsReleasing] = useState<boolean>(false);
+  const isPortConnected = data?.connected ?? false;
+
+  const handleTogglePort = async () => {
+    setIsReleasing(true);
+    try {
+      if (isPortConnected) {
+        await backendApi.releaseEsp32Port();
+        setCommandFeedback('Released COM8. Port is now free for Arduino IDE upload/monitor.');
+      } else {
+        await backendApi.resumeEsp32Port();
+        setCommandFeedback('Reconnecting to COM8 physical hardware...');
+      }
+      setTimeout(() => setCommandFeedback(null), 3000);
+      pollTelemetryRef.current();
+    } catch (err: any) {
+      // ignore
+    } finally {
+      setIsReleasing(false);
+    }
+  };
+
   const frame = data?.frame;
   const sensors = selectedStream === 'simulated' ? frame?.simulated : frame?.raw;
   const edgeAi = selectedStream === 'simulated' ? frame?.edge_ai?.simulated : frame?.edge_ai?.raw;
@@ -162,6 +184,20 @@ export const Esp32LiveStation: React.FC<Esp32LiveStationProps> = ({ theme = 'lig
             <span className="text-slate-400">Packets:</span>
             <span className="font-mono text-cyan-300">{data?.packet_count || 0}</span>
           </div>
+
+          <button
+            onClick={handleTogglePort}
+            disabled={isReleasing}
+            title={isPortConnected ? "Release COM8 so Arduino IDE can upload or monitor" : "Connect to physical ESP32 on COM8"}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors ${
+              isPortConnected
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
+                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+            }`}
+          >
+            <Radio className="h-3.5 w-3.5" />
+            {isPortConnected ? 'Release COM8 (for Arduino IDE)' : 'Connect COM8 Hardware'}
+          </button>
 
           <button
             onClick={() => setIsPolling(!isPolling)}

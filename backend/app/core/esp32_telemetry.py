@@ -288,6 +288,7 @@ class ESP32LiveManager:
         self.lock = threading.Lock()
         self.serial_conn = None
         self.is_running = False
+        self.is_paused = False
         self.latest_frame: Dict[str, Any] = {}
         self.latest_raw_packet: str = ""
         self.packet_count = 0
@@ -306,11 +307,14 @@ class ESP32LiveManager:
     def _reader_loop(self):
         import serial
         while self.is_running:
+            if getattr(self, "is_paused", False):
+                time.sleep(0.5)
+                continue
             try:
                 with serial.Serial(self.port, DEFAULT_BAUDRATE, timeout=1.0) as ser:
                     self.serial_conn = ser
                     ser.reset_input_buffer()
-                    while self.is_running:
+                    while self.is_running and not getattr(self, "is_paused", False):
                         line = ser.readline().decode("utf-8", errors="replace").strip()
                         if not line or not (line.startswith("{") and line.endswith("}")):
                             continue
@@ -334,6 +338,25 @@ class ESP32LiveManager:
                 print(f"[ESP32_READER] COM8 status: {exc}", flush=True)
                 # Sleep briefly before retry or simulation fallback
                 time.sleep(1.0)
+
+    def release_port(self) -> Dict[str, Any]:
+        """Temporarily release COM8 so Arduino IDE or esptool can flash the ESP32."""
+        with self.lock:
+            self.is_paused = True
+            if self.serial_conn and self.serial_conn.is_open:
+                try:
+                    self.serial_conn.close()
+                except Exception:
+                    pass
+            self.serial_conn = None
+            self.latest_frame = None
+        return {"success": True, "port": self.port, "status": "RELEASED_FOR_FLASHING"}
+
+    def resume_port(self) -> Dict[str, Any]:
+        """Resume acquiring telemetry from physical COM8."""
+        with self.lock:
+            self.is_paused = False
+        return {"success": True, "port": self.port, "status": "RESUMED"}
 
     def send_command(self, scenario_or_key: str) -> Dict[str, Any]:
         """Dispatch a scenario command to physical ESP32 or update scenario state."""

@@ -1350,6 +1350,26 @@ export async function sendEsp32ScenarioCommand(command: string): Promise<{ succe
   return await res.json();
 }
 
+export async function releaseEsp32Port(): Promise<{ success: boolean; port: string; status: string }> {
+  const url = `${resolveApiBaseUrl()}/hardware/esp32/release/`;
+  const res = await fetchWithTimeout(url, { method: 'POST' }, 3000);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new ApiError(err.error || 'Failed to release ESP32 port', res.status, '/hardware/esp32/release/', err);
+  }
+  return await res.json();
+}
+
+export async function resumeEsp32Port(): Promise<{ success: boolean; port: string; status: string }> {
+  const url = `${resolveApiBaseUrl()}/hardware/esp32/resume/`;
+  const res = await fetchWithTimeout(url, { method: 'POST' }, 3000);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new ApiError(err.error || 'Failed to resume ESP32 port', res.status, '/hardware/esp32/resume/', err);
+  }
+  return await res.json();
+}
+
 // ----------------------------------------------------------------------------
 // Unified Singleton Export
 // ----------------------------------------------------------------------------
@@ -1384,6 +1404,8 @@ export const backendApi = {
   fetchAnchorStatus,
   fetchEsp32LiveTelemetry,
   sendEsp32ScenarioCommand,
+  releaseEsp32Port,
+  resumeEsp32Port,
   getCanonicalDemoAnalysis: getOfflineReferenceAnalysis,
   getOfflineReferenceAnalysis
 };

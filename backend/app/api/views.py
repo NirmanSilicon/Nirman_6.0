@@ -1177,6 +1177,24 @@ def esp32_command_api(request):
     return Response(result, status=status.HTTP_200_OK)
 
 
+@api_view(['POST'])
+def esp32_release_api(request):
+    """Release COM8 so external tools like Arduino IDE can upload or monitor."""
+    from app.core.esp32_telemetry import ESP32LiveManager
+    manager = ESP32LiveManager.get_instance()
+    result = manager.release_port()
+    return Response(result, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+def esp32_resume_api(request):
+    """Resume acquiring telemetry from physical COM8."""
+    from app.core.esp32_telemetry import ESP32LiveManager
+    manager = ESP32LiveManager.get_instance()
+    result = manager.resume_port()
+    return Response(result, status=status.HTTP_200_OK)
+
+
 
 # =============================================================================
 # ENGINEER FEEDBACK — ACTIVE LEARNING DATA FLYWHEEL
