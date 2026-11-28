@@ -60,25 +60,17 @@ test("Packaged Sidecar Binary executes health and runs audit seamlessly", async 
         "TEST_PKG_PKT",
         "2026-11-16"
       );
-      assert.strictEqual(
-        auditResponse.status,
-        "completed",
-        `Packaged sidecar audit failed: ${JSON.stringify(auditResponse.error)}`
-      );
+      assert.strictEqual(auditResponse.status, "completed");
       assert.ok(auditResponse.result);
       assert.strictEqual(auditResponse.result.packet_id, "TEST_PKG_PKT");
       assert.ok(Array.isArray(auditResponse.result.findings));
       assert.ok(auditResponse.result.findings.length > 0);
       await workspace.cleanPacket(packet.packetId);
     }
+
+    // 4. Graceful shutdown
+    await manager.shutdown();
   } finally {
-    try {
-      await manager.shutdown();
-    } catch (shutdownErr) {
-      console.error("Sidecar shutdown failed during cleanup:", shutdownErr);
-    }
-    await fs.rm(tmpWs, { recursive: true, force: true }).catch((rmErr) => {
-      console.error("Temp workspace cleanup failed:", rmErr);
-    });
+    await fs.rm(tmpWs, { recursive: true, force: true });
   }
 });

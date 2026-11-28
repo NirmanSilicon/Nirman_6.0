@@ -14,11 +14,8 @@ from __future__ import annotations
 
 import atexit
 import ctypes
-import ctypes.util
-import logging
 import os
 import re
-import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -44,7 +41,6 @@ from docuready.ingest.tesseract_discovery import (
 
 _ORIG_PYTESSERACT_IMAGE_TO_STRING = pytesseract.image_to_string
 _ORIG_PYTESSERACT_IMAGE_TO_DATA = pytesseract.image_to_data
-_logger = logging.getLogger(__name__)
 
 
 class _InProcessScriptProbe:
@@ -57,7 +53,6 @@ class _InProcessScriptProbe:
         self._apis: Dict[Tuple[str, int], Any] = {}
         self._tessdata_dir: Optional[str] = None
         self._unavailable = False
-        self._init_error: Optional[str] = None
 
     def _ensure_lib(self) -> bool:
         if self._lib is not None:
@@ -68,103 +63,36 @@ class _InProcessScriptProbe:
             os.environ.setdefault("OMP_THREAD_LIMIT", "1")
             tess_bin, _ = find_tesseract_binary_with_source()
             if not tess_bin:
-                self._init_error = "tesseract_binary_not_found"
                 self._unavailable = True
                 return False
-
-            tess_dir = Path(tess_bin).parent
-            lib_candidates: List[str] = []
-            if sys.platform == "win32":
-                lib_candidates.append(str(tess_dir / "libtesseract-5.dll"))
-            else:
-                for name in ("libtesseract.so.5", "libtesseract.so", "libtesseract.dylib"):
-                    lib_candidates.append(str(tess_dir / name))
-                found = ctypes.util.find_library("tesseract")
-                if found:
-                    lib_candidates.append(found)
-                lib_candidates.extend(["libtesseract.so.5", "libtesseract.so"])
-
-            lib = None
-            for cand in lib_candidates:
-                if os.path.isabs(cand) and not Path(cand).exists():
-                    continue
-                try:
-                    lib = ctypes.CDLL(cand)
-                    break
-                except OSError:
-                    continue
-            if lib is None:
-                self._init_error = f"libtesseract_not_found: tried={lib_candidates}"
-                _logger.warning("In-process Tesseract library unavailable (%s)", self._init_error)
+            dll_path = Path(tess_bin).parent / "libtesseract-5.dll"
+            if not dll_path.exists():
                 self._unavailable = True
                 return False
-
-            unified_dir = get_unified_tessdata_dir(Path(tess_bin))
-            if unified_dir is not None:
-                self._tessdata_dir = str(unified_dir)
-            elif os.environ.get("TESSDATA_PREFIX"):
-                self._tessdata_dir = os.environ["TESSDATA_PREFIX"]
-            else:
-                self._tessdata_dir = None
-
-            required_langs = ("eng", "hin", "ori")
-            if not self._tessdata_dir or not Path(self._tessdata_dir).is_dir():
-                self._init_error = f"tessdata_dir_not_found: tessdata_dir={self._tessdata_dir}"
-                _logger.warning("In-process Tesseract tessdata unavailable (%s)", self._init_error)
-                self._unavailable = True
-                return False
-
-            missing_langs = [
-                lang_code
-                for lang_code in required_langs
-                if not (Path(self._tessdata_dir) / f"{lang_code}.traineddata").is_file()
-                or (Path(self._tessdata_dir) / f"{lang_code}.traineddata").stat().st_size == 0
+            self._tessdata_dir = str(get_unified_tessdata_dir(tess_bin))
+            lib = ctypes.CDLL(str(dll_path))
+            lib.TessBaseAPICreate.restype = ctypes.c_void_p
+            lib.TessBaseAPIDelete.argtypes = [ctypes.c_void_p]
+            lib.TessBaseAPIInit3.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+            lib.TessBaseAPIInit3.restype = ctypes.c_int
+            lib.TessBaseAPISetPageSegMode.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            lib.TessBaseAPISetImage.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_void_p,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
             ]
-            if missing_langs:
-                self._init_error = (
-                    f"missing_traineddata: missing={missing_langs}, tessdata_dir={self._tessdata_dir}"
-                )
-                _logger.warning("In-process Tesseract models incomplete (%s)", self._init_error)
-                self._unavailable = True
-                return False
-
-            try:
-                lib.TessBaseAPICreate.restype = ctypes.c_void_p
-                lib.TessBaseAPIDelete.argtypes = [ctypes.c_void_p]
-                lib.TessBaseAPIInit3.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
-                lib.TessBaseAPIInit3.restype = ctypes.c_int
-                lib.TessBaseAPISetPageSegMode.argtypes = [ctypes.c_void_p, ctypes.c_int]
-                lib.TessBaseAPISetImage.argtypes = [
-                    ctypes.c_void_p,
-                    ctypes.c_void_p,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.c_int,
-                ]
-                lib.TessBaseAPIGetUTF8Text.argtypes = [ctypes.c_void_p]
-                lib.TessBaseAPIGetUTF8Text.restype = ctypes.c_void_p
-                if hasattr(lib, "TessBaseAPIGetTsvText"):
-                    lib.TessBaseAPIGetTsvText.argtypes = [ctypes.c_void_p, ctypes.c_int]
-                    lib.TessBaseAPIGetTsvText.restype = ctypes.c_void_p
-                if hasattr(lib, "TessBaseAPIGetLoadedLanguagesAsVector"):
-                    lib.TessBaseAPIGetLoadedLanguagesAsVector.argtypes = [ctypes.c_void_p]
-                    lib.TessBaseAPIGetLoadedLanguagesAsVector.restype = ctypes.POINTER(ctypes.c_char_p)
-                if hasattr(lib, "TessDeleteTextArray"):
-                    lib.TessDeleteTextArray.argtypes = [ctypes.POINTER(ctypes.c_char_p)]
-                lib.TessDeleteText.argtypes = [ctypes.c_void_p]
-            except AttributeError as exc:
-                self._init_error = f"missing_c_api_symbol: {exc}"
-                _logger.warning("In-process Tesseract C API symbol missing (%s)", self._init_error)
-                self._unavailable = True
-                return False
-
+            lib.TessBaseAPIGetUTF8Text.argtypes = [ctypes.c_void_p]
+            lib.TessBaseAPIGetUTF8Text.restype = ctypes.c_void_p
+            if hasattr(lib, "TessBaseAPIGetTsvText"):
+                lib.TessBaseAPIGetTsvText.argtypes = [ctypes.c_void_p, ctypes.c_int]
+                lib.TessBaseAPIGetTsvText.restype = ctypes.c_void_p
+            lib.TessDeleteText.argtypes = [ctypes.c_void_p]
             self._lib = lib
-            self._init_error = None
             return True
-        except (OSError, RuntimeError, ValueError) as exc:
-            self._init_error = f"init_error: {type(exc).__name__}: {exc}"
-            _logger.warning("In-process Tesseract probe init failed: %s", self._init_error)
+        except Exception:
             self._unavailable = True
             return False
 
@@ -179,42 +107,14 @@ class _InProcessScriptProbe:
         api = self._lib.TessBaseAPICreate()
         if not api:
             if key == ("eng+hin+ori", 6):
-                self._init_error = "tessbaseapi_create_failed"
                 self._unavailable = True
             return None
-        tessdata_arg = self._tessdata_dir.encode("utf-8") if self._tessdata_dir else None
-        rc = self._lib.TessBaseAPIInit3(api, tessdata_arg, lang.encode("utf-8"))
+        rc = self._lib.TessBaseAPIInit3(api, self._tessdata_dir.encode("utf-8"), lang.encode("utf-8"))
         if rc != 0:
             self._lib.TessBaseAPIDelete(api)
             if key == ("eng+hin+ori", 6):
-                self._init_error = f"tessbaseapi_init_failed: rc={rc}, lang={lang}, tessdata={self._tessdata_dir}"
-                _logger.warning("In-process TessBaseAPIInit3 failed: %s", self._init_error)
                 self._unavailable = True
             return None
-        if hasattr(self._lib, "TessBaseAPIGetLoadedLanguagesAsVector"):
-            vec = self._lib.TessBaseAPIGetLoadedLanguagesAsVector(api)
-            loaded_langs: List[str] = []
-            if vec:
-                try:
-                    idx = 0
-                    while vec[idx]:
-                        loaded_langs.append(vec[idx].decode("utf-8", errors="replace"))
-                        idx += 1
-                finally:
-                    if hasattr(self._lib, "TessDeleteTextArray"):
-                        self._lib.TessDeleteTextArray(vec)
-            requested_langs = [part for part in lang.split("+") if part]
-            missing_loaded = [req for req in requested_langs if req not in loaded_langs]
-            if missing_loaded:
-                self._lib.TessBaseAPIDelete(api)
-                if key == ("eng+hin+ori", 6):
-                    self._init_error = (
-                        f"tessbaseapi_missing_loaded_langs: missing={missing_loaded}, "
-                        f"loaded={loaded_langs}, tessdata={self._tessdata_dir}"
-                    )
-                    _logger.warning("In-process Tesseract missing loaded languages: %s", self._init_error)
-                    self._unavailable = True
-                return None
         self._lib.TessBaseAPISetPageSegMode(api, psm)
         if key == ("eng+hin+ori", 6):
             self._api = api

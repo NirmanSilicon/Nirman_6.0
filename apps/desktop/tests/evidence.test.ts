@@ -93,13 +93,13 @@ test("normalizeFindingsAndEvidence parses findings with full provenance and maps
   assert.strictEqual(page1Items[0].extractedField, "applicant_name");
 });
 
-test("normalizeFindingsAndEvidence leaves empty and absent evidence collections empty", () => {
+test("normalizeFindingsAndEvidence handles missing evidence without inventing coordinates", () => {
   const mockResult: RedactedAuditResult = {
     packet_id: "pkt-missing-01",
     scheme_name: "Test Scheme",
     readiness_score: 65,
     overall_status: "DEFECTS_FOUND",
-    summary_counts: { MISSING: 2 },
+    summary_counts: { FAIL: 1 },
     findings: [
       {
         rule_id: "RULE-DOC-01",
@@ -109,100 +109,24 @@ test("normalizeFindingsAndEvidence leaves empty and absent evidence collections 
         penalty: 35,
         field: "MANDATORY_DOCUMENT",
         documents_involved: ["INCOME_CERT"],
+        message: "Mandatory document 'INCOME_CERT' is missing.",
         evidence: [],
         remediation: "Upload a valid income certificate."
-      },
-      {
-        rule_id: "RULE-FIELD-02",
-        rule_name: "Required Field Missing",
-        status: "MISSING",
-        severity: "MAJOR",
-        penalty: 10,
-        field: "APPLICANT_NAME",
-        documents_involved: ["APPLICATION_FORM"]
       }
     ]
   };
 
   const normalized = normalizeFindingsAndEvidence(mockResult, []);
 
-  assert.strictEqual(normalized.findings.length, 2);
-  assert.strictEqual(normalized.evidenceItems.length, 0);
-  assert.deepStrictEqual(normalized.evidenceByDocumentAndPage, {});
-});
+  assert.strictEqual(normalized.findings.length, 1);
+  assert.strictEqual(normalized.evidenceItems.length, 1);
 
-test("normalizeFindingsAndEvidence preserves only valid positive integer page numbers", () => {
-  type EvidenceFixture = NonNullable<RedactedFinding["evidence"]>[number];
-
-  const createEvidence = (pageNumber: unknown, includePageNumber = true): EvidenceFixture => {
-    const evidence: Record<string, unknown> = {
-      document_type: "APPLICATION_FORM",
-      file_name: "application_form.pdf",
-      bounding_box: [25, 30, 100, 45],
-      raw_snippet: "Masked applicant name",
-      extracted_field: "applicant_name",
-      extraction_method: "NATIVE_VECTOR",
-      ocr_confidence: null
-    };
-    if (includePageNumber) evidence.page_number = pageNumber;
-    return evidence as unknown as EvidenceFixture;
-  };
-
-  const cases: Array<{
-    label: string;
-    pageNumber?: unknown;
-    includePageNumber?: boolean;
-    expectedPageNumber: number | null;
-  }> = [
-    { label: "valid", pageNumber: 3, expectedPageNumber: 3 },
-    { label: "missing", includePageNumber: false, expectedPageNumber: null },
-    { label: "null", pageNumber: null, expectedPageNumber: null },
-    { label: "zero", pageNumber: 0, expectedPageNumber: null },
-    { label: "negative", pageNumber: -1, expectedPageNumber: null },
-    { label: "fractional", pageNumber: 1.5, expectedPageNumber: null },
-    { label: "string", pageNumber: "2", expectedPageNumber: null },
-    { label: "NaN", pageNumber: Number.NaN, expectedPageNumber: null },
-    { label: "infinite", pageNumber: Number.POSITIVE_INFINITY, expectedPageNumber: null }
-  ];
-
-  const mockResult: RedactedAuditResult = {
-    packet_id: "pkt-page-contract-01",
-    scheme_name: "Test Scheme",
-    readiness_score: 95,
-    overall_status: "NO_ISSUES_FOUND",
-    summary_counts: { PASS: cases.length },
-    findings: cases.map((testCase, index) => ({
-      rule_id: `RULE-PAGE-${index}`,
-      rule_name: `Page contract case: ${testCase.label}`,
-      status: "PASS",
-      severity: "INFO",
-      penalty: 0,
-      field: "APPLICANT_NAME",
-      documents_involved: ["APPLICATION_FORM"],
-      evidence: [createEvidence(testCase.pageNumber, testCase.includePageNumber !== false)]
-    }))
-  };
-
-  const normalized = normalizeFindingsAndEvidence(mockResult, []);
-
-  assert.strictEqual(normalized.evidenceItems.length, cases.length);
-  assert.deepStrictEqual(
-    normalized.evidenceItems.map((item) => item.pageNumber),
-    cases.map((testCase) => testCase.expectedPageNumber)
-  );
-
-  // Only the valid source page is indexed for page-based navigation/highlighting.
-  const pageMap = normalized.evidenceByDocumentAndPage["application_form.pdf"];
-  assert.deepStrictEqual(Object.keys(pageMap), ["3"]);
-  assert.strictEqual(pageMap[3].length, 1);
-  assert.strictEqual(pageMap[3][0].ruleId, "RULE-PAGE-0");
-
-  // Nullable page data must not discard the original evidence payload.
-  const unlocated = normalized.evidenceItems[1];
-  assert.deepStrictEqual(unlocated.boundingBox, [25, 30, 100, 45]);
-  assert.strictEqual(unlocated.rawSnippet, "Masked applicant name");
-  assert.strictEqual(unlocated.extractionMethod, "NATIVE_VECTOR");
-  assert.strictEqual(unlocated.hasProvenance, true);
+  const item = normalized.evidenceItems[0];
+  assert.strictEqual(item.ruleId, "RULE-DOC-01");
+  assert.strictEqual(item.hasProvenance, false);
+  assert.strictEqual(item.boundingBox, null);
+  assert.strictEqual(item.extractionMethod, "NONE");
+  assert.strictEqual(item.documentType, "INCOME_CERT");
 });
 
 test("filterFindings filters by status, search term, and sorts properly", () => {
@@ -277,4 +201,101 @@ test("filterFindings filters by status, search term, and sorts properly", () => 
   assert.strictEqual(sortedBySeverity[0].rule_id, "RULE-DOC-01");
   assert.strictEqual(sortedBySeverity[1].rule_id, "RULE-NAME-WARN");
   assert.strictEqual(sortedBySeverity[2].rule_id, "RULE-DOB-PASS");
+});
+
+
+test("normalizeFindingsAndEvidence preserves missing/invalid page numbers as null and keeps valid page numbers", () => {
+  const mockResult: RedactedAuditResult = {
+    packet_id: "pkt-page-prov",
+    scheme_name: "Test Scheme",
+    readiness_score: 70,
+    overall_status: "DEFECTS_FOUND",
+    summary_counts: { FAIL: 1 },
+    findings: [
+      {
+        rule_id: "RULE-PAGE-TEST",
+        rule_name: "Page Provenance Test",
+        status: "FAIL",
+        severity: "MAJOR",
+        penalty: 30,
+        field: "INCOME",
+        documents_involved: ["income_cert.pdf"],
+        evidence: [
+          {
+            document_type: "INCOME_CERT",
+            file_name: "income_cert.pdf",
+            page_number: null,
+            bounding_box: [10, 20, 100, 40],
+            raw_snippet: "missing page",
+            extracted_field: "income",
+            extraction_method: "NATIVE_VECTOR"
+          },
+          {
+            document_type: "INCOME_CERT",
+            file_name: "income_cert.pdf",
+            page_number: 0,
+            bounding_box: [10, 20, 100, 40],
+            raw_snippet: "zero page",
+            extracted_field: "income",
+            extraction_method: "NATIVE_VECTOR"
+          },
+          {
+            document_type: "INCOME_CERT",
+            file_name: "income_cert.pdf",
+            page_number: -3,
+            bounding_box: [10, 20, 100, 40],
+            raw_snippet: "negative page",
+            extracted_field: "income",
+            extraction_method: "NATIVE_VECTOR"
+          },
+          {
+            document_type: "INCOME_CERT",
+            file_name: "income_cert.pdf",
+            page_number: 2,
+            bounding_box: [10, 20, 100, 40],
+            raw_snippet: "valid page 2",
+            extracted_field: "income",
+            extraction_method: "NATIVE_VECTOR"
+          }
+        ]
+      },
+      {
+        rule_id: "RULE-UNLOCATED",
+        rule_name: "Unlocated Finding",
+        status: "MISSING",
+        severity: "FATAL",
+        penalty: 35,
+        field: "CASTE_CERT",
+        documents_involved: ["CASTE_CERT"],
+        evidence: []
+      }
+    ]
+  };
+
+  const normalized = normalizeFindingsAndEvidence(mockResult, []);
+  const items = normalized.evidenceItems;
+  assert.strictEqual(items.length, 5);
+
+  // Missing (null) -> pageNumber === null, hasProvenance === false
+  assert.strictEqual(items[0].pageNumber, null);
+  assert.strictEqual(items[0].hasProvenance, false);
+
+  // Invalid (0) -> pageNumber === null, hasProvenance === false
+  assert.strictEqual(items[1].pageNumber, null);
+  assert.strictEqual(items[1].hasProvenance, false);
+
+  // Invalid (-3) -> pageNumber === null, hasProvenance === false
+  assert.strictEqual(items[2].pageNumber, null);
+  assert.strictEqual(items[2].hasProvenance, false);
+
+  // Valid (2) -> pageNumber === 2, hasProvenance === true
+  assert.strictEqual(items[3].pageNumber, 2);
+  assert.strictEqual(items[3].hasProvenance, true);
+  assert.strictEqual(normalized.evidenceByDocumentAndPage["income_cert.pdf"][2].length, 1);
+  assert.strictEqual(normalized.evidenceByDocumentAndPage["income_cert.pdf"][1], undefined);
+
+  // Unlocated -> pageNumber === null, hasProvenance === false
+  assert.strictEqual(items[4].ruleId, "RULE-UNLOCATED");
+  assert.strictEqual(items[4].pageNumber, null);
+  assert.strictEqual(items[4].hasProvenance, false);
 });

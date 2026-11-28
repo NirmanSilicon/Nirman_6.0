@@ -314,6 +314,12 @@ export class SidecarManager extends EventEmitter {
         const progress: AuditProgress = {
           jobId: data.job_id,
           stage: data.stage || "processing",
+          ...(data.substage ? { substage: String(data.substage) } : {}),
+          ...(data.file_name ? { fileName: String(data.file_name) } : {}),
+          ...(data.document_type ? { documentType: String(data.document_type) } : {}),
+          ...(typeof data.page_count === "number" ? { pageCount: data.page_count } : {}),
+          ...(data.extraction_method ? { extractionMethod: String(data.extraction_method) } : {}),
+          ...(Array.isArray(data.highlights) ? { highlights: data.highlights } : {}),
           completed: data.completed || 0,
           total: data.total || 1,
           percent: Math.min(
@@ -431,107 +437,28 @@ export class SidecarManager extends EventEmitter {
     }
   }
 
-  public async listSchemes(): Promise<unknown[]> {
-    const response = await this.sendRequest("list_schemes", {}, 15000);
-    if (!response.ok) {
-      throw new Error(response.error?.message || "Failed to list available schemes.");
-    }
-    return Array.isArray(response.result?.schemes) ? response.result.schemes : [];
-  }
-
-  public async startApplication(schemeId: string, asOf?: string): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_start",
-      { scheme_id: schemeId, ...(asOf ? { as_of: asOf } : {}) },
-      15000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to start application.");
-    }
-    return response.result.session;
-  }
-
-  public async selectScheme(appId: string, schemeId: string): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_select_scheme",
-      { app_id: appId, scheme_id: schemeId },
-      15000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to select scheme.");
-    }
-    return response.result.session;
-  }
-
-  public async addWorkflowDocuments(appId: string, filePaths: string[]): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_add_documents",
-      { app_id: appId, file_paths: filePaths },
-      30000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to add workflow documents.");
-    }
-    return response.result;
-  }
-
-  public async validateWorkflowDocuments(appId: string): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_validate",
-      { app_id: appId },
-      60000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to validate workflow documents.");
-    }
-    return response.result.session;
-  }
-
-  public async executeWorkflowScheme(appId: string): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_execute",
-      { app_id: appId },
-      120000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to execute scheme.");
-    }
-    return response.result.session;
-  }
-
-  public async getWorkflowSession(appId: string): Promise<unknown> {
-    const response = await this.sendRequest(
-      "workflow_get_session",
-      { app_id: appId },
-      15000
-    );
-    if (!response.ok || !response.result?.session) {
-      throw new Error(response.error?.message || "Failed to retrieve application session.");
-    }
-    return response.result.session;
-  }
-
   public async executeAudit(
     packetDir: string,
     packetId: string,
     asOf: string,
-    schemeId?: string
+    schemeId?: string,
+    checkMode?: string,
+    documentType?: string
   ): Promise<AuditStatusResponse> {
     const jobId = `audit-${crypto.randomUUID()}`;
     this.currentAuditJobId = jobId;
 
     try {
-      const payload: Record<string, unknown> = {
-        packet_dir: packetDir,
-        packet_id: packetId,
-        as_of: asOf
-      };
-      if (schemeId) {
-        payload.scheme_id = schemeId;
-      }
       const response = await this.sendRequest(
         "audit_packet",
-        payload,
+        {
+          packet_dir: packetDir,
+          packet_id: packetId,
+          as_of: asOf,
+          ...(schemeId ? { scheme_id: schemeId } : {}),
+          ...(checkMode ? { check_mode: checkMode } : {}),
+          ...(documentType ? { document_type: documentType } : {})
+        },
         120000 // 2 min timeout for packet audit
       );
 
@@ -555,6 +482,11 @@ export class SidecarManager extends EventEmitter {
         packetId,
         status: "completed",
         result: auditData,
+        documents: (response.result?.documents as any[]) || undefined,
+        evidenceGraph: (response.result?.evidence_graph as any) ?? null,
+        duplicates: (response.result?.duplicates as any) ?? null,
+        currentRun: (response.result?.current_run as any) ?? null,
+        auditHistory: (response.result?.audit_history as any[]) || undefined,
         progress: {
           jobId,
           stage: "completed",
@@ -589,6 +521,81 @@ export class SidecarManager extends EventEmitter {
         }
       };
     }
+  }
+
+  public async executeReplacement(
+    packetDir: string,
+    packetId: string,
+    slot: string,
+    fileName: string,
+    asOf: string,
+    schemeId?: string,
+    reason?: string
+  ): Promise<AuditStatusResponse> {
+    const jobId = `audit-rep-${crypto.randomUUID()}`;
+    try {
+      const response = await this.sendRequest(
+        "replace_document",
+        {
+          packet_dir: packetDir,
+          packet_id: packetId,
+          slot,
+          file_name: fileName,
+          as_of: asOf,
+          ...(schemeId ? { scheme_id: schemeId } : {}),
+          ...(reason ? { reason } : {})
+        },
+        120000
+      );
+
+      if (!response.ok) {
+        return {
+          jobId,
+          packetId,
+          status: "failed",
+          error: {
+            code: response.error?.code || "REPLACE_FAILED",
+            message: response.error?.message || "Document replacement re-audit failed."
+          }
+        };
+      }
+
+      const auditData = response.result?.audit as RedactedAuditResult;
+      return {
+        jobId,
+        packetId,
+        status: "completed",
+        result: auditData,
+        documents: (response.result?.documents as any[]) || undefined,
+        evidenceGraph: (response.result?.evidence_graph as any) ?? null,
+        duplicates: (response.result?.duplicates as any) ?? null,
+        currentRun: (response.result?.current_run as any) ?? null,
+        comparison: (response.result?.comparison as any) ?? null,
+        auditHistory: (response.result?.audit_history as any[]) || undefined,
+        progress: {
+          jobId,
+          stage: "completed",
+          completed: 5,
+          total: 5,
+          percent: 100
+        }
+      };
+    } catch (err) {
+      return {
+        jobId,
+        packetId,
+        status: "failed",
+        error: {
+          code: "SIDECAR_REPLACE_ERROR",
+          message: err instanceof Error ? err.message : String(err)
+        }
+      };
+    }
+  }
+
+  public async clearSession(): Promise<void> {
+    if (!this.child || this.child.killed) return;
+    await this.sendRequest("clear_session", {}, 5000).catch(() => {});
   }
 
   public async cancelAudit(packetId: string): Promise<AuditStatusResponse> {

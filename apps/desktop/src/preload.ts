@@ -10,7 +10,8 @@ import type {
   EngineHealth,
   ExportReportOptions,
   ExportReportResult,
-  PacketDescriptor
+  PacketDescriptor,
+  ReplaceDocumentOptions
 } from "./shared/types.ts";
 
 const desktopBridge: DocuReadyBridge = Object.freeze({
@@ -21,36 +22,15 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     return await ipcRenderer.invoke("engine:get-health");
   },
 
-  async listSchemes() {
-    return await ipcRenderer.invoke("schemes:list");
+  async selectDocuments(explicitPaths?: string[]): Promise<DocumentDescriptor[]> {
+    return await ipcRenderer.invoke("documents:select", explicitPaths);
   },
 
-  async startApplication(schemeId: string, asOf?: string) {
-    return await ipcRenderer.invoke("workflow:start", { schemeId, asOf });
-  },
-
-  async selectScheme(appId: string, schemeId: string) {
-    return await ipcRenderer.invoke("workflow:select-scheme", { appId, schemeId });
-  },
-
-  async addWorkflowDocuments(appId: string, documentIds: string[]) {
-    return await ipcRenderer.invoke("workflow:add-documents", { appId, documentIds });
-  },
-
-  async validateWorkflowDocuments(appId: string) {
-    return await ipcRenderer.invoke("workflow:validate", appId);
-  },
-
-  async executeWorkflowScheme(appId: string) {
-    return await ipcRenderer.invoke("workflow:execute", appId);
-  },
-
-  async getWorkflowSession(appId: string) {
-    return await ipcRenderer.invoke("workflow:get-session", appId);
-  },
-
-  async selectDocuments(): Promise<DocumentDescriptor[]> {
-    return await ipcRenderer.invoke("documents:select");
+  async loadSyntheticPacket(packetName: string): Promise<DocumentDescriptor[]> {
+    if (typeof packetName !== "string" || !packetName) {
+      throw new Error("loadSyntheticPacket requires a valid packetName string.");
+    }
+    return await ipcRenderer.invoke("packet:load-synthetic", packetName);
   },
 
   async getDocumentBinary(documentId: string): Promise<Uint8Array | null> {
@@ -66,9 +46,19 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     }
     return await ipcRenderer.invoke("packet:create", {
       documentIds: options.documentIds,
-      schemeId: options.schemeId || "generic.demo",
-      asOf: options.asOf
+      schemeId: options.schemeId || "general_scholarship",
+      asOf: options.asOf,
+      ...(options.checkMode ? { checkMode: options.checkMode } : {}),
+      ...(options.documentType ? { documentType: options.documentType } : {}),
+      ...(options.groupId ? { groupId: options.groupId } : {})
     });
+  },
+
+  async replaceDocument(options: ReplaceDocumentOptions): Promise<AuditStatusResponse> {
+    if (!options || typeof options.packetId !== "string" || !options.slot || !options.documentId) {
+      throw new Error("replaceDocument requires packetId, slot, and documentId.");
+    }
+    return await ipcRenderer.invoke("packet:replace-document", options);
   },
 
   async startAudit(packetId: string): Promise<AuditStatusResponse> {

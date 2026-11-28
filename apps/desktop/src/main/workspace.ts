@@ -50,6 +50,9 @@ export interface StoredPacket {
   workspaceDir: string;
   documentCount: number;
   createdAt: string;
+  checkMode?: "single_document" | "grouped_documents" | "welfare_scheme";
+  documentType?: string;
+  groupId?: string;
 }
 
 export class WorkspaceManager {
@@ -136,77 +139,6 @@ export class WorkspaceManager {
     return this.documents.get(id);
   }
 
-  public validateAppId(appId: string): string {
-    if (typeof appId !== "string" || !/^app-[a-f0-9]{12}$/.test(appId.trim())) {
-      throw new Error("Invalid application ID format.");
-    }
-    return appId.trim();
-  }
-
-  public async stageWorkflowDocuments(
-    appId: string,
-    documentIds: string[]
-  ): Promise<{ stagingDir: string; stagedPaths: string[]; cleanup: () => Promise<void> }> {
-    const cleanAppId = this.validateAppId(appId);
-    if (!Array.isArray(documentIds) || documentIds.length === 0) {
-      throw new Error("At least one document ID is required for staging.");
-    }
-
-    await fs.mkdir(this.workspaceRoot, { recursive: true });
-    const realRoot = await fs.realpath(this.workspaceRoot);
-    const stagingDirName = `wf-stage-${cleanAppId}-${crypto.randomUUID().slice(0, 8)}`;
-    const stagingDir = path.join(realRoot, stagingDirName);
-    await fs.mkdir(stagingDir, { recursive: true });
-    const realStagingDir = await fs.realpath(stagingDir);
-
-    const stagedPaths: string[] = [];
-    const seenNames = new Set<string>();
-
-    try {
-      for (const docId of documentIds) {
-        const doc = this.documents.get(docId);
-        if (!doc) {
-          throw new Error(`Document ID '${docId}' was not found in the current session.`);
-        }
-
-        const resolvedSource = await fs.realpath(doc.originalPath);
-        const sizeCheck = await validateFileSize(resolvedSource);
-        if (!sizeCheck.valid) {
-          throw new Error(`File '${doc.name}' exceeds size limit or is empty.`);
-        }
-        const sigCheck = await validateFileSignature(resolvedSource);
-        if (!sigCheck.valid) {
-          throw new Error(`File '${doc.name}' has an invalid signature or unsupported format.`);
-        }
-
-        let filename = doc.name;
-        if (seenNames.has(filename)) {
-          const ext = path.extname(doc.name);
-          const base = path.basename(doc.name, ext);
-          filename = `${base}_${doc.id}${ext}`;
-        }
-        seenNames.add(filename);
-
-        const destPath = path.resolve(realStagingDir, filename);
-        if (!destPath.startsWith(realStagingDir + path.sep)) {
-          throw new Error("Directory traversal detected in staged filename.");
-        }
-
-        await fs.copyFile(resolvedSource, destPath);
-        stagedPaths.push(destPath);
-      }
-    } catch (err) {
-      await fs.rm(realStagingDir, { recursive: true, force: true }).catch(() => {});
-      throw err;
-    }
-
-    const cleanup = async (): Promise<void> => {
-      await fs.rm(realStagingDir, { recursive: true, force: true }).catch(() => {});
-    };
-
-    return { stagingDir: realStagingDir, stagedPaths, cleanup };
-  }
-
   public async getDocumentContent(documentIdOrName: string): Promise<Buffer | null> {
     if (!documentIdOrName || typeof documentIdOrName !== "string") {
       return null;
@@ -240,7 +172,10 @@ export class WorkspaceManager {
   public async createPacket(
     documentIds: string[],
     schemeId: string = "general_scholarship",
-    asOf?: string
+    asOf?: string,
+    checkMode: "single_document" | "grouped_documents" | "welfare_scheme" = "welfare_scheme",
+    documentType?: string,
+    groupId?: string
   ): Promise<PacketDescriptor> {
     if (!documentIds || documentIds.length === 0) {
       throw new Error("Cannot create packet: At least one document is required.");
@@ -291,7 +226,10 @@ export class WorkspaceManager {
       asOf: effectiveAsOf,
       workspaceDir: packetDir,
       documentCount: documentIds.length,
-      createdAt
+      createdAt,
+      checkMode,
+      ...(documentType ? { documentType } : {}),
+      ...(groupId ? { groupId } : {})
     };
 
     this.packets.set(packetId, storedPacket);
@@ -301,7 +239,38 @@ export class WorkspaceManager {
       schemeId,
       asOf: effectiveAsOf,
       documentCount: documentIds.length,
-      createdAt
+      createdAt,
+      checkMode,
+      ...(documentType ? { documentType } : {}),
+      ...(groupId ? { groupId } : {})
+    };
+  }
+
+  public async stageReplacementDocument(
+    packetId: string,
+    documentId: string
+  ): Promise<{ workspaceDir: string; stagedFileName: string; asOf: string; schemeId: string }> {
+    const packet = this.packets.get(packetId);
+    if (!packet) {
+      throw new Error(`Packet '${packetId}' does not exist or has expired.`);
+    }
+    const doc = this.documents.get(documentId);
+    if (!doc) {
+      throw new Error(`Document ID '${documentId}' was not found in the current session.`);
+    }
+    const ext = path.extname(doc.name);
+    const base = path.basename(doc.name, ext);
+    const stagedFileName = `${base}_rep_${doc.id.slice(0, 6)}${ext}`;
+    const destPath = path.join(packet.workspaceDir, stagedFileName);
+    if (!destPath.startsWith(packet.workspaceDir)) {
+      throw new Error("Directory traversal detected in replacement filename.");
+    }
+    await fs.copyFile(doc.originalPath, destPath);
+    return {
+      workspaceDir: packet.workspaceDir,
+      stagedFileName,
+      asOf: packet.asOf,
+      schemeId: packet.schemeId
     };
   }
 

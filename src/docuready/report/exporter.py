@@ -8,11 +8,7 @@ import json
 import re
 import os
 from typing import Dict, Any, List
-from docuready.domain.models import (
-    AuditResult,
-    DEMO_SNAPSHOT_DISCLAIMER_BODY,
-    DEMO_SNAPSHOT_DISCLAIMER_TITLE,
-)
+from docuready.domain.models import AuditResult
 from docuready.domain.enums import Status
 from docuready.report.redact import redact_text_pii, redact_audit_result_dict
 
@@ -57,9 +53,6 @@ def generate_readiness_summary_markdown(
 
     md = []
     md.append("# DOCUREADY PRE-SUBMISSION READINESS REPORT")
-    if result.pack_status == "demo_snapshot":
-        md.append(f"**{DEMO_SNAPSHOT_DISCLAIMER_TITLE}**\n")
-        md.append(f"{DEMO_SNAPSHOT_DISCLAIMER_BODY}\n")
     if redact:
         md.append("> *Privacy Notice: This report has been redacted to mask extracted personal snippets and citizen identifiers.*  \n")
     md.append(f"**Packet ID:** `{result.packet_id}`  ")
@@ -107,7 +100,8 @@ def generate_readiness_summary_markdown(
                 field_info = f" [Field: `{ev.extracted_field}`]" if ev.extracted_field else ""
                 md.append(f"  - `{ev.document_type}`: {snippet_txt} [{loc}]{field_info}")
 
-        md.append(f"- **Actionable Remediation Guidance:**  \n  👉 **{f.remediation}**\n")
+        remediation = _sanitize_message(f.remediation) if redact else f.remediation
+        md.append(f"- **Actionable Remediation Guidance:**  \n  👉 **{remediation}**\n")
 
     md.append("---")
     md.append("### Legal Notice & System Boundaries")

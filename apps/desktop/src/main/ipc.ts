@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, IpcMainInvokeEvent } from "electron";
 import fs from "node:fs/promises";
+import path from "node:path";
 import type {
   AuditProgress,
   AuditStatusResponse,
@@ -55,102 +56,36 @@ export class IpcHandlerRegistry {
       return await this.sidecarManager.getHealth();
     });
 
-    // 1b. List Available Schemes
-    ipcMain.handle("schemes:list", async (event) => {
-      this.validateSender(event);
-      return await this.sidecarManager.listSchemes();
-    });
-
-    // 1c. A6 Applicant Workflow Operations
-    ipcMain.handle("workflow:start", async (event, options: unknown) => {
-      this.validateSender(event);
-      if (!options || typeof options !== "object") {
-        throw new Error("Invalid workflow:start options.");
-      }
-      const { schemeId, asOf } = options as { schemeId?: string; asOf?: string };
-      if (typeof schemeId !== "string" || !schemeId.trim()) {
-        throw new Error("schemeId is required.");
-      }
-      return await this.sidecarManager.startApplication(schemeId.trim(), asOf);
-    });
-
-    ipcMain.handle("workflow:select-scheme", async (event, options: unknown) => {
-      this.validateSender(event);
-      if (!options || typeof options !== "object") {
-        throw new Error("Invalid workflow:select-scheme options.");
-      }
-      const { appId, schemeId } = options as { appId?: string; schemeId?: string };
-      if (typeof appId !== "string" || !appId.trim() || typeof schemeId !== "string" || !schemeId.trim()) {
-        throw new Error("appId and schemeId are required.");
-      }
-      return await this.sidecarManager.selectScheme(appId.trim(), schemeId.trim());
-    });
-
-    ipcMain.handle("workflow:add-documents", async (event, options: unknown) => {
-      this.validateSender(event);
-      if (!options || typeof options !== "object") {
-        throw new Error("Invalid workflow:add-documents options.");
-      }
-      const { appId, documentIds } = options as { appId?: string; documentIds?: string[] };
-      if (typeof appId !== "string" || !appId.trim() || !Array.isArray(documentIds) || documentIds.length === 0) {
-        throw new Error("appId and non-empty documentIds are required.");
-      }
-      const staged = await this.workspaceManager.stageWorkflowDocuments(appId.trim(), documentIds);
-      try {
-        return await this.sidecarManager.addWorkflowDocuments(appId.trim(), staged.stagedPaths);
-      } finally {
-        await staged.cleanup();
-      }
-    });
-
-    ipcMain.handle("workflow:validate", async (event, appId: unknown) => {
-      this.validateSender(event);
-      if (typeof appId !== "string" || !appId.trim()) {
-        throw new Error("Valid appId is required.");
-      }
-      return await this.sidecarManager.validateWorkflowDocuments(appId.trim());
-    });
-
-    ipcMain.handle("workflow:execute", async (event, appId: unknown) => {
-      this.validateSender(event);
-      if (typeof appId !== "string" || !appId.trim()) {
-        throw new Error("Valid appId is required.");
-      }
-      return await this.sidecarManager.executeWorkflowScheme(appId.trim());
-    });
-
-    ipcMain.handle("workflow:get-session", async (event, appId: unknown) => {
-      this.validateSender(event);
-      if (typeof appId !== "string" || !appId.trim()) {
-        throw new Error("Valid appId is required.");
-      }
-      return await this.sidecarManager.getWorkflowSession(appId.trim());
-    });
-
     // 2. Select Documents
     ipcMain.handle(
       "documents:select",
-      async (event): Promise<DocumentDescriptor[]> => {
+      async (event, explicitPaths?: unknown): Promise<DocumentDescriptor[]> => {
         this.validateSender(event);
 
-        const focusedWindow = BrowserWindow.getFocusedWindow();
-        const result = await dialog.showOpenDialog(focusedWindow || undefined as any, {
-          title: "Select Document Files",
-          properties: ["openFile", "multiSelections"],
-          filters: [
-            {
-              name: "Supported Documents (*.pdf, *.png, *.jpg, *.jpeg)",
-              extensions: ["pdf", "png", "jpg", "jpeg"]
-            }
-          ]
-        });
+        let filePaths: string[] = [];
+        if (Array.isArray(explicitPaths) && explicitPaths.every((p) => typeof p === "string")) {
+          filePaths = explicitPaths;
+        } else {
+          const focusedWindow = BrowserWindow.getFocusedWindow();
+          const result = await dialog.showOpenDialog(focusedWindow || undefined as any, {
+            title: "Select Document Files",
+            properties: ["openFile", "multiSelections"],
+            filters: [
+              {
+                name: "Supported Documents (*.pdf, *.png, *.jpg, *.jpeg)",
+                extensions: ["pdf", "png", "jpg", "jpeg"]
+              }
+            ]
+          });
 
-        if (result.canceled || result.filePaths.length === 0) {
-          return [];
+          if (result.canceled || result.filePaths.length === 0) {
+            return [];
+          }
+          filePaths = result.filePaths;
         }
 
         const descriptors: DocumentDescriptor[] = [];
-        for (const filePath of result.filePaths) {
+        for (const filePath of filePaths) {
           try {
             const descriptor = await this.workspaceManager.registerDocument(filePath);
             if (descriptor) {
@@ -158,6 +93,56 @@ export class IpcHandlerRegistry {
             }
           } catch (err) {
             console.warn(`[documents:select] Skipped '${filePath}':`, err);
+          }
+        }
+
+        return descriptors;
+      }
+    );
+
+    // 2a. Load Synthetic Demo Packet
+    ipcMain.handle(
+      "packet:load-synthetic",
+      async (event, packetName: unknown): Promise<DocumentDescriptor[]> => {
+        this.validateSender(event);
+
+        if (typeof packetName !== "string" || !packetName.startsWith("pkt_")) {
+          throw new Error("Invalid synthetic packet name.");
+        }
+
+        const possibleRoots = [
+          path.resolve(process.cwd(), "synthetic_data", packetName),
+          path.resolve(process.cwd(), "../../synthetic_data", packetName),
+          path.resolve(__dirname, "../../../../synthetic_data", packetName),
+          "C:\\Users\\smara\\Desktop\\DOCUREADY\\synthetic_data\\" + packetName
+        ];
+
+        let targetDir: string | null = null;
+        for (const r of possibleRoots) {
+          try {
+            const st = await fs.stat(r);
+            if (st.isDirectory()) {
+              targetDir = r;
+              break;
+            }
+          } catch {}
+        }
+
+        if (!targetDir) {
+          throw new Error(`Synthetic packet directory for '${packetName}' was not found.`);
+        }
+
+        const files = await fs.readdir(targetDir);
+        const descriptors: DocumentDescriptor[] = [];
+        for (const file of files) {
+          if (file.endsWith(".pdf") || file.endsWith(".png") || file.endsWith(".jpg")) {
+            const fullPath = path.join(targetDir, file);
+            try {
+              const desc = await this.workspaceManager.registerDocument(fullPath);
+              if (desc) descriptors.push(desc);
+            } catch (err) {
+              console.warn(`[packet:load-synthetic] Failed '${fullPath}':`, err);
+            }
           }
         }
 
@@ -194,7 +179,7 @@ export class IpcHandlerRegistry {
           throw new Error("Invalid parameters: options object is required.");
         }
 
-        const { documentIds, schemeId, asOf } = options as CreatePacketOptions;
+        const { documentIds, schemeId, asOf, checkMode, documentType, groupId } = options as CreatePacketOptions;
         if (!Array.isArray(documentIds) || documentIds.length === 0) {
           throw new Error("Invalid parameters: documentIds must be a non-empty array.");
         }
@@ -205,13 +190,26 @@ export class IpcHandlerRegistry {
           }
         }
 
-        const scheme = typeof schemeId === "string" && schemeId.trim() ? schemeId.trim() : "generic.demo";
+        const resolvedMode =
+          checkMode === "single_document" || checkMode === "grouped_documents" || checkMode === "welfare_scheme"
+            ? checkMode
+            : "welfare_scheme";
+        const scheme = typeof schemeId === "string" ? schemeId : "general_scholarship";
         const dateStr =
           typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf)
             ? asOf
             : undefined;
+        const docTypeStr = typeof documentType === "string" && documentType.trim() ? documentType.trim() : undefined;
+        const groupIdStr = typeof groupId === "string" && groupId.trim() ? groupId.trim() : undefined;
 
-        return await this.workspaceManager.createPacket(documentIds, scheme, dateStr);
+        return await this.workspaceManager.createPacket(
+          documentIds,
+          scheme,
+          dateStr,
+          resolvedMode,
+          docTypeStr,
+          groupIdStr
+        );
       }
     );
 
@@ -255,7 +253,9 @@ export class IpcHandlerRegistry {
           packet.workspaceDir,
           packetId,
           packet.asOf,
-          packet.schemeId
+          packet.schemeId,
+          packet.checkMode,
+          packet.documentType
         );
 
         // Concurrency guard: check if the packet was cancelled in flight
@@ -264,6 +264,44 @@ export class IpcHandlerRegistry {
           return currentStored;
         }
 
+        this.auditResults.set(packetId, finalStatus);
+        return finalStatus;
+      }
+    );
+
+    // 4b. Targeted Document Replacement & Re-Audit (A7)
+    ipcMain.handle(
+      "packet:replace-document",
+      async (event, options: unknown): Promise<AuditStatusResponse> => {
+        this.validateSender(event);
+        if (!options || typeof options !== "object") {
+          throw new Error("Invalid replace-document payload.");
+        }
+        const { packetId, slot, documentId, reason } = options as {
+          packetId?: unknown;
+          slot?: unknown;
+          documentId?: unknown;
+          reason?: unknown;
+        };
+        if (typeof packetId !== "string" || !packetId.startsWith("pkt-")) {
+          throw new Error("Invalid packetId parameter.");
+        }
+        if (typeof slot !== "string" || !slot.trim()) {
+          throw new Error("Invalid slot parameter.");
+        }
+        if (typeof documentId !== "string" || !documentId.trim()) {
+          throw new Error("Invalid documentId parameter.");
+        }
+        const staged = await this.workspaceManager.stageReplacementDocument(packetId, documentId);
+        const finalStatus = await this.sidecarManager.executeReplacement(
+          staged.workspaceDir,
+          packetId,
+          slot.trim(),
+          staged.stagedFileName,
+          staged.asOf,
+          staged.schemeId,
+          typeof reason === "string" ? reason : undefined
+        );
         this.auditResults.set(packetId, finalStatus);
         return finalStatus;
       }
@@ -331,7 +369,7 @@ export class IpcHandlerRegistry {
           throw new Error("Invalid export options.");
         }
 
-        const { packetId, format } = options as ExportReportOptions;
+        const { packetId, format, outputPath } = options as ExportReportOptions;
         if (typeof packetId !== "string") {
           throw new Error("Invalid packetId.");
         }
@@ -344,19 +382,23 @@ export class IpcHandlerRegistry {
         const result: RedactedAuditResult = statusResponse.result;
         const extension = format === "markdown" ? "md" : "json";
 
-        const focusedWindow = BrowserWindow.getFocusedWindow();
-        const saveDialog = await dialog.showSaveDialog(focusedWindow || undefined as any, {
-          title: `Export Audit Report (${format.toUpperCase()})`,
-          defaultPath: `docuready_report_${packetId}.${extension}`,
-          filters: [
-            format === "markdown"
-              ? { name: "Markdown (*.md)", extensions: ["md"] }
-              : { name: "JSON (*.json)", extensions: ["json"] }
-          ]
-        });
+        let targetPath = outputPath;
+        if (!targetPath) {
+          const focusedWindow = BrowserWindow.getFocusedWindow();
+          const saveDialog = await dialog.showSaveDialog(focusedWindow || undefined as any, {
+            title: `Export Audit Report (${format.toUpperCase()})`,
+            defaultPath: `docuready_report_${packetId}.${extension}`,
+            filters: [
+              format === "markdown"
+                ? { name: "Markdown (*.md)", extensions: ["md"] }
+                : { name: "JSON (*.json)", extensions: ["json"] }
+            ]
+          });
 
-        if (saveDialog.canceled || !saveDialog.filePath) {
-          return { ok: false, cancelled: true };
+          if (saveDialog.canceled || !saveDialog.filePath) {
+            return { ok: false, cancelled: true };
+          }
+          targetPath = saveDialog.filePath;
         }
 
         let content = "";
@@ -366,8 +408,8 @@ export class IpcHandlerRegistry {
           content = JSON.stringify(result, null, 2);
         }
 
-        await fs.writeFile(saveDialog.filePath, content, "utf-8");
-        return { ok: true, filePath: saveDialog.filePath };
+        await fs.writeFile(targetPath, content, "utf-8");
+        return { ok: true, filePath: targetPath };
       }
     );
 
@@ -418,6 +460,7 @@ export class IpcHandlerRegistry {
       // Cancel any running sidecar jobs and clear caches
       try {
         await this.sidecarManager.cancelAudit("all");
+        await this.sidecarManager.clearSession();
       } catch {
         // Ignore cancellation errors on session clear
       }
@@ -457,7 +500,7 @@ export class IpcHandlerRegistry {
     lines.push(`## Statutory Notice & Disclaimer`);
     lines.push(``);
     lines.push(
-      `> **IMPORTANT NOTICE:** This report is an applicant-side clerical pre-flight check executed entirely on local hardware. DocuReady is an offline assistive tool and does NOT represent official government approval, statutory eligibility verification, or guaranteed admission/disbursement by any government authority or portal.`
+      `> **IMPORTANT NOTICE:** This report is an applicant-side clerical pre-flight check executed on local hardware. DocuReady is a local-processing assistive tool and does NOT represent official government approval, statutory eligibility verification, or guaranteed admission/disbursement by any government authority or portal.`
     );
     lines.push(``);
     lines.push(`## Findings Summary`);
@@ -511,7 +554,7 @@ export class IpcHandlerRegistry {
     }
 
     lines.push(`---`);
-    lines.push(`*Report compiled by DocuReady Offline Pre-Flight Engine. Zero applicant data transmitted.*`);
+    lines.push(`*Report compiled locally by DocuReady Pre-Flight Engine. Zero applicant data transmitted.*`);
     return lines.join("\n");
   }
 }

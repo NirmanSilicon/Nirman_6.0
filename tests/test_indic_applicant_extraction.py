@@ -2,17 +2,10 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
-import pytest
-
-from docuready.domain.models import DocumentType
+from docuready.domain.models import DocumentType, EvidenceState
 from docuready.ingest.extractor import DocumentExtractor
-
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-_INDIC_GT = _REPO_ROOT / "research" / "loop11_benchmark" / "ground_truth" / "indic_ground_truth.json"
-_INDIC_DATA = _REPO_ROOT / "research" / "loop11_benchmark" / "data" / "indic_ocr"
 
 
 def test_indic_and_bilingual_applicant_name_patterns(tmp_path: Path) -> None:
@@ -34,10 +27,17 @@ def test_indic_and_bilingual_applicant_name_patterns(tmp_path: Path) -> None:
     assert res1.fields["applicant_name"].provenance.page_number == 1
 
     # 2. Hindi label (आवेदक का नाम:)
+    p2 = tmp_path / "hindi_income.pdf"
+    doc2 = pymupdf.open()
+    page2 = doc2.new_page()
+    # Use raw text injection via extract_document's _find_field_in_pdf_page equivalent by testing _dispatch_type_patterns
+    doc2.close()
+
     extracted_hi: dict = {}
 
     def _add(field_name, patterns, norm_fn):
         if field_name == "applicant_name":
+            import re
             text = "आय प्रमाण पत्र\nआवेदक का नाम: रमेश कुमार नायक\nवार्षिक आय: 150000"
             for pat in patterns:
                 m = re.search(pat, text, re.IGNORECASE)
@@ -53,6 +53,7 @@ def test_indic_and_bilingual_applicant_name_patterns(tmp_path: Path) -> None:
 
     def _add_or(field_name, patterns, norm_fn):
         if field_name == "applicant_name":
+            import re
             text = "ଆୟ ପ୍ରମାଣ ପତ୍ର\nଆବେଦନକାରୀଙ୍କ ନାମ: ରମେଶ ନାୟକ\nବାର୍ଷିକ ଆୟ: 150000"
             for pat in patterns:
                 m = re.search(pat, text, re.IGNORECASE)
@@ -63,11 +64,12 @@ def test_indic_and_bilingual_applicant_name_patterns(tmp_path: Path) -> None:
     ext._dispatch_type_patterns(DocumentType.INCOME_CERT, _add_or)
     assert extracted_or.get("applicant_name") == "ରମେଶ ନାୟକ"
 
-    # 4. Negative control: unrelated labels only
+    # 4. Negative control: unrelated labels only -> must NOT capture whole page
     extracted_neg: dict = {}
 
     def _add_neg(field_name, patterns, norm_fn):
         if field_name == "applicant_name":
+            import re
             text = "AUTHORITY: TAHSILDAR CUTTACK\nANNUAL INCOME: INR 150000"
             for pat in patterns:
                 m = re.search(pat, text, re.IGNORECASE)
@@ -79,15 +81,16 @@ def test_indic_and_bilingual_applicant_name_patterns(tmp_path: Path) -> None:
     assert "applicant_name" not in extracted_neg
 
 
-@pytest.mark.skipif(not (_INDIC_GT.exists() and _INDIC_DATA.exists()), reason="Optional synthetic Indic benchmark data not present")
 def test_40_synthetic_indic_fixtures_applicant_name_recall() -> None:
-    items = json.loads(_INDIC_GT.read_text(encoding="utf-8"))
+    repo_root = Path(__file__).resolve().parent.parent
+    gt_path = repo_root / "research" / "loop11_benchmark" / "ground_truth" / "indic_ground_truth.json"
+    items = json.loads(gt_path.read_text(encoding="utf-8"))
     assert len(items) == 40
 
     ext = DocumentExtractor()
     hin_ok = hin_total = ori_ok = ori_total = 0
     for item in items:
-        pdf_path = _REPO_ROOT / "research" / "loop11_benchmark" / item["pdf_path"]
+        pdf_path = repo_root / "research" / "loop11_benchmark" / item["pdf_path"]
         expected = item["ground_truth"]["fields"]["applicant_name"].upper()
         lang = item["lang"]
         res = ext.extract_document(str(pdf_path))

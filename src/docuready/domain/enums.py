@@ -59,6 +59,8 @@ class MatchGrade(str, Enum):
     COMPATIBLE = "COMPATIBLE"
     CONFLICT = "CONFLICT"
     AMBIGUOUS = "AMBIGUOUS"
+    MISSING = "MISSING"
+    INCOMPARABLE = "INCOMPARABLE"
 
 
 class MaxSeverity(str, Enum):
@@ -87,18 +89,6 @@ class Readiness(str, Enum):
     NOT_READY = "NOT_READY"
     NEEDS_CHECKS = "NEEDS_CHECKS"
     NO_ISSUES_FOUND = "NO_ISSUES_FOUND"
-
-
-class SlotState(str, Enum):
-    """Canonical document-slot state."""
-
-    VALID = "VALID"
-    MISSING = "MISSING"
-    OPTIONAL_ABSENT = "OPTIONAL_ABSENT"
-    MISMATCHED = "MISMATCHED"
-    UNCERTAIN = "UNCERTAIN"
-    DUPLICATE = "DUPLICATE"
-    UNSUPPORTED = "UNSUPPORTED"
 
 
 class ExitCode(IntEnum):
