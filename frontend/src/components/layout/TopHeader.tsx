@@ -78,17 +78,28 @@ export const TopHeader: React.FC = () => {
     }
   };
 
-  // Listen for Shift + D hotkey for Demo drawer
+  // Listen for Shift + D hotkey for Demo drawer (skip while typing in inputs/textareas)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.shiftKey && (e.key === 'D' || e.key === 'd')) {
         e.preventDefault();
-        setDrawerOpen(!drawerOpen);
+        const { drawerOpen: isOpen, setDrawerOpen: setOpen } = useRailStore.getState();
+        setOpen(!isOpen);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [drawerOpen, setDrawerOpen]);
+  }, []);
 
   return (
     <header className="h-14 w-full max-w-full overflow-hidden shrink-0 sticky top-0 z-40 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E5E7EB] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2">
@@ -158,24 +169,24 @@ export const TopHeader: React.FC = () => {
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Live Digital Simulation Clock (visible md+, speed controls visible xl+) */}
         <div
-          className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F294A] text-white border border-slate-700 shadow-2xs"
+          className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-200/85 text-neutral-900 border border-neutral-300/90 shadow-2xs"
           title="Live Corridor Simulation Clock (IST)"
         >
-          <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span className="font-mono font-bold text-xs sm:text-[13px] tracking-tight tabular-nums whitespace-nowrap">
             {formatEpochClockIST(displayEpoch)}
-            <span className="hidden xl:inline text-slate-300 text-[11px] ml-1">IST</span>
+            <span className="hidden xl:inline text-neutral-500 text-[11px] ml-1">IST</span>
           </span>
-          <div className="hidden xl:flex items-center gap-0.5 ml-1 pl-1.5 border-l border-slate-600">
+          <div className="hidden xl:flex items-center gap-0.5 ml-1 pl-1.5 border-l border-neutral-300">
             {[1, 10, 30].map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => handleQuickSpeed(s)}
-                className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 ${
+                className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 ${
                   simSpeed === s
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-700'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-300/60'
                 }`}
                 title={`Set simulation clock speed to ${s}x`}
               >

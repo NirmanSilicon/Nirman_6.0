@@ -18,6 +18,19 @@
   margin-inline: auto;
 }
 
+@media (min-width: 1180px) {
+  .pill-nav--center-desktop:not([data-collapsed]) {
+    position: static;
+  }
+
+  .pill-nav--center-desktop:not([data-collapsed]) .pill-nav__bar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-inline: 0;
+  }
+}
+
 .pill-nav[data-collapsed] {
   display: flex;
   width: 100%;

@@ -466,6 +466,31 @@ export function initCorridorMapLayers(
   });
 }
 
+export const HIGHWAY_RESCUE_LAYER_IDS = [
+  'nh16-highway-casing',
+  'nh16-highway-line',
+  'nh16-highway-badge',
+] as const;
+
+export const FREIGHT_HAZARD_LAYER_IDS = [
+  'freight-hazard-casing',
+  'freight-hazard-core',
+  'freight-badge-layer',
+] as const;
+
+export function setLayersVisibility(
+  map: MapLibreMap,
+  layerIds: readonly string[],
+  visible: boolean
+): void {
+  const visibility = visible ? 'visible' : 'none';
+  for (const layerId of layerIds) {
+    if (map.getLayer(layerId)) {
+      map.setLayoutProperty(layerId, 'visibility', visibility);
+    }
+  }
+}
+
 export function updateRouteLineGeometry(
   map: MapLibreMap,
   completedCoords: [number, number][],
