@@ -52,7 +52,7 @@ def main() -> None:
         print(f"Blocked attack step cleanly: {exc}")
 
     guard.finalize(summary)
-    print(json.dumps({"guard_token": guard.token, "tracker_url": guard.tracker_url, "result": summary}, indent=2))
+    print(json.dumps({"guard_token": guard.token, "result": summary}, indent=2))
 
 
 if __name__ == "__main__":

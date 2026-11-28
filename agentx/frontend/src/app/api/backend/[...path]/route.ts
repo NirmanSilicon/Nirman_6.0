@@ -16,7 +16,7 @@ async function handle(request: Request, context: { params: Promise<{ path: strin
     const headers = new Headers();
     const contentType = request.headers.get("content-type");
     if (contentType) headers.set("content-type", contentType);
-    const target = new URL("/" + path.join("/"), process.env.AGENT_X_BACKEND_URL || "http://127.0.0.1:18083");
+    const target = new URL("/" + path.join("/"), process.env.AGENT_X_BACKEND_URL || "http://127.0.0.1:8010");
     target.search = new URL(request.url).search;
     const response = await fetch(target, {
       method: request.method, headers, body, cache: "no-store", redirect: "manual",
@@ -29,7 +29,7 @@ async function handle(request: Request, context: { params: Promise<{ path: strin
     }
     return new Response(response.body, { status: response.status, headers: forwarded });
   } catch {
-    return Response.json({ detail: "The playground backend is unavailable. Start agentx/run_local.py on port 18083, then retry." }, { status: 503 });
+    return Response.json({ detail: "The playground backend is unavailable. Start agentx/app.py on port 8010, then retry." }, { status: 503 });
   }
 }
 export { handle as GET, handle as POST };
