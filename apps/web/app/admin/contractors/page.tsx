@@ -37,13 +37,20 @@ export default function ContractorsPage() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError(null);
+
+    const name = String(form.get("name") || "").trim();
+    const regNo = String(form.get("registration_number") || "").trim();
+    const emailRaw = String(form.get("contact_email") || "").trim();
+    const phoneRaw = String(form.get("contact_phone") || "").trim();
+    const sourceRaw = String(form.get("source_reference") || "").trim();
+
     try {
       await api.post<Contractor>("/api/v1/contractors", {
-        name: form.get("name"),
-        registration_number: form.get("registration_number"),
-        contact_email: form.get("contact_email") || null,
-        contact_phone: form.get("contact_phone") || null,
-        source_reference: form.get("source_reference") || null,
+        name,
+        registration_number: regNo,
+        contact_email: emailRaw || null,
+        contact_phone: phoneRaw || null,
+        source_reference: sourceRaw || null,
       });
       setOpen(false);
       contractors.reload();

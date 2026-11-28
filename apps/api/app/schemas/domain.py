@@ -136,6 +136,13 @@ class DepartmentCreate(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
     source_reference: str | None = Field(default=None, max_length=255)
 
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def _coerce_empty_email(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
 
 class DepartmentOut(BaseModel):
     id: uuid.UUID
@@ -154,6 +161,20 @@ class ContractorCreate(BaseModel):
     contact_email: EmailStr | None = None
     contact_phone: str | None = Field(default=None, max_length=40)
     source_reference: str | None = Field(default=None, max_length=255)
+
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def _coerce_empty_email(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("contact_phone", "source_reference", mode="before")
+    @classmethod
+    def _coerce_empty_optional_str(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
 
 class ContractorOut(BaseModel):

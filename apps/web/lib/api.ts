@@ -1,6 +1,6 @@
 "use client";
 
-import { getMockResponse, addMockCamera } from "@/lib/mockData";
+import { getMockResponse, addMockCamera, addMockContractor } from "@/lib/mockData";
 
 /** Typed API client. Every call is same-origin (proxied by Next rewrites). */
 
@@ -63,11 +63,19 @@ async function request<T>(path: string, init: RequestInit = {}, allowRetry = tru
       const mock = getMockResponse(path);
       if (mock !== undefined) return mock as T;
     }
-    // Handle offline creation fallback for camera registration in demo / sandbox
+    // Handle offline creation fallback for camera/contractor registration in demo / sandbox
     if (init.method?.toUpperCase() === "POST" && path === "/api/v1/cameras") {
       try {
         const bodyObj = init.body ? JSON.parse(init.body as string) : {};
         return addMockCamera(bodyObj) as T;
+      } catch {
+        /* proceed to throw */
+      }
+    }
+    if (init.method?.toUpperCase() === "POST" && path === "/api/v1/contractors") {
+      try {
+        const bodyObj = init.body ? JSON.parse(init.body as string) : {};
+        return addMockContractor(bodyObj) as T;
       } catch {
         /* proceed to throw */
       }

@@ -688,6 +688,21 @@ export function addMockCamera(cameraData: Partial<Camera>): Camera {
   return newCamera;
 }
 
+export function addMockContractor(contractorData: Partial<Contractor>): Contractor {
+  const newContractor: Contractor = {
+    id: `ctr_${Date.now()}`,
+    name: contractorData.name ?? "Registered Contractor",
+    registration_number: contractorData.registration_number ?? `REG-${Math.floor(1000 + Math.random() * 9000)}`,
+    contact_email: contractorData.contact_email ?? null,
+    contact_phone: contractorData.contact_phone ?? null,
+    source_reference: contractorData.source_reference ?? "VENDOR-REGISTRY-MOCK",
+    is_demo: true,
+    created_at: new Date().toISOString(),
+  };
+  MOCK_CONTRACTORS.unshift(newContractor);
+  return newContractor;
+}
+
 export function getMockResponse(path: string): unknown | undefined {
   const url = path.split("?")[0];
   if (url === "/api/v1/auth/me") return MOCK_SESSION;
