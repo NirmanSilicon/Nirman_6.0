@@ -28,6 +28,11 @@ const saasRoutes = require('./routes/saas.routes');
 const { Device } = require('./models/Device.model');
 const { Camera } = require('./models/Camera.model');
 const { getCloudSyncStatusSummary } = require('./services/cloudSync.service');
+const {
+  getRecentMobileAlerts,
+  attachMobileSseClient,
+  attachNtfyJsonClient,
+} = require('./services/mobileAlert.service');
 
 const app = express();
 
@@ -72,6 +77,7 @@ const apiLimiter = rateLimit({
   skip: (req) =>
     req.path === '/health' ||
     req.path === '/health/connectivity' ||
+    req.path.startsWith('/mobile-stream') ||
     Boolean(req.headers['x-ml-service-key']) ||
     Boolean(req.headers['x-device-key']),
   standardHeaders: true,
@@ -140,6 +146,17 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/sync', syncRoutes);
 app.use('/api', saasRoutes);
+
+// Public Self-Hosted Mobile Stream & Native `ntfy` App Compatible Server Endpoints (Zero 429 Rate Limits!)
+app.get('/api/mobile-stream/sse', attachMobileSseClient);
+app.get('/api/mobile-stream/poll', (req, res) => {
+  return res.status(200).json({
+    ok: true,
+    alerts: getRecentMobileAlerts(req.query.since),
+  });
+});
+app.get('/:topic/json', attachNtfyJsonClient);
+app.get('/:topic/sse', attachMobileSseClient);
 
 // Serve Frontend UI directly at http://localhost:5000/
 const frontendDir = path.resolve(__dirname, '../../frontend');

@@ -182,11 +182,11 @@ class BackendAPIClient:
         state_signature = f"{det_state}:{safety_level}:F{int(fire_detected)}:S{int(smoke_detected)}:HV{head_vis}:M[{missing_sig}]"
 
         state_changed = state_signature != self._last_sent_state
-        # Only repeat VIOLATION periodically (every 15s); send SAFE on transition (e.g. compliance recovery)
-        # and avoid spamming UNCERTAIN/SAFE frames to Cloud MongoDB when nothing changed.
-        if det_state == "UNCERTAIN" and self._last_sent_det_state == "UNCERTAIN":
+        # Never spam intermediate UNCERTAIN warmup frames; send VIOLATION immediately + every 15s,
+        # and send SAFE only on recovery from VIOLATION or periodic 60s compliance check.
+        if det_state == "UNCERTAIN":
             return
-        if det_state == "SAFE" and self._last_sent_det_state == "SAFE" and (now - self._last_sent_time) < 45.0:
+        if det_state == "SAFE" and self._last_sent_det_state == "SAFE" and (now - self._last_sent_time) < 60.0:
             return
         time_elapsed = det_state == "VIOLATION" and (now - self._last_sent_time) >= self._min_repeat_interval_sec
 

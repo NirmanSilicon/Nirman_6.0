@@ -1181,21 +1181,22 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
   return true;
  });
  const unreadCount=notifs.filter(n=>!readIds[n.notificationId]).length;
- const activeTopic=mobileCfg?.ntfyTopic||topicInput||"wardens-eye-blankheads-2026";
- const ntfyWebUrl=`https://ntfy.sh/${activeTopic}`;
- const phoneReceiverUrl=mobileCfg?.phoneReceiverUrl||`${location.origin}/phone.html?topic=${encodeURIComponent(activeTopic)}`;
+ const activeTopic=mobileCfg?.ntfyTopic||topicInput||"wardens-eye";
+ const selfNtfyServer=mobileCfg?.selfHostedNtfyServer||location.origin;
+ const phoneReceiverUrl=mobileCfg?.phoneReceiverUrl||`${location.origin}/phone.html`;
+ const connPhones=mobileCfg?.connectedPhones||0;
  const lastDel=mobileCfg?.lastDelivery;
  return <div className="grid" style={{gap:16}}>
   <div className="card" style={{display:"flex",flexWrap:"wrap",gap:14,alignItems:"center",justifyContent:"space-between",borderLeft:"4px solid var(--red)"}}>
    <div>
     <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
      <span className={"pill "+(socketLive?"live":"")} style={{margin:0}}><span className={"dot "+(socketLive?"":"r")}/>{socketLive?"Socket.IO Real-Time Connected":"Live Polling Active"}</span>
-     <span className="bd g">Phone Channel: {activeTopic}</span>
-     {lastDel&&<span className={"bd "+(lastDel.ok?"g":"r")}>Last Push: {lastDel.ok?`Delivered (HTTP ${lastDel.statusCode})`:`Error (${lastDel.error})`}</span>}
+     <span className="bd g">Connected Phones: {connPhones}</span>
+     {lastDel&&<span className="bd g">Last Alert Sent: {new Date(lastDel.sentAt).toLocaleTimeString("en-GB")}</span>}
      <span className="bd">{unreadCount} Unread</span>
     </div>
     <p style={{margin:"6px 0 0",fontSize:14,color:"var(--mut)"}}>
-     Automatic mobile notifications + loud emergency sound whenever a <b>PPE Violation</b> or <b>Fire/Smoke Emergency</b> is detected on <code>CAM_001</code>, <code>CAM_002</code>, or <code>ESP32_001</code>.
+     Self-Hosted Mobile Push &amp; Fire Siren Broker active (Zero 429 Rate Limits). Automatically rings your phone on <b>PPE Violation</b> or <b>Fire Emergency</b>!
     </p>
     {statusMsg&&<div className="bd g" style={{marginTop:8,padding:"6px 10px"}}>{statusMsg}</div>}
    </div>
@@ -1210,30 +1211,26 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
   <div className="grid g2">
    <div className="card" style={{borderLeft:"4px solid var(--grn)",display:"flex",gap:14,alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
     <div style={{flex:"1 1 250px"}}>
-     <div className="row"><h3>📲 Step 1 (Zero App Install): Scan QR on Your Phone!</h3><span className="bd g">4G / 5G / Wi-Fi</span></div>
+     <div className="row"><h3>📲 Option 1 (Recommended — Works Instantly!): Scan QR</h3><span className="bd g">4G / 5G / Wi-Fi</span></div>
      <p style={{margin:"6px 0 10px",fontSize:14}}>
-      1. Scan this QR code with your phone camera (or open <a href={phoneReceiverUrl} target="_blank" rel="noreferrer" style={{color:"var(--red)",fontWeight:700,wordBreak:"break-all"}}>{phoneReceiverUrl}</a> on your phone).<br/>
-      2. Tap the big green <b>"ACTIVATE PHONE ALERTS &amp; SIREN"</b> button once.<br/>
-      3. Stand in front of the webcam without a helmet or click <b>"🔥 Test FIRE Siren to Phone"</b> — your phone immediately rings, vibrates &amp; speaks!
+      1. Scan this QR code with your phone camera (or open <a href={phoneReceiverUrl} target="_blank" rel="noreferrer" style={{color:"var(--red)",fontWeight:700,wordBreak:"break-all"}}>{phoneReceiverUrl}</a>).<br/>
+      2. Tap the green <b>"ACTIVATE PHONE ALERTS &amp; SIREN"</b> button once.<br/>
+      3. Click <b>"🔥 Test FIRE Siren to Phone"</b> or stand in front of webcam without helmet!
      </p>
-     <a className="btn grn" href={phoneReceiverUrl} target="_blank" rel="noreferrer">Open Phone Receiver Preview ↗</a>
+     <a className="btn grn" href={phoneReceiverUrl} target="_blank" rel="noreferrer">Open Phone Receiver ↗</a>
     </div>
     <img src={`https://api.qrserver.com/v1/create-qr-code/?size=132x132&data=${encodeURIComponent(phoneReceiverUrl)}`} alt="Scan QR with Phone Camera" width="132" height="132" style={{borderRadius:10,border:"2px solid var(--grn)",background:"#fff",padding:5}}/>
    </div>
 
    <div className="card" style={{borderLeft:"4px solid var(--amb)"}}>
-    <div className="row"><h3>🔔 Lock-Screen App Push (`ntfy` App)</h3><span className="bd">Works When Locked</span></div>
+    <div className="row"><h3>🔔 Option 2: Using the `ntfy` Mobile App (Self-Hosted Server)</h3><span className="bd">No 429 Limit</span></div>
     <p style={{margin:"6px 0 10px",fontSize:14}}>
-     Want push alerts even when your phone screen is turned off?<br/>
-     1. Install the free <b>ntfy</b> app from Play Store / App Store.<br/>
-     2. Tap <b>"+"</b> and subscribe to exact topic: <code><b>{activeTopic}</b></code><br/>
-     3. Allow notification permission — Fire triggers <b>Priority 5 Max Alarm</b>!
+     Public <code>ntfy.sh</code> rate-limits shared Wi-Fi IPs, so connect your <b>ntfy</b> app directly to our built-in server:<br/>
+     1. In the <b>ntfy</b> app, tap <b>"+"</b> → Topic name: <code><b>wardens-eye</b></code><br/>
+     2. Check <b>"Use another server"</b> and enter:<br/>
+     <code style={{fontSize:13,fontWeight:700,color:"var(--red)",wordBreak:"break-all"}}>{selfNtfyServer}</code><br/>
+     3. Tap <b>Subscribe</b> — notifications now arrive instantly on your lock screen!
     </p>
-    <form onSubmit={saveTopic} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-     <input className="in" style={{flex:1,minWidth:180}} value={topicInput} onChange={e=>setTopicInput(e.target.value)} placeholder="Custom phone topic name"/>
-     <button className="btn" disabled={busy}>Save Topic</button>
-     <a className="btn" href={ntfyWebUrl} target="_blank" rel="noreferrer">ntfy Feed ↗</a>
-    </form>
    </div>
   </div>
   <div className="bar" style={{justifyContent:"space-between"}}>

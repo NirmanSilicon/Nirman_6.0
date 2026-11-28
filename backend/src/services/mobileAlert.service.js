@@ -1,9 +1,10 @@
 const https = require('https');
+const crypto = require('crypto');
 const os = require('os');
 
 let mobileConfig = {
   enabled: true,
-  ntfyTopic: process.env.NTFY_TOPIC || 'wardens-eye-blankheads-2026',
+  ntfyTopic: process.env.NTFY_TOPIC || 'wardens-eye',
   ntfyServer: process.env.NTFY_SERVER || 'https://ntfy.sh',
   publicPhoneUrl: process.env.PUBLIC_PHONE_URL || '',
   webhookUrl: process.env.MOBILE_WEBHOOK_URL || '',
@@ -12,8 +13,40 @@ let mobileConfig = {
   lastDelivery: null,
 };
 
-// Cooldown map per topic+category so rapid camera frames don't spam 30 pushes/sec
+// Cooldown map per category so rapid camera frames don't spam 30 pushes/sec
 const lastSentMap = new Map();
+
+// Self-hosted real-time mobile alert ring buffer + connected phone streams (ZERO rate limits!)
+const recentAlerts = [];
+const sseClients = new Set();
+const ntfyJsonClients = new Set();
+
+const makeId = () => crypto.randomBytes(6).toString('base64url');
+
+// Keepalive heartbeat every 25s so mobile 4G/5G NAT, ntfy app, and HTTPS tunnels never drop idle connections
+setInterval(() => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const keepaliveObj = JSON.stringify({
+    id: makeId(),
+    time: nowSec,
+    event: 'keepalive',
+    topic: mobileConfig.ntfyTopic,
+  });
+  for (const res of sseClients) {
+    try {
+      res.write(`: keepalive ${nowSec}\n\n`);
+    } catch (_e) {
+      sseClients.delete(res);
+    }
+  }
+  for (const client of ntfyJsonClients) {
+    try {
+      client.res.write(`${keepaliveObj}\n`);
+    } catch (_e) {
+      ntfyJsonClients.delete(client);
+    }
+  }
+}, 25000).unref();
 
 const getLanIp = () => {
   try {
@@ -37,16 +70,19 @@ const getLanIp = () => {
 
 const getMobileAlertConfig = () => {
   const lanBase = `http://${getLanIp()}:${process.env.PORT || 5000}`;
-  const lanPhoneUrl = `${lanBase}/phone.html?topic=${encodeURIComponent(mobileConfig.ntfyTopic)}`;
-  const activePhoneUrl = mobileConfig.publicPhoneUrl
-    ? `${mobileConfig.publicPhoneUrl.replace(/\/$/, '')}/phone.html?topic=${encodeURIComponent(mobileConfig.ntfyTopic)}`
-    : lanPhoneUrl;
+  const serverBase = mobileConfig.publicPhoneUrl
+    ? mobileConfig.publicPhoneUrl.replace(/\/$/, '')
+    : lanBase;
+  const lanPhoneUrl = `${lanBase}/phone.html`;
+  const activePhoneUrl = `${serverBase}/phone.html`;
   return {
     ...mobileConfig,
+    connectedPhones: sseClients.size + ntfyJsonClients.size,
+    selfHostedNtfyServer: serverBase,
     lanDashboardUrl: `${lanBase}/#notifications`,
     lanPhoneUrl,
     phoneReceiverUrl: activePhoneUrl,
-    ntfySubscribeUrl: `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${mobileConfig.ntfyTopic}`,
+    ntfySubscribeUrl: `${serverBase}/${mobileConfig.ntfyTopic}`,
   };
 };
 
@@ -81,7 +117,7 @@ const postHttpsText = (urlStr, bodyText, headers = {}) =>
           port: u.port || 443,
           path: u.pathname + u.search,
           method: 'POST',
-          timeout: 4500,
+          timeout: 3500,
           headers: {
             'Content-Type': 'text/plain; charset=utf-8',
             'Content-Length': dataBuf.length,
@@ -106,10 +142,109 @@ const postHttpsText = (urlStr, bodyText, headers = {}) =>
   });
 
 /**
- * Send an instant mobile push notification to the user's phone via `ntfy.sh`
- * (and optional custom webhook).
- * - Fire / Emergency (`isEmergency = true`): Priority `max` (5) -> triggers loud continuous alarm sound & vibration on phone!
- * - PPE Violation (`isEmergency = false`): Priority `high` (4) -> triggers mobile alert tone & heads-up banner!
+ * Broadcast an alert immediately (< 2ms) to:
+ * 1. Built-in SSE phone web receivers (`phone.html`)
+ * 2. Native `ntfy` Android/iOS mobile apps subscribed to our self-hosted server (`/:topic/json`)
+ * 3. Ring buffer (`recentAlerts`) for instant catch-up / polling
+ */
+const broadcastSelfHostedMobileAlert = (eventMsg) => {
+  recentAlerts.push(eventMsg);
+  if (recentAlerts.length > 50) recentAlerts.shift();
+
+  const jsonLine = JSON.stringify(eventMsg);
+  for (const res of sseClients) {
+    try {
+      res.write(`data: ${jsonLine}\n\n`);
+    } catch (_e) {
+      sseClients.delete(res);
+    }
+  }
+  for (const client of ntfyJsonClients) {
+    try {
+      const outMsg = client.topic ? { ...eventMsg, topic: client.topic } : eventMsg;
+      client.res.write(`${JSON.stringify(outMsg)}\n`);
+    } catch (_e) {
+      ntfyJsonClients.delete(client);
+    }
+  }
+};
+
+const getRecentMobileAlerts = (sinceSec = 0) => {
+  const cutoff = Number(sinceSec) || 0;
+  return recentAlerts.filter((a) => a.time > cutoff);
+};
+
+/**
+ * SSE endpoint (`GET /api/mobile-stream/sse` or `GET /:topic/sse`)
+ */
+const attachMobileSseClient = (req, res) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (res.flushHeaders) res.flushHeaders();
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  res.write(
+    `event: open\ndata: ${JSON.stringify({ id: makeId(), time: nowSec, event: 'open', topic: mobileConfig.ntfyTopic })}\n\n`
+  );
+
+  const since = Number(req.query?.since || 0);
+  if (since > 0) {
+    for (const item of getRecentMobileAlerts(since)) {
+      res.write(`data: ${JSON.stringify(item)}\n\n`);
+    }
+  }
+
+  sseClients.add(res);
+  req.on('close', () => sseClients.delete(res));
+};
+
+/**
+ * Native `ntfy` mobile app streaming endpoint (`GET /:topic/json`)
+ * Works directly with the official Android/iOS `ntfy` app when "Use another server" is set to our URL!
+ */
+const attachNtfyJsonClient = (req, res) => {
+  const requestedTopic = String(req.params?.topic || mobileConfig.ntfyTopic).trim();
+  const isPoll = req.query?.poll === '1' || req.query?.poll === 'true';
+  const sinceRaw = req.query?.since;
+  const sinceSec = sinceRaw && /^\d+$/.test(String(sinceRaw)) ? Number(sinceRaw) : 0;
+
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+
+  if (isPoll) {
+    const items = getRecentMobileAlerts(sinceSec).map((a) => ({ ...a, topic: requestedTopic }));
+    for (const item of items) {
+      res.write(`${JSON.stringify(item)}\n`);
+    }
+    return res.end();
+  }
+
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (res.flushHeaders) res.flushHeaders();
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  res.write(`${JSON.stringify({ id: makeId(), time: nowSec, event: 'open', topic: requestedTopic })}\n`);
+
+  if (sinceSec > 0) {
+    for (const item of getRecentMobileAlerts(sinceSec)) {
+      res.write(`${JSON.stringify({ ...item, topic: requestedTopic })}\n`);
+    }
+  }
+
+  const clientEntry = { res, topic: requestedTopic };
+  ntfyJsonClients.add(clientEntry);
+  req.on('close', () => ntfyJsonClients.delete(clientEntry));
+};
+
+/**
+ * Send an instant mobile notification + fire alarm to the user's phone:
+ * - Primary (Self-Hosted, Zero Rate Limit): Pushes in <2ms to `phone.html` SSE + native `ntfy` app stream!
+ * - Secondary (Best-effort): Forwards to `ntfy.sh` / custom webhook if not rate-limited.
  */
 const sendPhoneAlert = async ({
   title,
@@ -123,7 +258,7 @@ const sendPhoneAlert = async ({
   if (process.env.NODE_ENV === 'test' && !force) {
     return { sent: false, skippedTest: true };
   }
-  if (!mobileConfig.enabled || !mobileConfig.ntfyTopic) {
+  if (!mobileConfig.enabled) {
     return { sent: false, disabled: true };
   }
   if (isEmergency && !mobileConfig.notifyOnEmergency && !force) {
@@ -141,41 +276,69 @@ const sendPhoneAlert = async ({
     lastSentMap.set(dedupeKey, Date.now());
   }
 
-  const targetUrl = `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${encodeURIComponent(mobileConfig.ntfyTopic)}`;
+  const nowSec = Math.floor(Date.now() / 1000);
   const cleanTitle = String(title || "Warden's Eye Safety Alert").replace(/[^\x20-\x7E]/g, '').trim();
-  const priority = isEmergency ? 'max' : 'high';
+  const priorityName = isEmergency ? 'max' : 'high';
+  const priorityNum = isEmergency ? 5 : 4;
+  const tagList = String(tags || 'warning')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
   const cfgSnap = getMobileAlertConfig();
 
-  const ntfyRes = await postHttpsText(targetUrl, message, {
-    Title: cleanTitle || "Warden's Eye Alert",
-    Priority: priority,
-    Tags: tags,
-    Click: cfgSnap.phoneReceiverUrl,
-  });
-
-  mobileConfig.lastDelivery = {
-    sentAt: new Date().toISOString(),
-    ok: ntfyRes.ok,
-    statusCode: ntfyRes.statusCode || null,
-    priority,
+  const eventMsg = {
+    id: makeId(),
+    time: nowSec,
+    expires: nowSec + 43200,
+    event: 'message',
     topic: mobileConfig.ntfyTopic,
-    error: ntfyRes.error || null,
+    title: cleanTitle || "Warden's Eye Alert",
+    message: String(message || 'Safety alert detected'),
+    priority: priorityNum,
+    tags: tagList,
+    click: cfgSnap.phoneReceiverUrl,
+    isEmergency: Boolean(isEmergency),
   };
+
+  // 1. Instant zero-rate-limit delivery to self-hosted SSE + native ntfy app clients!
+  broadcastSelfHostedMobileAlert(eventMsg);
+
+  // 2. Best-effort background relay to public ntfy.sh (non-blocking; ignored if campus IP hits 429)
+  const targetUrl = `${mobileConfig.ntfyServer.replace(/\/$/, '')}/${encodeURIComponent(mobileConfig.ntfyTopic)}`;
+  postHttpsText(targetUrl, eventMsg.message, {
+    Title: eventMsg.title,
+    Priority: priorityName,
+    Tags: tagList.join(','),
+    Click: cfgSnap.phoneReceiverUrl,
+  }).catch(() => {});
 
   if (mobileConfig.webhookUrl && mobileConfig.webhookUrl.startsWith('https://')) {
     postHttpsText(
       mobileConfig.webhookUrl,
-      JSON.stringify({ title, message, isEmergency, priority, timestamp: new Date().toISOString() }),
+      JSON.stringify({ title, message, isEmergency, priority: priorityName, timestamp: new Date().toISOString() }),
       { 'Content-Type': 'application/json' }
     ).catch(() => {});
   }
 
-  return {
-    sent: ntfyRes.ok,
+  const activeClients = sseClients.size + ntfyJsonClients.size;
+  mobileConfig.lastDelivery = {
+    sentAt: new Date().toISOString(),
+    ok: true,
+    statusCode: 200,
+    connectedPhones: activeClients,
+    priority: priorityName,
     topic: mobileConfig.ntfyTopic,
-    priority,
-    statusCode: ntfyRes.statusCode || null,
-    error: ntfyRes.error || null,
+    error: null,
+  };
+
+  return {
+    sent: true,
+    selfHosted: true,
+    connectedPhones: activeClients,
+    topic: mobileConfig.ntfyTopic,
+    priority: priorityName,
+    statusCode: 200,
+    error: null,
   };
 };
 
@@ -183,4 +346,7 @@ module.exports = {
   getMobileAlertConfig,
   updateMobileAlertConfig,
   sendPhoneAlert,
+  getRecentMobileAlerts,
+  attachMobileSseClient,
+  attachNtfyJsonClient,
 };

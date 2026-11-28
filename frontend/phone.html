@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Warden's Eye — Live Phone Safety & Fire Siren Receiver</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e11d48">
+<title>Warden's Eye — Live Phone Alert & Fire Siren</title>
 <style>
   :root {
     --bg: #0f1318;
@@ -26,11 +29,11 @@
     transition: background 0.25s;
   }
   body.fire-active {
-    animation: flashRed 0.65s infinite alternate;
+    animation: flashRed 0.55s infinite alternate;
   }
   @keyframes flashRed {
     from { background: #7f1d1d; }
-    to { background: #dc2626; }
+    to { background: #ef4444; }
   }
   .wrap { max-width: 480px; margin: 0 auto; display: grid; gap: 14px; }
   .card {
@@ -41,9 +44,7 @@
     box-shadow: 0 10px 28px rgba(0,0,0,0.35);
   }
   .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .logo {
-    display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px;
-  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
   .shield {
     width: 36px; height: 36px; border-radius: 10px; background: var(--red);
     display: grid; place-items: center; font-size: 18px;
@@ -85,21 +86,17 @@
   .item h4 { margin: 0 0 4px; font-size: 15px; }
   .item p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.4; }
   .item small { display: block; margin-top: 6px; font-size: 11px; color: var(--mut); }
-  input.in {
-    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-    background: #0f1318; color: var(--tx); font-size: 14px; margin-top: 6px;
-  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
     <div class="hdr">
-      <div class="logo"><div class="shield">🛡️</div>Warden's Eye Phone</div>
-      <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connTxt">Connecting…</span></span>
+      <div class="logo"><div class="shield">🛡️</div>Warden's Eye Mobile</div>
+      <span class="pill"><span class="dot" id="connDot"></span><span id="connTxt">Connecting…</span></span>
     </div>
     <p style="margin:10px 0 14px;font-size:13px;color:var(--mut);line-height:1.45">
-      Live Mobile Safety Receiver for <b>PPE Violations</b> &amp; <b>Fire Emergency Sirens</b>. Tap the button below once so your phone unlocks loud siren audio &amp; vibration.
+      Direct Real-Time Safety Link (Zero Rate Limits). Tap the green button below once to arm your phone's <b>Loud Fire Siren, Voice Announcer &amp; Vibration</b>.
     </p>
     <button class="arm-btn" id="armBtn" onclick="armPhone()">
       🔔 TAP HERE TO ACTIVATE PHONE ALERTS &amp; SIREN
@@ -108,21 +105,16 @@
       🔇 SILENCE FIRE SIREN
     </button>
     <div id="armHint" style="margin-top:10px;font-size:12px;color:#4ade80;display:none;text-align:center;font-weight:700">
-      ✓ Phone Audio Siren, Voice Evacuation &amp; Vibration ARMED! Keep screen open.
+      ✓ Phone Audio Siren, Voice Evacuation &amp; Vibration ARMED!
     </div>
   </div>
 
   <div class="card">
-    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Test Phone Sound Right Now:</div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Test Your Phone Speaker Right Now:</div>
     <div class="row-btns">
       <button class="btn" onclick="localTest('VIOLATION')">⚠️ Test Violation Tone</button>
       <button class="btn red" onclick="localTest('FIRE')">🔥 Test Loud Fire Siren</button>
     </div>
-    <details style="margin-top:12px;font-size:12px;color:var(--mut)">
-      <summary style="cursor:pointer;font-weight:600">Channel Settings (<span id="topicLbl"></span>)</summary>
-      <input class="in" id="topicInput" placeholder="ntfy topic channel"/>
-      <button class="btn" style="margin-top:8px;width:100%" onclick="changeTopic()">Reconnect Channel</button>
-    </details>
   </div>
 
   <div class="card">
@@ -132,26 +124,20 @@
     </div>
     <div class="feed" id="alertFeed">
       <div style="font-size:13px;color:var(--mut);text-align:center;padding:12px 0">
-        Waiting for live Camera / ESP32 PPE violations or Fire alerts…
+        Connected directly to Warden's Eye server — waiting for Camera / Sensor alerts…
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  const qs = new URLSearchParams(location.search);
-  let topic = (qs.get('topic') || localStorage.getItem('we-phone-topic') || 'wardens-eye-blankheads-2026').trim();
-  document.getElementById('topicLbl').textContent = topic;
-  document.getElementById('topicInput').value = topic;
-
   let audioCtx = null;
   let sirenTimer = null;
-  let vibTimer = null;
-  let armed = false;
   let alertCount = 0;
   const seenIds = new Set();
-  let startUnix = Math.floor(Date.now() / 1000) - 5;
+  let lastUnix = Math.floor(Date.now() / 1000) - 2;
   let evtSource = null;
+  let sseHealthy = false;
 
   function ensureAudio() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -176,7 +162,7 @@
 
   function playViolationChime(voiceText) {
     try {
-      if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 350]);
+      if (navigator.vibrate) navigator.vibrate([320, 120, 320, 120, 400]);
       const ctx = ensureAudio();
       if (ctx) {
         const tone = (freq, start, dur, vol) => {
@@ -188,10 +174,10 @@
           o.connect(g); g.connect(ctx.destination);
           o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur);
         };
-        tone(780, 0.0, 0.20, 0.45);
-        tone(980, 0.22, 0.25, 0.45);
-        tone(780, 0.50, 0.20, 0.45);
-        tone(1040, 0.72, 0.30, 0.50);
+        tone(780, 0.0, 0.20, 0.50);
+        tone(980, 0.22, 0.25, 0.50);
+        tone(780, 0.50, 0.20, 0.50);
+        tone(1060, 0.72, 0.32, 0.55);
       }
       if (voiceText) setTimeout(() => speak(voiceText), 450);
     } catch (_e) {}
@@ -202,7 +188,7 @@
     document.body.classList.add('fire-active');
     const pulse = () => {
       try {
-        if (navigator.vibrate) navigator.vibrate([600, 150, 600, 150, 800]);
+        if (navigator.vibrate) navigator.vibrate([600, 140, 600, 140, 850]);
         const ctx = ensureAudio();
         if (!ctx) return;
         const sweep = (f1, f2, start, dur) => {
@@ -210,19 +196,19 @@
           o.type = 'sawtooth';
           o.frequency.setValueAtTime(f1, ctx.currentTime + start);
           o.frequency.linearRampToValueAtTime(f2, ctx.currentTime + start + dur);
-          g.gain.setValueAtTime(0.55, ctx.currentTime + start);
+          g.gain.setValueAtTime(0.60, ctx.currentTime + start);
           g.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + start + dur);
           o.connect(g); g.connect(ctx.destination);
           o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur);
         };
-        sweep(880, 1380, 0.0, 0.42);
-        sweep(1380, 880, 0.43, 0.42);
+        sweep(880, 1400, 0.0, 0.42);
+        sweep(1400, 880, 0.43, 0.42);
       } catch (_e) {}
     };
     pulse();
     sirenTimer = setInterval(pulse, 900);
     if (voiceText) speak(voiceText);
-    setTimeout(() => stopFireAlarm(), 30000);
+    setTimeout(() => stopFireAlarm(), 35000);
   }
 
   function stopFireAlarm() {
@@ -234,10 +220,9 @@
 
   async function armPhone() {
     ensureAudio();
-    armed = true;
     const btn = document.getElementById('armBtn');
     btn.className = 'arm-btn armed';
-    btn.textContent = '✅ PHONE ARMED — LISTENING FOR LIVE ALERTS';
+    btn.textContent = '✅ PHONE ARMED — READY FOR LIVE ALERTS';
     document.getElementById('armHint').style.display = 'block';
     playViolationChime("Warden's Eye phone alerts and fire siren activated.");
     try {
@@ -252,17 +237,21 @@
     } catch (_e) {}
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
   function handleIncomingMessage(data) {
     if (!data || data.event !== 'message') return;
     if (data.id && seenIds.has(data.id)) return;
     if (data.id) seenIds.add(data.id);
-    if (data.time && data.time > startUnix) startUnix = data.time;
+    if (data.time && data.time > lastUnix) lastUnix = data.time;
 
     const priority = Number(data.priority || 4);
     const tags = Array.isArray(data.tags) ? data.tags : [];
     const title = data.title || "Warden's Eye Safety Alert";
     const message = data.message || 'Safety alert triggered';
-    const isFire = priority >= 5 || tags.includes('fire') || /fire|flame|evacuate/i.test(title + ' ' + message);
+    const isFire = Boolean(data.isEmergency) || priority >= 5 || tags.includes('fire') || /fire|flame|evacuate/i.test(title + ' ' + message);
 
     alertCount += 1;
     document.getElementById('countLbl').textContent = alertCount + ' received';
@@ -291,10 +280,6 @@
     }
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  }
-
   function localTest(mode) {
     ensureAudio();
     if (mode === 'FIRE') {
@@ -302,6 +287,7 @@
         id: 'local-' + Date.now(),
         event: 'message',
         priority: 5,
+        isEmergency: true,
         tags: ['fire'],
         title: 'FIRE EMERGENCY — TEST SIREN',
         message: 'Loud dual-tone fire siren & vibration verified on this phone!'
@@ -323,47 +309,45 @@
     document.getElementById('connDot').style.background = ok ? '#4ade80' : '#f59e0b';
   }
 
-  function connectStream() {
+  // Connect directly to our own Warden's Eye Backend SSE Stream (ZERO external rate limits!)
+  function connectDirectSse() {
     if (evtSource) { try { evtSource.close(); } catch (_e) {} }
     setStatus(false, 'Connecting…');
     try {
-      evtSource = new EventSource('https://ntfy.sh/' + encodeURIComponent(topic) + '/sse?since=' + startUnix);
-      evtSource.onopen = () => setStatus(true, 'Live Connected');
+      evtSource = new EventSource('/api/mobile-stream/sse?since=' + lastUnix);
+      evtSource.addEventListener('open', () => {
+        sseHealthy = true;
+        setStatus(true, 'Live Connected');
+      });
       evtSource.onmessage = (ev) => {
+        sseHealthy = true;
+        setStatus(true, 'Live Connected');
         try { handleIncomingMessage(JSON.parse(ev.data)); } catch (_e) {}
       };
-      evtSource.onerror = () => setStatus(true, 'Cloud Polling Active');
+      evtSource.onerror = () => {
+        sseHealthy = false;
+        setStatus(true, 'Reconnecting…');
+      };
     } catch (_e) {
-      setStatus(true, 'Cloud Polling Active');
+      sseHealthy = false;
     }
   }
 
-  // Carrier-proof JSON polling fallback every 2.5s (guarantees instant delivery even when 4G/5G NAT buffers SSE)
-  async function pollFallback() {
+  // Lightweight fallback poll ONLY if SSE stream temporarily disconnects
+  async function fallbackPoll() {
+    if (sseHealthy) return;
     try {
-      const res = await fetch('https://ntfy.sh/' + encodeURIComponent(topic) + '/json?poll=1&since=' + startUnix, { cache: 'no-store' });
+      const res = await fetch('/api/mobile-stream/poll?since=' + lastUnix, { cache: 'no-store' });
       if (res.ok) {
         setStatus(true, 'Live Connected');
-        const txt = await res.text();
-        txt.split('\n').filter(Boolean).forEach((line) => {
-          try { handleIncomingMessage(JSON.parse(line)); } catch (_e) {}
-        });
+        const j = await res.json();
+        (j.alerts || []).forEach(handleIncomingMessage);
       }
     } catch (_e) {}
   }
 
-  function changeTopic() {
-    const val = document.getElementById('topicInput').value.trim();
-    if (!val) return;
-    topic = val;
-    localStorage.setItem('we-phone-topic', topic);
-    document.getElementById('topicLbl').textContent = topic;
-    startUnix = Math.floor(Date.now() / 1000) - 2;
-    connectStream();
-  }
-
-  connectStream();
-  setInterval(pollFallback, 2500);
+  connectDirectSse();
+  setInterval(fallbackPoll, 4000);
 </script>
 </body>
 </html>
