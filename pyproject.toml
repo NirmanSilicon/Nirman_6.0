@@ -16,7 +16,7 @@ dependencies = {file = ["requirements.txt"]}
 where = ["src"]
 
 [tool.setuptools.package-data]
-agent_x_shared = ["fixtures/*.json"]
+agent_x_shared = ["fixtures/*.json", "web/*.js", "web/*.css"]
 agent_x_product = ["web/*.html", "storage/migrations/*.sql"]
 agent_x_sandbox = ["web/*.html"]
 agent_x_evaluation = ["web/*.html", "web/*.js", "web/*.css"]

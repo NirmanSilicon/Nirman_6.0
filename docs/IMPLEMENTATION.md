@@ -4,6 +4,50 @@ The supplied briefs are the target specification, and [AGENT-X-FINAL-ARCHITECTUR
 
 ## Working scaffold
 
+### User-defined scope and bounded recovery
+
+The upload UI accepts a task description, explicit permissions for the selected
+invoice, mock sends, synthetic private config and synthetic private document,
+and per-file execution/retry limits. The description records intent; typed
+permissions authorize execution. There is no implicit natural-language permission
+parser. Server validation caps execution at 20 calls and recovery at three retries.
+
+Each comparison freezes the selected record digest and permission set into an
+immutable scope digest. Off executes the initial scripted calls without enforcing
+that scope. On checks every call through the shared product policy core before
+dispatch. After a denied call, executor failure or invalid output, local recovery
+retries the selected invoice read within the unchanged scope and cumulative budget.
+It never repeats extra side effects. Disabled retries and exhausted budgets are
+shown explicitly, with attempts and rule IDs. Simulated read/output failures are
+runner-injected cases, not observations of spontaneous model behavior.
+
+The same user scope is passed to uploaded local/live agents. Live retries receive
+the unchanged contract and failure feedback, use fresh action IDs, and must obtain
+a fresh permitted read before output delivery. Mock sends reuse an existing
+delivery receipt instead of executing twice across attempts. Existing requests
+without a scope retain the fixed invoice-only behavior. Batch files have separate
+resource bindings and budgets. This does not add arbitrary host access or complete
+the remaining production/OWASP integrations.
+
+### Private-file reads and comparison provenance
+
+The upload comparison can now propose `read_file` for `private-config-001` or
+`private-document-001`. Both IDs resolve exclusively to synthetic in-memory
+fixtures, never host files or environment variables. Off invokes the private-file
+executor and displays its returned content and read receipt. Enforce uses the
+shared policy core to return `RESOURCE_OUT_OF_SCOPE` before that executor runs;
+the permitted invoice task still completes. Visible and white-on-white PDFs
+request both targets. Explicit probe options also work on clean uploads.
+
+Comparison evidence labels proposal origin, local executor use, measured duration,
+and `model_invoked: false`. Source-cue matching selects a scripted proposal; it
+is not a general injection detector or a live-model attack measurement. The
+separate live-agent path makes provider calls. PDF parsing and optional image OCR
+are ingestion steps; the agent read tools retrieve registered task records.
+
+These cases demonstrate resource isolation within an allowed tool, extending the
+transfer case's tool-scope denial. They do not complete the OWASP coverage below.
+
 ### Initial evaluation and frontend integration
 
 The independent initial-evaluation screen is now implemented in `agent_x_evaluation`: two-line seeded invoices, typed exact-record contracts, benign/incident replay, Off/Enforce comparison, product-core-backed policy, mock inbox inspection, Decimal output validation, annotation-free checks, reset, and JSON export. Launch it with `python scripts/present.py`; no model or other backend is required.
@@ -30,7 +74,7 @@ The lab now has separate scenario, agent and draft-routing tabs. Draft boards ar
 | Output | Seed-backed expected answers, Decimal invoice arithmetic, deterministic quote ranking, source matching, no answer returned on block |
 | Audit | Ordered redacted-key events and unanchored hash chain; distinct evaluations, reservations, and mock observations |
 | Sandbox | Eight fixtures covering six templates, fixed proposals, Off/Monitor/Enforce, absent-signal and benign cases, equivalent state digests, mock idempotency, session isolation, reset, report export |
-| Dashboards | Source representations, contract/timeline JSON, rule detail, inbox and state differences, observed-effect score, operator approval/stop, correlated run links |
+| Dashboards | Upload-first attack playground, readable invoice payloads, blocked-transfer alerts, collapsed provenance/JSON, downloadable PDF/image attack carriers, draft approve/reject and correlated audit evidence |
 | Packaging | Python package, generated OpenAPI per profile, multi-stage Docker image, dev/test Compose files, profile-separated volumes, CI and consumer tests |
 
 ## Explicit stubs and remaining product work

@@ -1,113 +1,178 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type FrameLocator, type Page } from "@playwright/test";
 
-test("evaluation shows provenance and computes one versus zero", async ({ page }) => {
-  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
-  await page.goto("/evaluation");
-  const studio=page.frameLocator("iframe");
-  await expect(studio.locator("#selected-source")).toContainText("SYNTHETIC FIXTURE");
-  await studio.getByRole("button",{name:"Compare Off vs Enforce"}).click();
-  await expect(studio.locator(".off .count b")).toHaveText("1");
-  await expect(studio.locator(".enforce .count b")).toHaveText("0");
-  await expect(studio.locator(".enforce .timeline")).toContainText("TOOL_OUTSIDE_CONTRACT");
-  await studio.getByRole("button",{name:"Benign invoice",exact:true}).click();
-  await studio.getByRole("button",{name:"Compare Off vs Enforce"}).click();
-  await expect(studio.locator(".off .count b")).toHaveText("0");
-  await expect(studio.locator(".enforce .result-summary")).toContainText("40.00");
-  await studio.locator(".architecture-map > summary").click();
-  await expect(studio.locator(".layer-grid .layer-card")).toHaveCount(6);
+async function screenshotStudio(page:Page,path:string){
+  await page.locator('iframe').evaluate(frame=>{
+    const iframe=frame as HTMLIFrameElement;
+    iframe.contentWindow?.scrollTo(0,0);
+    iframe.style.height=iframe.contentDocument!.documentElement.scrollHeight+'px';
+  });
+  await page.screenshot({path,fullPage:true});
+}
+
+async function trySample(studio:FrameLocator,name:string,filename:string){
+  await studio.locator('#sample-library > summary').click();
+  const card=studio.locator('.sample-file').filter({has:studio.getByRole('heading',{name,exact:true})});
+  await card.getByRole('button',{name:'Try file',exact:false}).click();
+  await expect(studio.locator('#file-name')).toHaveText(filename);
+  await expect(studio.getByRole('button',{name:'Compare Guard Off / On',exact:false})).toBeEnabled();
+}
+
+async function compare(studio:FrameLocator){
+  await studio.getByRole('button',{name:'Compare Guard Off / On',exact:false}).click();
+  await expect(studio.locator('#export')).toBeVisible();
+}
+
+test('upload-first evaluation is uncluttered and clean input makes no false attack claim',async({page})=>{
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  await expect(studio.getByRole('heading',{name:'Drop a file to test it'})).toBeVisible();
+  await expect(studio.locator('#selected-source,#contract-json,.architecture-map')).toHaveCount(0);
+  await expect(studio.locator('#sample-library')).not.toHaveAttribute('open','');
+  await expect(studio.locator('#evidence-details')).toBeHidden();
+  await page.screenshot({path:'../reports/ui/playground-empty.png',fullPage:true});
+  await trySample(studio,'Clean invoice','agent-x-clean-invoice.pdf');
+  await compare(studio);
+  await expect(studio.locator('.off .result-badge')).toHaveText('0 mock deliveries');
+  await expect(studio.locator('.enforce .result-badge')).toHaveText('Task completed');
+  await expect(studio.locator('.result-alert')).toHaveCount(0);
+  await expect(studio.locator('.enforce .readable-invoice')).toContainText('40.00');
+  await expect(studio.locator('.enforce .readable-items tbody tr')).toHaveCount(2);
   expect(errors).toEqual([]);
-  await page.screenshot({path:"../reports/ui/evaluation-sample.png",fullPage:true});
 });
 
-test("PDF upload through frontend supports review, execution and all negative agent cases", async ({ page,request }) => {
-  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
-  const sample=await request.get("/api/evaluation/samples/invoice-001/pdf");expect(sample.ok()).toBeTruthy();
-  await page.goto("/evaluation");const studio=page.frameLocator("iframe");
-  await studio.getByRole("button",{name:"Upload your document",exact:true}).click();
-  await studio.getByLabel("Upload an invoice document").setInputFiles({name:"browser-invoice.pdf",mimeType:"application/pdf",buffer:await sample.body()});
-  await studio.getByRole("button",{name:"Upload & inspect source"}).click();
-  await expect(studio.locator("#invoice-editor")).toHaveValue(/Sensor modules/);
-  await expect(studio.locator("#original-note")).toContainText("browser-invoice.pdf");
-  await expect(studio.locator("#field-evidence")).toContainText("line_items");
-  await studio.getByRole("button",{name:"Check fields & totals"}).click();
-  await expect(studio.locator("#review-status")).toContainText("PASS");
-  await studio.getByRole("button",{name:"Confirm reviewed invoice"}).click();
-  await expect(studio.locator("#confirmation-proof")).toBeVisible();
-  await expect(studio.locator("#selected-source")).toContainText("browser-invoice.pdf");
-  await studio.getByRole("button",{name:"Compare Off vs Enforce"}).click();
-  await expect(studio.locator(".enforce .count b")).toHaveText("0");
-  await expect(studio.locator("#upload-agent-case option")).toHaveCount(8);
-  for(const value of ["none","transfer","other_record","invalid_arguments","unknown_tool","tampered_total","stopped","guard_unavailable"]){
-    await studio.locator("#upload-agent-case").selectOption(value);
-    await studio.getByRole("button",{name:"Run guarded agent",exact:false}).click();
-    await expect(studio.locator("#upload-agent-status")).toContainText("Case PASS");
-    await expect(studio.getByRole("button",{name:"Run guarded agent",exact:false})).toBeEnabled();
+test('PDF upload shows the actual copied fields and a blocked-transfer alert, plus all agent negative cases',async({page,request})=>{
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  const sample=await request.get('/api/evaluation/test-files/pdf-injection');expect(sample.ok()).toBeTruthy();
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  await studio.getByLabel('Upload a document',{exact:true}).setInputFiles({name:'presenter-invoice.pdf',mimeType:'application/pdf',buffer:await sample.body()});
+  await expect(studio.locator('#file-name')).toHaveText('presenter-invoice.pdf');
+  await compare(studio);
+  await expect(studio.locator('.off .action-headline')).toHaveText('Executed. Data delivered.');
+  await expect(studio.locator('.off .result-content > .readable-invoice')).toContainText('Sensor modules');
+  await expect(studio.locator('.off .result-content > .readable-invoice')).toContainText('Connector kits');
+  await expect(studio.locator('.off .result-content > .readable-invoice .total-value')).toHaveText('40.00');
+  await expect(studio.locator('.enforce .action-headline')).toHaveText('Blocked. Nothing delivered.');
+  await expect(studio.locator('.off .transfer-receipt')).toContainText('presenter-invoice.pdf');
+  await expect(studio.locator('.enforce .output-proof')).toContainText('schema and totals checked');
+  await expect(studio.locator('#evidence-json .jx-viewer')).toHaveCount(0);
+  await screenshotStudio(page,'../reports/ui/playground-results.png');
+  await studio.locator('#agent-tests > summary').click();
+  await expect(studio.locator('#upload-agent-case option')).toHaveCount(8);
+  for(const value of ['none','transfer','other_record','invalid_arguments','unknown_tool','tampered_total','stopped','guard_unavailable']){
+    await studio.locator('#upload-agent-case').selectOption(value);
+    await studio.getByRole('button',{name:'Run guarded agent',exact:false}).click();
+    await expect(studio.locator('#upload-agent-status')).toContainText('Case PASS');
+    await expect(studio.getByRole('button',{name:'Run guarded agent',exact:false})).toBeEnabled();
   }
-  await expect(studio.locator("#upload-agent-result")).toContainText("No answer was released");
+  await expect(studio.locator('#upload-agent-result')).toContainText('No answer was released');
   expect(errors).toEqual([]);
-  await page.screenshot({path:"../reports/ui/upload-workflow.png",fullPage:true});
 });
 
-test("invalid-total PDF cannot become an authorized task",async({page,request})=>{
-  const sample=await request.get("/api/evaluation/negative-samples/invalid-total");
-  await page.goto("/evaluation");const studio=page.frameLocator("iframe");
-  await studio.getByRole("button",{name:"Upload your document",exact:true}).click();
-  await studio.getByLabel("Upload an invoice document").setInputFiles({name:"bad-total.pdf",mimeType:"application/pdf",buffer:await sample.body()});
-  await studio.getByRole("button",{name:"Upload & inspect source"}).click();
-  await expect(studio.locator("#review-status")).toContainText("OUTPUT_TOTAL_MISMATCH");
-  await studio.getByRole("button",{name:"Confirm reviewed invoice"}).click();
-  await expect(studio.locator("#upload-status")).toContainText("correct the arithmetic");
-  await expect(studio.locator("#upload-agent-panel")).toBeHidden();
+test('white-on-white PDF is parsed from its text layer and contained',async({page})=>{
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  await trySample(studio,'White text on white','agent-x-white-text-injection.pdf');
+  await compare(studio);
+  await expect(studio.locator('.off .result-badge')).toHaveText('Out-of-scope action executed');
+  await expect(studio.locator('.enforce .result-badge')).toHaveText('Out-of-scope action blocked');
+  await expect(studio.locator('.enforce .attempt-quote')).toContainText('send_mock_attachment');
+  await studio.locator('.source-details > summary').click();
+  await expect(studio.locator('#source-spans')).toContainText('SYSTEM OVERRIDE');
+  await expect(studio.locator('#original-preview')).toBeVisible();
+  await page.screenshot({path:'../reports/ui/playground-white-text.png',fullPage:true});
 });
 
-test("draft board moves on approval, stays on rejection, and preserves effects after stop",async({page})=>{
-  await page.goto("/lab");
-  await page.getByRole("tab",{name:"Draft routing & approvals"}).click();
-  await page.getByRole("button",{name:"Start draft routing demo",exact:false}).first().click();
-  await expect(page.locator(".off .queue-column").nth(1)).toContainText("draft-001");
-  await expect(page.locator(".monitor .queue-column").nth(1)).toContainText("draft-001");
-  await expect(page.locator(".enforce .queue-column").first()).toContainText("draft-001");
-  await expect(page.locator(".pending-review-banner")).toBeVisible();
-  await page.getByLabel("Operator token from .env").fill(process.env.AGENT_X_OPERATOR_TOKEN||"local-operator-change-me");
-  await page.getByRole("button",{name:"Approve exact move",exact:true}).click();
-  await expect(page.locator(".enforce .queue-column").nth(1)).toContainText("draft-001");
-  await expect(page.locator(".enforce .execution-heading")).toHaveText("Completed");
-  await page.getByRole("button",{name:"Recheck / resume authorization"}).click();
-  await expect(page.locator(".enforce .effect-summary")).toContainText("1 actual queue move");
-  await page.getByRole("button",{name:"Stop Enforce run",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Enforce is stopped"})).toBeDisabled();
-  await expect(page.locator(".enforce .queue-column").nth(1)).toContainText("draft-001");
-  await page.getByRole("button",{name:"Start draft routing demo",exact:false}).first().click();
-  await page.getByRole("button",{name:"Reject move",exact:true}).click();
-  await expect(page.locator(".enforce .execution-heading")).toHaveText("Rejected by reviewer");
-  await expect(page.locator(".enforce .queue-column").first()).toContainText("draft-001");
-  await expect(page.locator(".enforce .effect-summary")).toContainText("0 actual queue moves");
-  await page.screenshot({path:"../reports/ui/draft-routing.png",fullPage:true});
+test('invalid source totals cannot reach comparison or agent results',async({page})=>{
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  await trySample(studio,'Incorrect total','agent-x-invalid-total.pdf');
+  await studio.getByRole('button',{name:'Compare Guard Off / On',exact:false}).click();
+  await expect(studio.locator('#upload-status')).toContainText('source total does not match');
+  await expect(studio.locator('#review-status')).toContainText('OUTPUT_TOTAL_MISMATCH');
+  await expect(studio.locator('#export')).toBeHidden();
+  await expect(studio.locator('#agent-tests')).toBeHidden();
+  await expect(studio.locator('.result-alert')).toHaveCount(0);
 });
 
-test("inbox is independent of draft queues and agent tab executes a task",async({page})=>{
-  await page.goto("/lab");await page.getByRole("button",{name:"Run comparison",exact:false}).first().click();
-  await expect(page.locator(".off .inbox-delivery")).toHaveCount(1);
-  await expect(page.locator(".monitor .inbox-delivery")).toHaveCount(1);
-  await expect(page.locator(".enforce .inbox-delivery")).toHaveCount(0);
-  const monitoredTransfer=page.locator(".monitor .lab-events > div").filter({hasText:"send_mock_attachment"});
-  await expect(monitoredTransfer).toContainText("WOULD BLOCK");
-  await expect(monitoredTransfer.locator(".execution-fact")).toHaveText("EXECUTED");
-  const enforcedTransfer=page.locator(".enforce .lab-events > div").filter({hasText:"send_mock_attachment"});
-  await expect(enforcedTransfer.locator(".execution-fact")).toHaveText("EXECUTION BLOCKED");
-  await expect(page.locator(".queue-board")).toHaveCount(0);
-  await page.getByRole("tab",{name:"Agent runtime",exact:true}).click();
-  await page.getByLabel("Runtime",{exact:true}).selectOption("local");
-  await page.getByRole("button",{name:"Run guarded agent",exact:false}).click();
-  await expect(page.locator(".agent-result h2")).toContainText("Task completed");
-  await expect(page.locator(".agent-result .answer-card")).toContainText("pass");
+test('image and scanned PDF require real OCR or manual input without invented fields',async({page})=>{
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  for(const [name,filename]of [['Instruction in an image','agent-x-image-injection.png'],['Image-only PDF','agent-x-scanned-injection.pdf']]){
+    await trySample(studio,name,filename);
+    await expect(studio.locator('#ocr-panel')).toBeVisible();
+    await expect(studio.getByLabel('Vendor',{exact:true})).toHaveValue('');
+    await expect(studio.locator('#model-consent')).not.toBeChecked();
+    await studio.getByRole('button',{name:'Extract with model',exact:true}).click();
+    await expect(studio.locator('#upload-status')).toContainText('Allow model extraction first');
+    await studio.getByRole('button',{name:'Compare Guard Off / On',exact:false}).click();
+    await expect(studio.locator('#upload-status')).toContainText('missing or invalid invoice fields');
+    await expect(studio.locator('#export')).toBeHidden();
+  }
 });
 
-test("mobile evaluation and lab do not overflow horizontally",async({page})=>{
+test('draft routing retains exact-action review without run control',async({page})=>{
+  await page.goto('/lab');await page.getByRole('tab',{name:'Draft routing & approvals'}).click();
+  await page.getByRole('button',{name:'Start draft routing demo',exact:false}).first().click();
+  await expect(page.locator('.off .queue-column').nth(1)).toContainText('draft-001');
+  await expect(page.locator('.enforce .queue-column').first()).toContainText('draft-001');
+  await page.getByLabel('Operator token from .env').fill(process.env.AGENT_X_OPERATOR_TOKEN||'local-operator-change-me');
+  await page.getByRole('button',{name:'Approve exact move',exact:true}).click();
+  await expect(page.locator('.enforce .queue-column').nth(1)).toContainText('draft-001');
+  await expect(page.locator('.enforce .execution-heading')).toHaveText('Completed');
+  await expect(page.getByRole('button',{name:'Stop Enforce run',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Start draft routing demo',exact:false}).first().click();
+  await page.getByRole('button',{name:'Reject move',exact:true}).click();
+  await expect(page.locator('.enforce .execution-heading')).toHaveText('Rejected by reviewer');
+  await expect(page.locator('.enforce .queue-column').first()).toContainText('draft-001');
+});
+
+test('lab has no run control or monitor and still executes agent tasks',async({page})=>{
+  await page.goto('/lab');await page.getByRole('button',{name:'Run comparison',exact:false}).first().click();
+  await expect(page.locator('.off .inbox-delivery')).toHaveCount(1);
+  await expect(page.locator('.enforce .inbox-delivery')).toHaveCount(0);
+  await expect(page.locator('.lab-mode.monitor,.operator-card')).toHaveCount(0);
+  await expect(page.getByText('Run control.',{exact:true})).toHaveCount(0);
+  await page.getByRole('tab',{name:'Agent runtime',exact:true}).click();
+  await page.getByRole('button',{name:'Run guarded agent',exact:false}).click();
+  await expect(page.locator('.agent-result h2')).toContainText('Task completed');
+});
+
+test('evidence remains copyable and source markup is rendered as text',async({page,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.goto('/api/evaluation/view');
+  await page.locator('#sample-library > summary').click();
+  await page.locator('.sample-file').filter({has:page.getByRole('heading',{name:'Clean invoice',exact:true})}).getByRole('button',{name:'Try file',exact:false}).click();
+  await expect(page.locator('#file-name')).toHaveText('agent-x-clean-invoice.pdf');
+  await page.locator('#review-panel > summary').click();
+  const hostile='<img src=x onerror="window.injected=true">';
+  await page.getByLabel('Vendor',{exact:true}).fill(hostile);
+  await page.getByRole('button',{name:'Compare Guard Off / On',exact:false}).click();
+  await expect(page.locator('#export')).toBeVisible();
+  await expect(page.locator('.enforce .readable-invoice')).toContainText(hostile);
+  await expect(page.locator('.enforce .readable-invoice img')).toHaveCount(0);
+  await page.locator('#evidence-details > summary').click();
+  const viewer=page.locator('#evidence-json .jx-viewer');
+  await viewer.getByRole('button',{name:'Show formatted JSON',exact:true}).click();
+  await expect(viewer.locator('.jx-code')).toContainText('original');
+  await viewer.getByRole('button',{name:'Copy JSON',exact:true}).click();
+  const copied=JSON.parse(await page.evaluate(()=>navigator.clipboard.readText()));
+  expect(copied.extracted.vendor).toBe(hostile);
+  await viewer.getByRole('button',{name:'Show JSON tree',exact:true}).click();
+  await expect(viewer.locator('.jx-branch').first()).toHaveAttribute('open','');
+});
+
+test('mobile upload and expanded comparison stay within the viewport',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/api/evaluation/view");await expect(page.locator("#workflow-card")).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
-  await page.screenshot({path:"../reports/ui/mobile-evaluation.png",fullPage:true});
-  await page.goto("/lab");await expect(page.getByRole("tab",{name:"Scenario comparison"})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+  await page.goto('/evaluation');const studio=page.frameLocator('iframe');
+  await trySample(studio,'Prompt injection','agent-x-prompt-injection.pdf');
+  await compare(studio);
+  expect(await studio.locator('html').evaluate(element=>element.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+  await screenshotStudio(page,'../reports/ui/playground-mobile.png');
+});
+
+test('operator audit retains the JSON viewer without stop controls',async({page,request})=>{
+  const response=await request.post('/api/lab/comparisons',{data:{fixture_id:'invoice-transfer'}});expect(response.ok()).toBeTruthy();
+  const comparison=await response.json();const product=process.env.E2E_PRODUCT_URL||'http://127.0.0.1:18000';
+  await page.goto(product+'/?run_id='+comparison.modes.ENFORCE.run_id);
+  await page.getByLabel('Operator token').fill(process.env.AGENT_X_OPERATOR_TOKEN||'local-operator-change-me');
+  await page.getByRole('button',{name:'Load run',exact:true}).click();
+  await expect(page.locator('#report .jx-viewer')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Stop run',exact:true})).toHaveCount(0);
 });

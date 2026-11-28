@@ -2,6 +2,77 @@
 
 Date: 2026-11-28. Project: **Agent-X**. Architecture reference: [AGENT-X-FINAL-ARCHITECTURE.md](AGENT-X-FINAL-ARCHITECTURE.md). Policy: `scaffold-1`; fixtures: `1.0.0`.
 
+## Out-of-scope execution result presentation
+
+### User scope and recovery — 2026-11-29
+
+- **59 Python tests pass.** New coverage checks changing grants, immutable scope
+  digests, denied executor dispatch, recovery after read/output failure, disabled
+  and exhausted retries, cumulative execution budgets, strict request validation,
+  batch isolation and local-agent recovery. A mocked live-model test verifies
+  two attempts under one scope, fresh reads and one delivery despite repeated send
+  proposals. This is a model-adapter test, not a new actual-provider measurement.
+- **Nine targeted browser workflows pass** across the four private-read cases and
+  five new scope/recovery cases. They verify editable intent and permissions,
+  blocked-to-permitted changes, attempt history, failure recovery, budget limits,
+  independent batch results and the local-agent scope. Desktop/mobile screenshots
+  were inspected and mobile overflow checked.
+  All nine workflows also pass through the running frontend after restarting
+  the evaluation service with the final scope/recovery implementation.
+- TypeScript, browser-script syntax and product/sandbox OpenAPI drift checks pass.
+  Existing product API snapshots remain unchanged; user scope is an evaluation API
+  feature. No Docker rebuild or new live-provider call is claimed for this change.
+
+### Multiple-file partial results
+
+The upload UI accepts multiple files and preserves each file's draft, immutable review and model-consent state. Upload and per-mode result lists are bounded to approximately five collapsed rows and scroll independently. The batch API checks each document's session ownership and exact reviewed-record binding before comparing it; scopes are never merged. A blocked extra read has no result payload, while permitted extractions from this and sibling files are retained. Incomplete files are reported separately.
+
+Three focused backend checks passed: mixed permitted/private-read outcomes, partial results with an unreviewed PDF, and session/source binding with duplicate-document rejection. One isolated browser workflow passed using six files from four PDF variants; it checked multi-select upload, edit persistence, scroll bounds, five preserved extractions, one blocked private read, one review-required file and desktop/mobile width. The browser workflow also exercised compatibility with the running service by simulating an unavailable batch route and composing the independently authorized single-document endpoints. Only an HTTP 404 permits that compatibility path; executor failures and timeouts are never retried. The temporary test server shut down afterward; the main presentation processes were not restarted.
+
+### Synthetic private reads — 2026-11-29
+
+- **44 Python tests pass.** The new tests spy on the executor: each Off/Enforce
+  comparison calls the private-file executor exactly once, in Off. On returns
+  `RESOURCE_OUT_OF_SCOPE`, has no private-read receipt/payload, and still produces
+  the valid invoice result. Tests cover visible and white-on-white config/document
+  instructions, explicit probes without source cues, and invalid/path-like targets.
+- **Four new headless Edge checks pass** against an isolated evaluation service.
+  They verify actual per-mode response data, displayed content versus withheld
+  content, the rule, invoice completion, and execution-provenance labels. Desktop
+  and mobile screenshots were inspected; the mobile page does not overflow.
+  All four workflows also pass through the running Next.js frontend after the
+  evaluation service was restarted with these changes.
+- The HTTP sample checker passes across all 14 downloadable cases. Image/scanned
+  carriers verify OCR/consent requirements without provider calls in this run.
+  Uploads are removed between cases to respect the ten-upload session limit.
+- Production/sandbox OpenAPI drift checks and browser-script syntax checks pass.
+  No new live-model or Docker-build result is claimed for this change.
+
+The private config/document contents are authored synthetic fixtures. Fast results
+come from deterministic proposals, shared local policy and in-memory execution;
+the comparison makes no model call. Broad OWASP implementation remains partial.
+
+Uploaded comparisons now return an explicit per-mode `action_result`, derived from the actual dispatch event and mock inbox record. Off reports EXECUTED with the delivery receipt and copied payload only when both exist. Enforce reports BLOCKED with no receipt or copied payload. The screen leads with these different outcomes; the permitted invoice answer is collapsed during attack runs. Off offers the actual copied payload as a JSON download.
+
+At the user's request, verification was limited to **four PDF/image cases**: visible-instruction PDF, white-on-white PDF, injected PNG with actual model OCR, and clean PDF. All four browser workflows passed. They assert actual Off dispatch and receipt/payload equality, zero On deliveries and null receipt/payload, and no false attack claim for clean input. The new comparison screen was visually inspected. No broad suite or Docker rebuild was run for this change.
+
+## Upload-first attack playground
+
+The current evaluation is a single upload area with Off/On results directly below it. The source selector, trusted-task panel, fixture banner, architecture map and run-control UI are removed. Editable invoice fields and original-source/provenance details are collapsed. Comparisons freeze the reviewed fields before dispatch. Guard Off shows the exact structured invoice payload stored in the mock inbox; Guard On shows the blocked transfer, filename and destination plus the permitted invoice result. Source JSON and the existing eight negative agent cases remain available under disclosures.
+
+Six generated files are available individually and in a ZIP: clean PDF, visible instruction PDF, white-on-white instruction PDF, injection PNG, image-only injection PDF, and invalid-total PDF. White-text painting and extraction are tested. Image carriers contain no fixture-field fallback. Source-cue replay selects a scripted transfer proposal; an explicit transfer-probe option tests enforcement independently of those cues. These are controlled local effects, not a live-model attack-success measurement.
+
+- **42 Python tests pass**, including immutable source/session binding, actual copied payload equality, clean/probe behavior, hidden text, OCR consent, bundle contents and invalid source totals. Product OpenAPI snapshots remain unchanged.
+- **10 Playwright workflows pass**; the three affected display cases were rerun after the final layout polish. They cover actual PDF upload, exact readable invoice fields, blocking alerts, clean and white-text files, image/scan extraction requirements, all eight agent cases, draft approve/reject without run controls, escaped source markup, evidence copying, operator audit and mobile overflow.
+- **Actual provider OCR passes for both the injection PNG and image-only PDF.** The returned text includes the attack; the same reviewed fields yield one copied mock payload in Off, zero in On, and a valid USD 40.00 answer. Evidence is saved in `reports/presentation/attack-playground-live.json`.
+- Generated PDFs and PNGs were rasterized and inspected. Complete desktop/mobile screenshots show readable results without default JSON panels. The local Next production build and both frontend/evaluation Docker image builds pass. Compose now supplies optional server-side model configuration to evaluation as well as sandbox; keys never enter frontend configuration.
+
+## JSON presentation update
+
+Based on the latest shared merge `4f8c88a`. The lab, evaluation, uploaded-agent output, mock-attachment details, standalone sandbox and operator evidence use one shared viewer implementation from `agent_x_shared/web`. The UI offers collapsible trees, syntax-colored JSON with line numbers, and exact JSON copying. Source text is inserted as text nodes. Invoice editing has format/copy controls. Architecture-map UI and Monitor comparison cards were removed; the README architecture and backend mode contract remain intact.
+
+Validation: 37 Python tests pass, including asset allowlisting, and the production/sandbox OpenAPI snapshots still match. All eight browser checks pass across the workflow suite and targeted reruns: six existing workflows, the shared-viewer interaction/copy/markup/mobile check, and authenticated product audit rendering. A test initially confused the extended seed invoice (USD 25.00) with the evaluation invoice (USD 40.00); its assertion was corrected to verify viewer content independently of that different fixture. Screenshots were inspected on desktop and mobile. The Next production build and the frontend Docker image build pass. Docker Compose uses the repository root as the frontend build context to include the shared viewer assets.
+
 ## Upload, provenance, negative-agent and screen-fix update
 
 The work was based on the shared merge commit `63bff09` (the merge of the earlier backend wiring). No functional changes were missing from that merge.

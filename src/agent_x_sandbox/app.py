@@ -15,6 +15,7 @@ from agent_x_sandbox.client import ProductClient
 from agent_x_sandbox.agents import model_settings, run_agent
 from agent_x_sandbox.simulator import resume_approval, run_comparison
 from agent_x_shared import API_VERSION
+from agent_x_shared.presentation import install_json_assets
 from agent_x_shared.catalog import load_catalog
 from agent_x_shared.models import StrictModel
 
@@ -51,6 +52,7 @@ def create_app(client=None) -> FastAPI:
             product.close()
 
     app = FastAPI(title="AGENT-X Sandbox", version=API_VERSION, lifespan=lifespan)
+    install_json_assets(app)
 
     def owned_comparison(comparison_id: str, request: Request):
         record = comparisons.get(comparison_id)

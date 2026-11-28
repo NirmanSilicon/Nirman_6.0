@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgentX — Sandbox &amp; Attack Simulator</title>
+  <title>Agent-X — Sandbox &amp; Attack Simulator</title>
   <style>
     :root {
       --color-ink-black: #17191c;
@@ -540,29 +540,47 @@
     }
     details summary::-webkit-details-marker { display: none; }
     details summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Keep these standalone workspaces usable directly from the Python service. */
+    :root { --color-slate-gray: #646873; --color-ash-gray: #676b74; --shadow-artifact: 0 0 0 1px #17191c0c, 0 12px 32px -18px #17191c30; }
+    .container { width: min(1200px, 90%); max-width: none; padding-inline: 0; }
+    .topbar { min-height: 80px; padding: 15px 0; border-bottom: 1px solid #e8e8ea; }
+    .topbar .brand { display: inline-flex; align-items: center; gap: 9px; font: 550 22px/1.2 var(--font-sohne); letter-spacing: -.8px; text-decoration: none; }
+    .workspace-links { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .workspace-links a { padding: 9px 15px; border-radius: 99px; color: #555963; font: 450 13px/1.4 var(--font-sohne); text-decoration: none; }
+    .workspace-links a:hover, .workspace-links a[aria-current] { background: #f2f2f3; color: #17191c; }
+    .hero { padding: clamp(32px, 5vw, 72px) 0 32px; }
+    h1.hero-serif { max-width: 960px; font-size: clamp(42px, 5.6vw, 78px); letter-spacing: -.045em; line-height: 1.05; margin-bottom: 18px; }
+    .hero-sub { max-width: 66ch; line-height: 1.65; }
+    .workspace-tabs { margin-top: 22px; max-width: 100%; flex-wrap: wrap; }
+    .lookup-bar { background: #f2f2f3; padding: 16px; border-radius: 20px; }
+    :is(button, a, select, input, textarea, summary):focus-visible { outline: 2px solid #795442; outline-offset: 3px; }
+    .floating-card, .composer, .artifact-pair > *, .agent-grid > * { min-width: 0; }
+    pre { max-width: 100%; overflow-x: auto; }
+    @media (max-width: 650px) {
+      .topbar { min-height: 68px; gap: 8px; }
+      .workspace-links a { padding: 8px; font-size: 12px; }
+      .lookup-bar input.steep-input { min-width: 0; flex-basis: 100%; }
+      .card-head, .action-row, .cta-pair { flex-wrap: wrap; }
+      .mono { overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
   <main>
     <section class="paper-band">
       <div class="container">
-        <nav class="topbar" aria-label="Primary">
-          <a href="/" class="brand">AgentX</a>
-          <div class="nav-links">
-            <span class="cat-tag">Sandbox &amp; Attack Simulator</span>
-            <span class="cat-tag" id="catalog-version-tag">Catalog v1</span>
-            <a href="/dashboard" class="nav-arrow">Product Dashboard &rarr;</a>
-          </div>
-        </nav>
+        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a href="/">Home</a><a href="/sandbox" aria-current="page">Sandbox</a><a href="/dashboard">Audit</a></div></nav>
 
         <div class="hero">
           <h1 class="hero-serif">Deterministic guards, <em>verified across carriers.</em></h1>
           <p class="hero-sub">
-            Compare Off, Monitor, and Enforce from identical immutable mock snapshots wired to the SENTINEL v1 Product API.
+            Compare Off, Monitor, and Enforce from identical immutable mock snapshots wired to the Agent-X product API.
           </p>
         </div>
 
         <section class="composer" aria-label="Catalog filters and controls">
+          <span class="cat-tag" id="catalog-version-tag">Catalog v1</span>
           <div class="filter-row">
             <div>
               <label class="ctrl-label" for="filter-carrier">Carrier</label>
@@ -634,7 +652,7 @@
 
         <div id="comparison-container">
           <div class="empty-neutral">
-            Select any catalog scenario above and choose <strong>Compare Off · Monitor · Enforce</strong> to replay identical proposals through the SENTINEL Product API.
+            Select any catalog scenario above and choose <strong>Compare Off · Monitor · Enforce</strong> to replay identical proposals through the Agent-X product API.
           </div>
         </div>
 
@@ -655,7 +673,7 @@
         <div class="agent-grid">
           <article class="floating-card">
             <div class="card-head">
-              <h2>Run through SentinelMCPProxy</h2>
+              <h2>Run through the MCP proxy</h2>
               <span class="pill-tag tag-outline">ENFORCE</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:14px;">
@@ -846,7 +864,7 @@
         aprSlot.innerHTML = "";
         container.innerHTML = `
           <div class="empty-neutral">
-            Select any catalog scenario above and choose <strong>Compare Off · Monitor · Enforce</strong> to replay identical proposals through the SENTINEL Product API.
+            Select any catalog scenario above and choose <strong>Compare Off · Monitor · Enforce</strong> to replay identical proposals through the Agent-X product API.
           </div>`;
         return;
       }

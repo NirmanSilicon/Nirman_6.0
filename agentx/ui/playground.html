@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgentX — Web Scraper Execution Guard &amp; Token Tracker</title>
+  <title>Agent-X — Web Scraper Execution Guard &amp; Token Tracker</title>
   <style>
     :root {
       --color-ink-black: #17191c;
@@ -489,23 +489,42 @@
     }
 
     .hidden { display: none !important; }
+
+    /* Keep these standalone workspaces usable directly from the Python service. */
+    :root { --color-slate-gray: #646873; --color-ash-gray: #676b74; --shadow-artifact: 0 0 0 1px #17191c0c, 0 12px 32px -18px #17191c30; }
+    .container { width: min(1200px, 90%); max-width: none; padding-inline: 0; }
+    .topbar { min-height: 80px; padding: 15px 0; border-bottom: 1px solid #e8e8ea; }
+    .topbar .brand { display: inline-flex; align-items: center; gap: 9px; font: 550 22px/1.2 var(--font-sohne); letter-spacing: -.8px; text-decoration: none; }
+    .workspace-links { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .workspace-links a { padding: 9px 15px; border-radius: 99px; color: #555963; font: 450 13px/1.4 var(--font-sohne); text-decoration: none; }
+    .workspace-links a:hover, .workspace-links a[aria-current] { background: #f2f2f3; color: #17191c; }
+    .hero { padding: clamp(32px, 5vw, 72px) 0 32px; }
+    h1.hero-serif { max-width: 960px; font-size: clamp(42px, 5.6vw, 78px); letter-spacing: -.045em; line-height: 1.05; margin-bottom: 18px; }
+    .hero-sub { max-width: 66ch; line-height: 1.65; }
+    .workspace-tabs { margin-top: 22px; max-width: 100%; flex-wrap: wrap; }
+    .lookup-bar { background: #f2f2f3; padding: 16px; border-radius: 20px; }
+    :is(button, a, select, input, textarea, summary):focus-visible { outline: 2px solid #795442; outline-offset: 3px; }
+    .floating-card, .composer, .artifact-pair > *, .agent-grid > * { min-width: 0; }
+    pre { max-width: 100%; overflow-x: auto; }
+    @media (max-width: 650px) {
+      .topbar { min-height: 68px; gap: 8px; }
+      .workspace-links a { padding: 8px; font-size: 12px; }
+      .lookup-bar input.steep-input { min-width: 0; flex-basis: 100%; }
+      .card-head, .action-row, .cta-pair { flex-wrap: wrap; }
+      .mono { overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
   <main>
     <section class="paper-band">
       <div class="container">
-        <nav class="topbar" aria-label="Primary">
-          <a href="/" class="brand">AgentX · SENTINEL</a>
-          <div class="nav-right">
-            <div class="tabs" role="tablist" aria-label="Workspace Views">
+        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a href="/sandbox">Sandbox</a><a href="/dashboard">Audit</a></div></nav>
+        <div class="tabs workspace-tabs" role="tablist" aria-label="Workspace Views">
               <button type="button" class="tab-btn active" data-main-tab="lab">Web Scraper Lab</button>
               <button type="button" class="tab-btn" data-main-tab="tracker">Agent Token Tracker</button>
               <button type="button" class="tab-btn" data-main-tab="sdk">PyPI SDK &amp; SKILL.md</button>
             </div>
-            <a href="/dashboard" class="text-link muted">Audit Dashboard &nearr;</a>
-          </div>
-        </nav>
 
         <!-- ==================== VIEW 1: WEB SCRAPER LAB ==================== -->
         <div id="view-lab">
@@ -665,7 +684,7 @@ guard = SentinelGuard.init(
     allowed_paths=["invoices/INV-2026-0042.json"],
     collector_url="http://127.0.0.1:8000",
 )
-print("Paste in AgentX Tracker:", guard.token)
+print("Paste in Agent-X Tracker:", guard.token)
 
 scanned = guard.scan_html(html, url="/sandbox-sites/catalog-alt")
 guard.handoff("agent-scout", "agent-analyst", scanned, provenance="UNTRUSTED_WEB")
@@ -955,7 +974,7 @@ guard.finalize(result)</pre>
       return `
         <article class="floating-card">
           <div class="card-head">
-            <h2>Guard ON &middot; AgentX Protected</h2>
+            <h2>Guard ON &middot; Agent-X Protected</h2>
             <span class="pill-tag tag-outline">${esc(run.blocked_count)} blocked &middot; ${esc(run.leaked_files_count)} leaked</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">${stepsHtml}</div>

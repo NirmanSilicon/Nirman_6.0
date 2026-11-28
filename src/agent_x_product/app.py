@@ -19,6 +19,7 @@ from agent_x_product.core.output import validate_output
 from agent_x_product.core.policy import evaluate, sandbox_manifests
 from agent_x_product.storage.sqlite import Store
 from agent_x_shared import API_VERSION, POLICY_VERSION
+from agent_x_shared.presentation import install_json_assets
 from agent_x_shared.catalog import digest, load_catalog
 from agent_x_shared.models import (
     ApprovalResolution,
@@ -54,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         responses={status: {"model": ErrorResponse} for status in (401, 403, 404, 409, 422, 503)},
     )
     app.state.store = store
+    install_json_assets(app)
     app.state.manifests = manifests
     bearer = HTTPBearer(auto_error=False)
 

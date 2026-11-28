@@ -11,6 +11,30 @@
 .page h3 {font-size:clamp(25px,2.3vw,36px);line-height:1.16;letter-spacing:-.03em;margin-bottom:12px}
 .page p,.figure figcaption span {color:var(--muted);font-size:16px;line-height:1.65;margin:0}
 .hero p {max-width:490px}
+.page {overflow-x:clip}
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -80px calc((100% - 100vw) / 2) 0;
+  background:
+    radial-gradient(ellipse 36% 56% at 60% 56%, #fbd6c5 0%, transparent 100%),
+    radial-gradient(ellipse 44% 65% at 36% 49%, #ece6f1 0%, transparent 100%),
+    radial-gradient(ellipse 63% 58% at 62% 83%, #fbefda 0%, transparent 100%),
+    linear-gradient(118deg, #eff3f8, #fbf5f1 70%, #faf9f8);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+.nav {position:relative;z-index:1}
+.figure {box-shadow:0 18px 42px -28px #5d2a1a50}
+.hero .figure {background:rgba(255,255,255,.86)}
+@media(max-width:800px){
+  .hero::before {mask-image:linear-gradient(to bottom,#000 42%,transparent 94%)}
+}
 .actions {gap:10px;margin-top:30px;flex-wrap:wrap}
 .figure {margin:0;border-radius:24px;background:var(--mist);padding:24px;overflow:hidden}
 .figureTop {justify-content:space-between;gap:10px;font-size:12px}
@@ -43,6 +67,10 @@
 .explore a:hover {text-decoration:none}
 .explore a:hover h3 {text-decoration:underline}
 .foot {padding:40px 0;gap:8px;font-weight:500}
+.formats {margin:0}
+.formats dt {font:400 26px var(--serif);border-top:1px solid var(--line);padding-top:18px}
+.formats dd {margin:6px 0 22px;color:var(--muted);line-height:1.65}
+.story + .explore {margin-top:clamp(48px,7vw,96px)}
 @media(max-width:800px){
 .hero,.inner,.chapter {grid-template-columns:1fr;gap:32px}
 .stage {height:265px}
