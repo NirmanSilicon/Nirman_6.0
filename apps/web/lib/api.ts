@@ -71,9 +71,20 @@ async function request<T>(path: string, init: RequestInit = {}, allowRetry = tru
   }
 
   const isAuthEndpoint = path.startsWith("/api/v1/auth/");
-  if (response.status === 401 && allowRetry && !isAuthEndpoint) {
-    const refreshed = await refreshSession();
-    if (refreshed) return request<T>(path, init, false);
+
+  // --- Offline / demo mode fallback ---
+  // When the backend is reachable but unauthenticated (401) or down (5xx),
+  // serve preview mock data for GET requests so the UI remains useful.
+  if (isGet && !isAuthEndpoint) {
+    if (response.status === 401) {
+      // Try a token refresh once; if that also fails, use mock data.
+      if (allowRetry) {
+        const refreshed = await refreshSession();
+        if (refreshed) return request<T>(path, init, false);
+      }
+      const mock = getMockResponse(path);
+      if (mock !== undefined) return mock as T;
+    }
   }
 
   const text = await response.text();
@@ -91,7 +102,7 @@ async function request<T>(path: string, init: RequestInit = {}, allowRetry = tru
       | { error?: { code?: string; message?: string; details?: Array<{ field?: string | null; reason: string }> } }
       | null;
 
-    // Only fall back to preview data when Next.js proxy fails to reach offline backend (no JSON error envelope)
+    // Fall back to preview data when backend is unreachable (5xx without JSON error envelope)
     const isOfflineProxyFailure =
       isGet && response.status >= 500 && !envelope?.error;
     if (isOfflineProxyFailure) {
