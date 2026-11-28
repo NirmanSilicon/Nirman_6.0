@@ -102,14 +102,12 @@ Environment: Python `3.14.7`, `Microsoft Windows NT 10.0.26300.0`, `DocuReady\.v
    - Result: `98 passed in 21.13s` (exit `0`).
 2. **A4 regression suite (`tests/test_a4_pack_default_pipeline.py`):**
    - Result: `10/10 passed` (verified inside focused run `task-282`).
-3. **Full suite (prior to final `test_desktop_sidecar_protocol.py` + `test_mobile_ui.py` test updates):**
+3. **Full suite (final `7b230d9` state):**
    - `pytest -p no:cacheprovider -q --tb=short`
-   - Result: `992 passed, 18 failed, 22 skipped, 1 warning in 554.36s` (exit `1`).
-   - Breakdown of the 18 failures: 14 pre-existing `hin.traineddata`/`ori.traineddata` missing-tessdata failures, 3 legacy-default test expectations (`test_desktop_sidecar_protocol.py::test_audit_packet_full_synthetic_parity` and 2 `test_mobile_ui.py` assertions — subsequently updated and verified), and 1 pre-existing OSD OCR test (`test_loop02_orientation_assurance.py::test_two_tier_osd_recovery_accuracy`).
-4. **Post-update targeted verification (`test_desktop_sidecar_protocol.py`, `test_mobile_ui.py`, `test_loop02_orientation_assurance.py::test_two_tier_osd_recovery_accuracy`):**
-   - Result: `26 passed, 1 failed` (`test_desktop_sidecar_protocol.py` and `test_mobile_ui.py` all passed; only `test_two_tier_osd_recovery_accuracy` failed).
-5. **Loop 08 desktop workflow integrity (`tests/test_loop08_desktop_workflow_integrity.py`):**
-   - Result: `4 passed in 46.85s` (exit `0`).
+   - Result: `996 passed, 14 failed, 22 skipped, 1 warning in 144.03s` (exit `1`).
+   - Breakdown: `986` pre-A4 passing tests + `10` new `test_a4_pack_default_pipeline.py` tests = `996 passed`; `0` A4 regressions; `test_loop02_orientation_assurance.py::test_two_tier_osd_recovery_accuracy` passed; all `14` failures are the exact pre-existing missing `hin.traineddata`/`ori.traineddata` environmental failures.
+4. **Focused A4 verification suite (`12` test files):**
+   - Result: `153 passed in 18.14s` (exit `0`).
 
 ---
 
