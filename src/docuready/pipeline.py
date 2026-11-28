@@ -6,17 +6,23 @@ Connects file ingestion, field extraction, validation, and document replacement.
 from __future__ import annotations
 import os
 import time
+import warnings
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple, Union
 from docuready.domain.models import (
     DocumentType, ExtractedDocument, AuditResult, FindingStatus
 )
 from docuready.ingest.extractor import DocumentExtractor, detect_document_type, get_slot_ocr_langs
+from docuready.rules.engine import PackExecutionEngine
+from docuready.rules.loader import PackLoadError
 from docuready.rules.validator import DocuReadyValidator, SchemeConfig
 from docuready.report.redact import get_safe_logger
 
 Tuple_Audit = Tuple[AuditResult, Dict[DocumentType, ExtractedDocument]]
 logger = get_safe_logger("docuready.pipeline")
+
+_DEFAULT_PACK_DIR = Path(__file__).resolve().parents[2] / "packs" / "generic.demo"
 
 
 class AuditPipeline:
@@ -26,11 +32,27 @@ class AuditPipeline:
         audit_date: Optional[date] = None,
         as_of: Optional[date] = None,
         pack: Optional[Any] = None,
+        pack_dir: Optional[Union[Path, str]] = None,
+        allow_draft: bool = False,
+        use_legacy_validator: bool = False,
     ):
         if as_of is not None and audit_date is not None and as_of != audit_date:
             raise ValueError(
                 f"Conflicting as_of ({as_of}) and audit_date ({audit_date}) provided"
             )
+        if use_legacy_validator and (pack is not None or pack_dir is not None):
+            raise ValueError(
+                "Conflicting execution modes: cannot combine use_legacy_validator=True with pack or pack_dir"
+            )
+        if pack is not None and pack_dir is not None:
+            raise ValueError(
+                "Conflicting pack inputs: provide either pack or pack_dir, not both"
+            )
+        if scheme_config is not None and (pack is not None or pack_dir is not None):
+            raise ValueError(
+                "Conflicting execution modes: cannot combine legacy scheme_config with pack or pack_dir"
+            )
+
         env_as_of = os.environ.get("DOCUREADY_AS_OF")
         if as_of is not None or audit_date is not None:
             effective_as_of = as_of or audit_date
@@ -41,12 +63,37 @@ class AuditPipeline:
 
         self.as_of = effective_as_of
         self.audit_date = effective_as_of
-        self.pack = pack
         self.extractor = DocumentExtractor()
-        self.validator = DocuReadyValidator(
-            scheme_config=scheme_config,
-            as_of=self.as_of,
-        )
+
+        if use_legacy_validator or scheme_config is not None:
+            if not use_legacy_validator and scheme_config is not None:
+                warnings.warn(
+                    "Passing scheme_config without use_legacy_validator=True is deprecated; "
+                    "select legacy mode explicitly with use_legacy_validator=True.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
+            self.execution_mode = "legacy"
+            self.pack = None
+            self.engine: Optional[PackExecutionEngine] = None
+            self.validator: Union[PackExecutionEngine, DocuReadyValidator] = DocuReadyValidator(
+                scheme_config=scheme_config,
+                as_of=self.as_of,
+            )
+        else:
+            self.execution_mode = "pack"
+            if pack is not None:
+                self.engine = PackExecutionEngine(pack, allow_draft=allow_draft)
+            elif pack_dir is not None:
+                self.engine = PackExecutionEngine(pack_dir, allow_draft=allow_draft)
+            else:
+                if not _DEFAULT_PACK_DIR.is_dir():
+                    raise PackLoadError(
+                        f"Default scheme pack directory not found: {_DEFAULT_PACK_DIR}"
+                    )
+                self.engine = PackExecutionEngine(_DEFAULT_PACK_DIR, allow_draft=True)
+            self.pack = self.engine.pack
+            self.validator = self.engine
 
     def load_and_audit_packet(
         self,

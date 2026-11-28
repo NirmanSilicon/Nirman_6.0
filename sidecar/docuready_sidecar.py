@@ -192,7 +192,13 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
-        pipeline = AuditPipeline(as_of=effective_date)
+        pack_dir = params.get("pack_dir")
+        use_legacy = bool(params.get("use_legacy_validator", False))
+        pipeline = AuditPipeline(
+            as_of=effective_date,
+            pack_dir=pack_dir,
+            use_legacy_validator=use_legacy,
+        )
 
         # Stage 2: Extraction
         _write_frame(
