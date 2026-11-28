@@ -1,0 +1,6 @@
+{
+  "name": "RESQNET",
+  "description": "Offline-first disaster response, field reporting, nearby device exchange, and control-centre coordination platform.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

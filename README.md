@@ -1,21 +1,20 @@
-# resqnet
-Offline-first disaster information and resource management platform.
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-## Development
+# Run and deploy your AI Studio app
 
-```bash
-npm install
-npm run dev
-```
+This contains everything you need to run your app locally.
 
-Build the production site:
+View your app in AI Studio: https://ai.studio/apps/2a6936dc-f56f-4d26-b627-5b34eedb4d0e
 
-```bash
-npm run build
-npm run preview
-```
+## Run Locally
 
-## Contributers
-Arko Roy Chowdhury
-Subhankar Das Mohanty
-Monami Jana
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
