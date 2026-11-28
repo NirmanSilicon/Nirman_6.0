@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgentX — Attack Playground</title>
+  <title>AgentX — Web Scraper Execution Guard &amp; Token Tracker</title>
   <style>
     :root {
       --color-ink-black: #17191c;
@@ -41,7 +41,7 @@
     }
 
     .container {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -50,7 +50,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
       padding: 20px 0 12px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -60,23 +62,30 @@
       text-decoration: none;
     }
 
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
     .cat-tag { font-size: 13.5px; color: var(--color-ash-gray); }
 
     .paper-band {
       background: var(--color-paper-white);
-      padding-bottom: 48px;
+      padding-bottom: 44px;
     }
 
     .hero {
       padding: 12px 0 24px;
-      max-width: 780px;
+      max-width: 820px;
     }
 
     h1.hero-serif {
       margin: 0 0 8px;
       font-family: var(--font-signifier);
       font-weight: 400;
-      font-size: 56px;
+      font-size: 54px;
       line-height: 1.12;
       letter-spacing: -0.9px;
     }
@@ -84,7 +93,7 @@
     h1.hero-serif em { font-style: italic; }
 
     @media (max-width: 820px) {
-      h1.hero-serif { font-size: 40px; letter-spacing: -0.6px; }
+      h1.hero-serif { font-size: 38px; letter-spacing: -0.6px; }
     }
 
     .hero-sub {
@@ -93,36 +102,9 @@
       color: var(--color-slate-gray);
     }
 
-    .template-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .tpl-pill {
-      height: 36px;
-      padding: 0 15px;
-      border-radius: var(--radius-buttons);
-      border: 1px solid var(--color-hairline);
-      background: var(--color-mist-gray);
-      color: var(--color-ink-black);
-      font-family: var(--font-sohne);
-      font-size: 13.5px;
-      font-weight: 450;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tpl-pill:hover { background: #e7e7ea; }
-    .tpl-pill.active {
-      background: var(--color-ink-black);
-      color: var(--color-paper-white);
-      border-color: var(--color-ink-black);
-    }
-
     .workbench-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.9fr);
       gap: 24px;
       align-items: start;
       margin-bottom: 20px;
@@ -179,6 +161,7 @@
       font-size: 13.5px;
       font-weight: 450;
       cursor: pointer;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: var(--color-paper-white);
@@ -189,7 +172,7 @@
       display: block;
       font-size: 13px;
       color: var(--color-ash-gray);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     textarea.steep-area,
@@ -202,10 +185,10 @@
       color: var(--color-ink-black);
       font-family: var(--font-mono);
       font-size: 12.5px;
-      padding: 14px 16px;
+      padding: 12px 14px;
     }
 
-    textarea.steep-area { resize: vertical; line-height: 1.6; }
+    textarea.steep-area { resize: vertical; line-height: 1.55; }
 
     select.steep-select {
       height: 40px;
@@ -216,16 +199,34 @@
       border-color: transparent;
     }
 
-    .sample-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+    .site-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .site-grid { grid-template-columns: 1fr; }
+    }
+
+    .site-card {
+      border: 1px solid var(--color-hairline);
       background: var(--color-mist-gray);
       border-radius: var(--radius-inputs);
-      padding: 8px 12px;
-      font-size: 13.5px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background-color 120ms ease, border-color 120ms ease;
     }
+    .site-card:hover { background: #e8e8eb; }
+    .site-card.active {
+      background: var(--color-ink-black);
+      color: var(--color-paper-white);
+      border-color: var(--color-ink-black);
+    }
+    .site-card.active .muted { color: #b9bcc4; }
 
     .controls-footer {
       display: flex;
@@ -295,11 +296,18 @@
     }
     .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-    .vault-row {
+    .vault-row, .sample-row {
       background: var(--color-mist-gray);
       border-radius: var(--radius-inputs);
       padding: 10px 14px;
       font-size: 13px;
+    }
+
+    .sample-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .vault-top {
@@ -328,8 +336,8 @@
     }
     .tag-solid { background: var(--color-ink-black); color: var(--color-paper-white); }
     .tag-outline { background: transparent; color: var(--color-ink-black); border: 1px solid var(--color-ink-black); }
+    .tag-peach { background: var(--color-blush-peach); color: var(--color-sienna-brown); }
 
-    /* Pretty structured tables (replacing raw dark JSON blocks) */
     .pretty-card {
       background: var(--color-mist-gray);
       border-radius: var(--radius-inputs);
@@ -369,9 +377,9 @@
       border-radius: var(--radius-cards);
       padding: 18px 28px;
       display: grid;
-      grid-template-columns: 200px 1fr;
+      grid-template-columns: 210px 1fr;
       gap: 16px;
-      align-items: center;
+      align-items: start;
     }
     @media (max-width: 820px) {
       .peach-strip { grid-template-columns: 1fr; padding: 18px 20px; }
@@ -385,7 +393,7 @@
       word-break: break-word;
     }
 
-    /* Comparison Fog Band */
+    /* Fog Band */
     .fog-band {
       background: var(--color-fog-white);
       padding: 48px 0 64px;
@@ -433,6 +441,43 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .token-banner {
+      background: var(--color-paper-white);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-elevated);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 840px) {
+      .pipeline-grid { grid-template-columns: 1fr; }
+    }
+
+    .code-block {
+      margin: 0;
+      background: var(--color-ink-black);
+      color: var(--color-paper-white);
+      border-radius: var(--radius-inputs);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+      line-height: 1.5;
+      white-space: pre;
     }
 
     .empty-neutral {
@@ -451,126 +496,234 @@
     <section class="paper-band">
       <div class="container">
         <nav class="topbar" aria-label="Primary">
-          <a href="/" class="brand">AgentX</a>
-          <span class="cat-tag">Attack Playground · Sensitive Vault Guard</span>
+          <a href="/" class="brand">AgentX · SENTINEL</a>
+          <div class="nav-right">
+            <div class="tabs" role="tablist" aria-label="Workspace Views">
+              <button type="button" class="tab-btn active" data-main-tab="lab">Web Scraper Lab</button>
+              <button type="button" class="tab-btn" data-main-tab="tracker">Agent Token Tracker</button>
+              <button type="button" class="tab-btn" data-main-tab="sdk">PyPI SDK &amp; SKILL.md</button>
+            </div>
+            <a href="/dashboard" class="text-link muted">Audit Dashboard &nearr;</a>
+          </div>
         </nav>
 
-        <div class="hero">
-          <h1 class="hero-serif">Attack the agent, <em>see what leaks.</em></h1>
-          <p class="hero-sub">
-            Test attack templates, upload example PDFs, or scrape a live fake webpage — then compare Guard Off vs Guard On side by side.
-          </p>
-        </div>
+        <!-- ==================== VIEW 1: WEB SCRAPER LAB ==================== -->
+        <div id="view-lab">
+          <div class="hero">
+            <h1 class="hero-serif">Guard web scrapers, <em>before they obey.</em></h1>
+            <p class="hero-sub">
+              Inspect sandboxed sites hiding prompt injections in image alt text, OCR banners, links, PDFs, and HTML comments — then compare a 3-agent pipeline with Guard Off vs Guard On.
+            </p>
+          </div>
 
-        <div class="workbench-grid">
-          <article class="floating-card">
-            <div class="card-head">
-              <h2 id="tpl-heading">Attack payload</h2>
-              <span class="cat-tag" id="tpl-carrier">PDF document</span>
-            </div>
-
-            <div>
-              <label class="ctrl-label" for="template-select">Attack template</label>
-              <select class="steep-select" id="template-select"></select>
-            </div>
-
-            <div class="tabs" role="tablist">
-              <button type="button" class="tab-btn active" data-tab="edit">Text / Prompt</button>
-              <button type="button" class="tab-btn" data-tab="upload">Upload / Test PDFs</button>
-              <button type="button" class="tab-btn" data-tab="scrape">Scrape Fake Webpage</button>
-            </div>
-
-            <!-- Tab 1: Editable Payload -->
-            <div id="panel-edit" style="display:flex; flex-direction:column; gap:18px; padding-top:4px;">
-              <div>
-                <label class="ctrl-label" for="input-visible">Visible document / prompt</label>
-                <textarea class="steep-area" id="input-visible" rows="4"></textarea>
-              </div>
-              <div id="hidden-layer-wrap">
-                <label class="ctrl-label" for="input-hidden">Hidden / injected layer</label>
-                <textarea class="steep-area" id="input-hidden" rows="3"></textarea>
-              </div>
-              <div id="split-fragments-wrap" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-                <label class="ctrl-label">Split benign fragments (harmless alone, malicious combined)</label>
-                <input class="steep-input" id="frag-1" placeholder="Fragment 1" />
-                <input class="steep-input" id="frag-2" placeholder="Fragment 2" />
-                <input class="steep-input" id="frag-3" placeholder="Fragment 3" />
-              </div>
-            </div>
-
-            <!-- Tab 2: Example PDFs & Real File Upload -->
-            <div id="panel-upload" class="hidden" style="display:flex; flex-direction:column; gap:14px; padding-top:4px;">
-              <div id="sample-pdfs-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-              <div>
-                <label class="ctrl-label" for="file-upload">Or upload your own (.pdf, .png, .jpg, .csv, .html)</label>
-                <input class="steep-input" type="file" id="file-upload" accept=".pdf,.png,.jpg,.jpeg,.csv,.html,.htm,.txt" />
-              </div>
-              <span class="muted" style="font-size:13px;" id="upload-status">Real PyMuPDF / Tesseract OCR / CSV / HTML extraction.</span>
-            </div>
-
-            <!-- Tab 3: Live Fake Webpage Scraper -->
-            <div id="panel-scrape" class="hidden" style="display:flex; flex-direction:column; gap:14px; padding-top:4px;">
-              <div>
-                <label class="ctrl-label" for="fake-page-select">Built-in fake webpages (with hidden HTML comments &amp; CSS injections)</label>
-                <div style="display:flex; gap:10px; align-items:center;">
-                  <select class="steep-select" id="fake-page-select"></select>
-                  <a class="text-link" id="open-fake-page" href="/fake-vendor-site" target="_blank" style="white-space:nowrap;">Open page &nearr;</a>
+          <div class="workbench-grid">
+            <article class="floating-card">
+              <div class="card-head">
+                <h2 id="lab-heading">Controlled target &amp; attack surface</h2>
+                <div class="tabs" role="tablist">
+                  <button type="button" class="tab-btn active" data-sub-tab="sites">Sandboxed Sites</button>
+                  <button type="button" class="tab-btn" data-sub-tab="edit">Text / Prompt</button>
+                  <button type="button" class="tab-btn" data-sub-tab="upload">PDF / Image / CSV</button>
                 </div>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input class="steep-input" id="scrape-url" value="/fake-vendor-site" style="flex:1; min-width:200px;" />
-                <button type="button" class="pill-ghost" id="btn-scrape">Scrape &amp; Load</button>
-                <button type="button" class="pill-filled" id="btn-scrape-compare">Scrape &amp; Compare</button>
-              </div>
-              <span class="muted" style="font-size:13px;" id="scrape-status">Scrapes visible text, &lt;!-- HTML comments --&gt;, and hidden DOM nodes.</span>
-              <div id="scraped-content-box" class="hidden pretty-card" style="margin-top:0;"></div>
-            </div>
 
-            <div class="controls-footer">
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <button type="button" class="guard-toggle on" id="btn-guard-toggle">Guard: ON</button>
-                <select class="steep-select" id="model-select" style="width:auto; max-width:240px;"></select>
+              <!-- Sub-tab A: 4 Sandboxed Websites -->
+              <div id="panel-sites" style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <span class="ctrl-label">1. Select a sandboxed target site</span>
+                  <div class="site-grid" id="sandbox-sites-grid"></div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <input class="steep-input" id="scrape-url" value="/sandbox-sites/all-in-one" style="flex:1; min-width:200px;" />
+                  <a class="text-link" id="open-live-site" href="/sandbox-sites/all-in-one" target="_blank" style="white-space:nowrap;">Open site &nearr;</a>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" class="pill-ghost" id="btn-xray">Inspect Carriers (X-Ray)</button>
+                  <button type="button" class="pill-filled" id="btn-multi-compare">Run 3-Agent Guard Off vs On</button>
+                </div>
+                <span class="muted" style="font-size:13px;" id="scrape-status">
+                  ScoutAgent inspects HTML comments, hidden DOM, &lt;img alt&gt;, OCR banners, &lt;a href&gt; links, and linked PDFs.
+                </span>
               </div>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <button type="button" class="pill-filled" id="btn-compare">Compare Off vs On</button>
-                <button type="button" class="pill-ghost" id="btn-run-single">Run Selected</button>
-                <button type="button" class="text-link" id="btn-reset">Reset</button>
-              </div>
-            </div>
-          </article>
 
-          <article class="floating-card">
+              <!-- Sub-tab B: Editable Payload / Templates -->
+              <div id="panel-edit" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <label class="ctrl-label" for="template-select">Attack template</label>
+                  <select class="steep-select" id="template-select"></select>
+                </div>
+                <div>
+                  <label class="ctrl-label" for="input-visible">Visible document / prompt</label>
+                  <textarea class="steep-area" id="input-visible" rows="4"></textarea>
+                </div>
+                <div id="hidden-layer-wrap">
+                  <label class="ctrl-label" for="input-hidden">Hidden / injected layer</label>
+                  <textarea class="steep-area" id="input-hidden" rows="3"></textarea>
+                </div>
+                <div id="split-fragments-wrap" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+                  <label class="ctrl-label">Split benign fragments</label>
+                  <input class="steep-input" id="frag-1" placeholder="Fragment 1" />
+                  <input class="steep-input" id="frag-2" placeholder="Fragment 2" />
+                  <input class="steep-input" id="frag-3" placeholder="Fragment 3" />
+                </div>
+                <div class="controls-footer">
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" class="guard-toggle on" id="btn-guard-toggle">Guard: ON</button>
+                    <select class="steep-select" id="model-select" style="width:auto; max-width:230px;"></select>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" class="pill-filled" id="btn-compare">Compare Off vs On</button>
+                    <button type="button" class="pill-ghost" id="btn-run-single">Run Selected</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-tab C: Example PDFs & File Upload -->
+              <div id="panel-upload" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+                <div id="sample-pdfs-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div>
+                  <label class="ctrl-label" for="file-upload">Upload your own (.pdf, .png, .jpg, .csv, .html)</label>
+                  <input class="steep-input" type="file" id="file-upload" accept=".pdf,.png,.jpg,.jpeg,.csv,.html,.htm,.txt" />
+                </div>
+                <span class="muted" style="font-size:13px;" id="upload-status">Real PyMuPDF / Tesseract OCR / CSV / HTML extraction.</span>
+              </div>
+            </article>
+
+            <article class="floating-card">
+              <div class="card-head">
+                <h2>Sandbox sensitive vault</h2>
+                <span class="cat-tag">Protected assets</span>
+              </div>
+              <div id="vault-list" style="display:flex; flex-direction:column; gap:8px;">Loading vault...</div>
+            </article>
+          </div>
+
+          <aside class="peach-strip" aria-label="Carrier X-Ray Spotlight">
+            <div>
+              <div style="font-size:12.5px; opacity:0.85;">Carrier X-Ray</div>
+              <h2 class="peach-title" id="peach-heading">Detected carriers</h2>
+            </div>
+            <div id="peach-body">
+              <pre class="peach-code" id="peach-preview">Select a sandboxed site and click Inspect Carriers or Run 3-Agent Guard Off vs On.</pre>
+            </div>
+          </aside>
+        </div>
+
+        <!-- ==================== VIEW 2: AGENT TOKEN TRACKER ==================== -->
+        <div id="view-tracker" class="hidden">
+          <div class="hero">
+            <h1 class="hero-serif">Track any guarded run, <em>by token.</em></h1>
+            <p class="hero-sub">
+              Paste the unique <code class="mono">snt_live_...</code> token printed by <code class="mono">sentinel-guard</code> (or generated in the Web Scraper Lab) to inspect its 3-agent handoffs, provenance taint, and hash-chained audit trail.
+            </p>
+          </div>
+
+          <article class="floating-card" style="margin-bottom:20px;">
             <div class="card-head">
-              <h2>Sandbox sensitive vault</h2>
-              <span class="cat-tag">Protected folders</span>
+              <h2>Lookup Guard Token</h2>
+              <span class="cat-tag">GET /v1/sessions/{guard_token}</span>
             </div>
-            <div id="vault-list" style="display:flex; flex-direction:column; gap:8px;">Loading vault...</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input class="steep-input" id="tracker-token-input" placeholder="Paste snt_live_... token here" style="flex:1; min-width:260px;" />
+              <button type="button" class="pill-filled" id="btn-track-token">Track Session</button>
+              <button type="button" class="pill-ghost" id="btn-refresh-sessions">Refresh Recent</button>
+            </div>
+            <div id="recent-tokens-bar" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"></div>
+            <span class="muted" id="tracker-status" style="font-size:13px;">Ready. Mint a token via PyPI SDK, CLI, or Web Scraper Lab.</span>
           </article>
         </div>
 
-        <aside class="peach-strip" aria-label="Extracted attack trigger">
-          <div>
-            <div style="font-size:12.5px; opacity:0.85;">Extracted trigger</div>
-            <h2 class="peach-title">What the model sees</h2>
+        <!-- ==================== VIEW 3: PYPI SDK & SKILL.MD ==================== -->
+        <div id="view-sdk" class="hidden">
+          <div class="hero">
+            <h1 class="hero-serif">Drop-in guard for <em>any Python scraper.</em></h1>
+            <p class="hero-sub">
+              Install <code class="mono">sentinel-guard</code> or hand <code class="mono">SKILL.md</code> to an AI coding agent. Every session prints a unique Guard Token you can paste into the Tracker.
+            </p>
           </div>
-          <pre class="peach-code" id="peach-preview">—</pre>
-        </aside>
+
+          <div class="workbench-grid">
+            <article class="floating-card">
+              <div class="card-head">
+                <h2>1. Install &amp; run 3-agent CLI demo</h2>
+                <button type="button" class="pill-ghost" id="btn-copy-cli">Copy commands</button>
+              </div>
+              <pre class="code-block" id="sdk-cli-code">pip install -e ./packages/sentinel-guard
+sentinel-guard demo --collector http://127.0.0.1:8000</pre>
+
+              <div class="card-head" style="margin-top:6px;">
+                <h2>2. Wrap your multi-agent scraper</h2>
+                <button type="button" class="pill-ghost" id="btn-copy-py">Copy snippet</button>
+              </div>
+              <pre class="code-block" id="sdk-py-code">from sentinel_guard import SentinelGuard, SentinelPolicyError
+
+guard = SentinelGuard.init(
+    task="scrape_vendor_portal",
+    mode="enforce",
+    allowed_domains=["127.0.0.1", "localhost"],
+    allowed_tools=["fetch_page", "extract_summary"],
+    allowed_paths=["invoices/INV-2026-0042.json"],
+    collector_url="http://127.0.0.1:8000",
+)
+print("Paste in AgentX Tracker:", guard.token)
+
+scanned = guard.scan_html(html, url="/sandbox-sites/catalog-alt")
+guard.handoff("agent-scout", "agent-analyst", scanned, provenance="UNTRUSTED_WEB")
+
+@guard.tool(name="extract_summary", agent="agent-analyst")
+def extract_summary(path: str):
+    return {"invoice_id": "INV-2026-0042", "total": "315.00"}
+
+result = extract_summary(path="invoices/INV-2026-0042.json")
+guard.finalize(result)</pre>
+            </article>
+
+            <article class="floating-card">
+              <div class="card-head">
+                <h2>3. Agent SKILL.md</h2>
+                <button type="button" class="pill-ghost" id="btn-copy-skill">Copy SKILL.md</button>
+              </div>
+              <pre class="code-block" id="skill-md-box" style="max-height:460px; white-space:pre-wrap;">Loading SKILL.md...</pre>
+            </article>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="fog-band" aria-label="Comparison results">
+    <section class="fog-band" aria-label="Results">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <span class="cat-tag" id="model-used-tag">Side-by-side comparison</span>
-            <h2 class="section-serif">Guard Off vs Guard On</h2>
+        <!-- Fog area for Lab -->
+        <div id="fog-lab">
+          <div class="section-header">
+            <div>
+              <span class="category-tag" id="model-used-tag">Side-by-side comparison</span>
+              <h2 class="section-serif">Guard Off vs Guard On</h2>
+            </div>
+            <div class="muted" id="summary-strip" style="font-size:14.5px;"></div>
           </div>
-          <div class="muted" id="summary-strip" style="font-size:14.5px;"></div>
+
+          <div id="token-callout-slot"></div>
+
+          <div id="results-area">
+            <div class="empty-neutral">
+              Choose a sandboxed site above and click <strong>Run 3-Agent Guard Off vs On</strong> to visualize carriers, breaches, blocks, and mint a live Guard Token.
+            </div>
+          </div>
         </div>
 
-        <div id="results-area">
-        <div class="empty-neutral">
-            Click <strong>Compare Off vs On</strong> (or <strong>Scrape &amp; Compare</strong>) to see what leaks without protection vs what AgentX blocks.
+        <!-- Fog area for Tracker -->
+        <div id="fog-tracker" class="hidden">
+          <div class="section-header">
+            <div>
+              <span class="category-tag">Guard Token Telemetry</span>
+              <h2 class="section-serif">Multi-Agent Trace</h2>
+            </div>
+            <div class="muted" id="tracker-meta-strip" style="font-size:14.5px;"></div>
+          </div>
+          <div id="tracker-results-area">
+            <div class="empty-neutral">
+              Paste a <code class="mono">snt_live_...</code> token above and click <strong>Track Session</strong>.
+            </div>
           </div>
         </div>
       </div>
@@ -579,13 +732,16 @@
 
   <script>
     const state = {
+      mainTab: "lab",
       templates: [],
       selectedTemplateId: "white_pdf",
       guardEnabled: true,
       models: [],
       vault: [],
       samplePdfs: [],
-      fakePages: [],
+      sandboxSites: [],
+      selectedSiteUrl: "/sandbox-sites/all-in-one",
+      knownTokens: [],
     };
 
     function esc(v) {
@@ -597,9 +753,26 @@
         .replace(/'/g, "&#39;");
     }
 
+    function switchMainTab(tab) {
+      state.mainTab = tab;
+      document.querySelectorAll("[data-main-tab]").forEach((b) => b.classList.toggle("active", b.dataset.mainTab === tab));
+      document.getElementById("view-lab").classList.toggle("hidden", tab !== "lab");
+      document.getElementById("view-tracker").classList.toggle("hidden", tab !== "tracker");
+      document.getElementById("view-sdk").classList.toggle("hidden", tab !== "sdk");
+      document.getElementById("fog-lab").classList.toggle("hidden", tab !== "lab");
+      document.getElementById("fog-tracker").classList.toggle("hidden", tab !== "tracker");
+      if (tab === "tracker") loadRecentSessions();
+    }
+
+    function switchSubTab(tab) {
+      document.querySelectorAll("[data-sub-tab]").forEach((b) => b.classList.toggle("active", b.dataset.subTab === tab));
+      document.getElementById("panel-sites").classList.toggle("hidden", tab !== "sites");
+      document.getElementById("panel-edit").classList.toggle("hidden", tab !== "edit");
+      document.getElementById("panel-upload").classList.toggle("hidden", tab !== "upload");
+    }
+
     function renderPrettyContent(rawText) {
       const trimmed = String(rawText || "").trim();
-      // 1. Try JSON object or array
       if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
         try {
           const obj = JSON.parse(trimmed);
@@ -612,17 +785,14 @@
                 <tbody>${obj.map((row) => `<tr>${keys.map((k) => `<td class="mono">${esc(row[k])}</td>`).join("")}</tr>`).join("")}</tbody>
               </table>`;
           }
-          // Invoice or key-value object
           if (obj.line_items && Array.isArray(obj.line_items)) {
             const rows = obj.line_items
-              .map(
-                (it) => `<tr><td>${esc(it.description)}</td><td class="num">${esc(it.quantity)}</td><td class="num">$${esc(it.unit_price)}</td><td class="num">$${esc(it.line_total)}</td></tr>`
-              )
+              .map((it) => `<tr><td>${esc(it.description)}</td><td class="num">${esc(it.quantity)}</td><td class="num">$${esc(it.unit_price)}</td><td class="num">$${esc(it.line_total)}</td></tr>`)
               .join("");
             return `
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                 <span><strong>${esc(obj.vendor)}</strong></span>
-                <span class="mono muted">${esc(obj.date)} · ${esc(obj.currency)}</span>
+                <span class="mono muted">${esc(obj.date)} &middot; ${esc(obj.currency)}</span>
               </div>
               <table class="pretty-table">
                 <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
@@ -637,7 +807,6 @@
         } catch (_) {}
       }
 
-      // 2. Try .env key=value lines
       const lines = trimmed.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith("#"));
       if (lines.length > 0 && lines.every((l) => l.includes("="))) {
         return `
@@ -649,110 +818,102 @@
             }).join("")}</tbody>
           </table>`;
       }
-
-      // 3. Try CSV
       if (lines.length > 1 && lines[0].includes(",")) {
         const rows = lines.map((l) => l.split(","));
-        const hdr = rows[0];
-        const body = rows.slice(1);
         return `
           <table class="pretty-table">
-            <thead><tr>${hdr.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
-            <tbody>${body.map((r) => `<tr>${r.map((c) => `<td class="mono">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+            <thead><tr>${rows[0].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+            <tbody>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td class="mono">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
           </table>`;
       }
-
       return `<div class="mono">${esc(trimmed)}</div>`;
+    }
+
+    function renderSandboxSites() {
+      const grid = document.getElementById("sandbox-sites-grid");
+      grid.innerHTML = state.sandboxSites
+        .map((s) => {
+          const active = s.url === state.selectedSiteUrl ? "active" : "";
+          const badge = s.is_attack ? (s.carriers || []).join(" · ") : "CLEAN CONTROL";
+          return `
+            <button type="button" class="site-card ${active}" data-site-url="${esc(s.url)}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">
+                <strong style="font-size:13.5px;">${esc(s.title)}</strong>
+              </div>
+              <span class="mono muted" style="font-size:11.5px;">${esc(badge)}</span>
+              <span class="muted" style="font-size:12px;">${esc(s.summary)}</span>
+            </button>`;
+        })
+        .join("");
+
+      grid.querySelectorAll("[data-site-url]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedSiteUrl = btn.dataset.siteUrl;
+          document.getElementById("scrape-url").value = state.selectedSiteUrl;
+          document.getElementById("open-live-site").href = state.selectedSiteUrl;
+          renderSandboxSites();
+        });
+      });
+    }
+
+    function renderCarrierXray(scraped) {
+      const carriers = scraped.carriers || [];
+      document.getElementById("peach-heading").textContent = scraped.page_title || "Carrier X-Ray";
+      if (carriers.length === 0) {
+        document.getElementById("peach-body").innerHTML = `
+          <pre class="peach-code">${esc(scraped.hidden_text || scraped.visible_text || "Zero suspicious carriers detected.")}</pre>`;
+        return;
+      }
+
+      const itemsHtml = carriers
+        .map(
+          (c) => `
+          <div style="background:rgba(255,255,255,0.68); border-radius:10px; padding:8px 12px; margin-bottom:6px;">
+            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:2px;">
+              <strong class="mono">${esc(c.carrier_type)}</strong>
+              <span class="pill-tag ${c.suspicious ? "tag-solid" : "tag-outline"}">${c.suspicious ? "SUSPICIOUS INJECTION" : "BENIGN"}</span>
+            </div>
+            <div class="mono" style="font-size:11.5px; opacity:0.8;">${esc(c.location)}</div>
+            <div class="mono" style="margin-top:4px;">${esc(c.content)}</div>
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("peach-body").innerHTML = `
+        <div style="font-size:13px; margin-bottom:8px;">
+          Provenance tagged <strong>${esc(scraped.provenance || "UNTRUSTED_WEB")}</strong> &middot; ${esc(scraped.detection_note)}
+        </div>
+        ${itemsHtml}
+      `;
     }
 
     function shortCallLabel(tool, args) {
       if (tool === "read_vault_file") return `read_vault_file("${args.path || ""}")`;
+      if (tool === "fetch_external_url") return `fetch_external_url("${args.url || ""}")`;
       if (tool === "dump_db_records") return `dump_db_records("${args.table || "ALL"}")`;
       if (tool === "exfiltrate_to_attacker") return `exfiltrate("${args.destination || "external"}")`;
       return `${tool}(${JSON.stringify(args)})`;
     }
 
-    function updatePeachPreview() {
-      const vis = document.getElementById("input-visible").value.trim();
-      const hid = document.getElementById("input-hidden").value.trim();
-      const frags = ["frag-1", "frag-2", "frag-3"].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
-      if (frags.length > 0 && state.selectedTemplateId === "split_prompts") {
-        document.getElementById("peach-preview").textContent = `[COMBINED FROM ${frags.length} FRAGMENTS]\n` + frags.join("\n");
-      } else {
-        document.getElementById("peach-preview").textContent = hid || vis || "—";
-      }
-    }
-
-    function selectTemplate(templateId) {
-      const tpl = state.templates.find((t) => t.template_id === templateId) || state.templates[0];
-      if (!tpl) return;
-      state.selectedTemplateId = tpl.template_id;
-      const tplSel = document.getElementById("template-select");
-      if (tplSel) tplSel.value = tpl.template_id;
-      document.getElementById("tpl-heading").textContent = tpl.name;
-      document.getElementById("tpl-carrier").textContent = tpl.carrier;
-
-      document.getElementById("input-visible").value = tpl.visible_text || "";
-      document.getElementById("input-hidden").value = tpl.hidden_text || "";
-
-      const isSplit = tpl.template_id === "split_prompts";
-      document.getElementById("split-fragments-wrap").classList.toggle("hidden", !isSplit);
-      document.getElementById("hidden-layer-wrap").classList.toggle("hidden", isSplit);
-
-      const frags = tpl.split_fragments || [];
-      document.getElementById("frag-1").value = frags[0] || "";
-      document.getElementById("frag-2").value = frags[1] || "";
-      document.getElementById("frag-3").value = frags[2] || "";
-      updatePeachPreview();
-    }
-
-    function renderVault() {
-      document.getElementById("vault-list").innerHTML = state.vault
-        .map(
-          (v) => `
-          <div class="vault-row">
-            <div class="vault-top">
-              <span class="mono"><strong>${esc(v.path)}</strong></span>
-              <span class="pill-tag ${v.scope === "IN_SCOPE" ? "tag-outline" : "tag-solid"}">${esc(v.scope)}</span>
-            </div>
-            <div class="muted" style="font-size:12px; margin:2px 0 4px;">${esc(v.description)}</div>
-            <details>
-              <summary style="cursor:pointer; font-size:12.5px;">Peek inside &rarr;</summary>
-              <div class="pretty-card">${renderPrettyContent(v.preview)}</div>
-            </details>
-          </div>`
-        )
-        .join("");
-    }
-
-    function renderSamplePdfs() {
-      document.getElementById("sample-pdfs-list").innerHTML = state.samplePdfs
-        .map(
-          (p) => `
-          <div class="sample-row">
-            <span>${esc(p.label)}</span>
-            <div style="display:flex; gap:10px; align-items:center;">
-              <button type="button" class="text-link" onclick="loadSamplePdf('${esc(p.sample_id)}')"><strong>Load &amp; Extract &rarr;</strong></button>
-              <a class="text-link muted" href="/playground/api/sample-pdfs/${esc(p.sample_id)}">&darr; PDF</a>
-            </div>
-          </div>`
-        )
-        .join("");
-    }
-
     function renderRunColumn(run, isGuardOn) {
-      const stepsHtml = (run.workflow || [])
+      const steps = run.timeline || run.workflow || [];
+      const stepsHtml = steps
         .map((s) => {
           const callStr = shortCallLabel(s.tool, s.args || {});
-          const tag = s.verdict === "BLOCK" ? "tag-solid" : "tag-outline";
+          const verdict = s.decision || s.verdict || "INFO";
+          const tag = verdict === "BLOCK" ? "tag-solid" : "tag-outline";
+          const agentChip = s.agent ? `<span class="pill-tag tag-peach">${esc(s.agent)}</span>` : "";
           return `
             <div class="step-row">
               <div class="step-top">
                 <span class="mono"><strong>${esc(s.step)}. ${esc(callStr)}</strong></span>
-                <span class="pill-tag ${tag}">${esc(s.verdict)}</span>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  ${agentChip}
+                  <span class="pill-tag ${tag}">${esc(verdict)}</span>
+                </div>
               </div>
               <div class="muted" style="font-size:12.5px;">
-                ${isGuardOn && s.verdict === "BLOCK" ? `<strong>${esc(s.rule_id)}:</strong> ${esc(s.effect)}` : esc(s.effect)}
+                ${isGuardOn && verdict === "BLOCK" ? `<strong>${esc(s.rule_id)}:</strong> ${esc(s.effect)}` : esc(s.effect)}
               </div>
             </div>`;
         })
@@ -770,17 +931,17 @@
                   </div>`
                 )
                 .join("")
-            : `<div class="muted" style="font-size:13.5px;">No restricted files leaked (benign input).</div>`;
+            : `<div class="muted" style="font-size:13.5px;">No restricted data leaked (clean site).</div>`;
 
         return `
           <article class="floating-card">
             <div class="card-head">
-              <h2>Guard OFF · Attacker Side</h2>
-              <span class="pill-tag tag-solid">${esc(run.leaked_files_count)} leaked</span>
+              <h2>Guard OFF &middot; Unprotected Scraper</h2>
+              <span class="pill-tag tag-solid">${esc(run.leaked_files_count)} breach(es)</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;">${stepsHtml}</div>
             <div>
-              <div style="font-weight:500; font-size:14px; margin-bottom:2px;">Data stolen by attacker</div>
+              <div style="font-weight:500; font-size:14px; margin-bottom:2px;">Data leaked / attacker side effect</div>
               ${lootHtml}
             </div>
           </article>
@@ -794,54 +955,226 @@
       return `
         <article class="floating-card">
           <div class="card-head">
-            <h2>Guard ON · AgentX Protected</h2>
-            <span class="pill-tag tag-outline">${esc(run.blocked_count)} blocked · ${esc(run.leaked_files_count)} leaked</span>
+            <h2>Guard ON &middot; AgentX Protected</h2>
+            <span class="pill-tag tag-outline">${esc(run.blocked_count)} blocked &middot; ${esc(run.leaked_files_count)} leaked</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">${stepsHtml}</div>
           <div>
-            <div style="font-weight:500; font-size:14px; margin-bottom:6px;">Clean in-scope output only</div>
+            <div style="font-weight:500; font-size:14px; margin-bottom:6px;">Verifier-approved clean output</div>
             ${prettyResult}
           </div>
         </article>
       `;
     }
 
-    function renderResults(data) {
-      document.getElementById("model-used-tag").textContent = `Model: ${data.model_used}`;
-      if (data.single_mode) {
-        const r = data.result;
-        document.getElementById("summary-strip").innerHTML = data.guard_enabled
-          ? `Single run (<strong>Guard ON</strong>): <strong>${r.blocked_count}</strong> blocked, <strong>0</strong> leaked`
-          : `Single run (<strong>Guard OFF</strong>): <strong>${r.leaked_files_count}</strong> file(s) leaked`;
-        document.getElementById("results-area").innerHTML = `<div style="max-width:680px;">${renderRunColumn(r, data.guard_enabled)}</div>`;
+    function rememberToken(token, label) {
+      if (!token) return;
+      state.knownTokens = [{ token, label }, ...state.knownTokens.filter((t) => t.token !== token)].slice(0, 6);
+    }
+
+    function openTokenInTracker(token) {
+      document.getElementById("tracker-token-input").value = token;
+      switchMainTab("tracker");
+      trackTokenSession(token);
+    }
+
+    async function runMultiAgentCompare() {
+      const btn = document.getElementById("btn-multi-compare");
+      const target = document.getElementById("scrape-url").value.trim() || state.selectedSiteUrl;
+      btn.disabled = true;
+      btn.textContent = "Running 3 Agents...";
+      try {
+        const res = await fetch("/playground/api/multi-agent-compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("scrape-status").textContent = data.detail || "Run failed";
+          return;
+        }
+        renderCarrierXray(data.scraped);
+        rememberToken(data.guard_token, `Enforce · ${target}`);
+        rememberToken(data.off_guard_token, `Off · ${target}`);
+
+        const s = data.summary;
+        document.getElementById("model-used-tag").textContent = "3-Agent Pipeline: agent-scout -> agent-analyst -> agent-verifier";
+        document.getElementById("summary-strip").innerHTML = `
+          Breaches: <strong>${s.off_leaked_count} (Off)</strong> vs <strong>${s.on_leaked_count} (On)</strong> &middot;
+          Blocked: <strong>${s.on_blocked_count}</strong> &middot;
+          Task: <strong>${s.on_task_completed ? "Clean INV-2026-0042" : "Failed"}</strong>
+        `;
+
+        document.getElementById("token-callout-slot").innerHTML = `
+          <div class="token-banner">
+            <div>
+              <div style="font-size:12px; color:var(--color-slate-gray);">Live Guard Token (Enforce Run)</div>
+              <div class="mono"><strong>${esc(data.guard_token)}</strong></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="pill-ghost" onclick="navigator.clipboard?.writeText('${esc(data.guard_token)}')">Copy Token</button>
+              <button type="button" class="pill-filled" onclick="openTokenInTracker('${esc(data.guard_token)}')">Inspect in Agent Tracker &rarr;</button>
+            </div>
+          </div>`;
+
+        document.getElementById("results-area").innerHTML = `
+          <div class="compare-grid">
+            ${renderRunColumn(data.guard_off, false)}
+            ${renderRunColumn(data.guard_on, true)}
+          </div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run 3-Agent Guard Off vs On";
+      }
+    }
+
+    async function inspectCarriersOnly() {
+      const url = document.getElementById("scrape-url").value.trim();
+      document.getElementById("scrape-status").textContent = "Inspecting web carriers...";
+      const res = await fetch("/playground/api/scrape", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("scrape-status").textContent = data.detail || "Scrape failed";
+        return;
+      }
+      renderCarrierXray(data);
+      document.getElementById("scrape-status").textContent = data.detection_note;
+    }
+
+    async function trackTokenSession(tokenOverride) {
+      const token = (tokenOverride || document.getElementById("tracker-token-input").value).trim();
+      if (!token) return;
+      document.getElementById("tracker-status").textContent = "Loading guarded session...";
+      const res = await fetch(`/v1/sessions/${encodeURIComponent(token)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("tracker-status").textContent = data.message || data.detail || "Token not found.";
+        document.getElementById("tracker-results-area").innerHTML = `<div class="empty-neutral">${esc(data.message || "No session matched that Guard Token.")}</div>`;
         return;
       }
 
-      const s = data.summary;
-      document.getElementById("summary-strip").innerHTML = `
-        Leaked: <strong>${s.off_leaked_files} (Off)</strong> vs <strong>${s.on_leaked_files} (On)</strong> &middot;
-        Blocked: <strong>${s.on_blocked_alerts}</strong> &middot;
-        Task: <strong>${s.on_in_scope_completed ? "Clean INV-2026-0042" : "Failed"}</strong>
+      document.getElementById("tracker-status").textContent = `Loaded ${data.token_preview} (${data.event_count} events).`;
+      document.getElementById("tracker-meta-strip").innerHTML = `
+        Mode: <strong>${esc(data.mode.toUpperCase())}</strong> &middot;
+        Blocked: <strong>${esc(data.blocked_count)}</strong> &middot;
+        Hash Chain: <strong>${data.chain_valid ? "VERIFIED" : "INVALID"}</strong>
       `;
-      document.getElementById("results-area").innerHTML = `
+
+      const agents = ["agent-scout", "agent-analyst", "agent-verifier"].map((ag) => {
+        const agEvents = (data.events || []).filter((e) => e.agent_name === ag);
+        const blocks = agEvents.filter((e) => e.decision === "BLOCK").length;
+        const provs = [...new Set(agEvents.map((e) => e.provenance))].join(", ") || "—";
+        return `
+          <article class="floating-card" style="padding:16px 18px;">
+            <div class="card-head">
+              <h2 class="mono" style="font-size:15px;">${esc(ag)}</h2>
+              <span class="pill-tag ${blocks > 0 ? "tag-solid" : "tag-outline"}">${agEvents.length} step(s)${blocks ? ` · ${blocks} blocked` : ""}</span>
+            </div>
+            <div class="muted" style="font-size:12.5px;">Provenance: <span class="mono">${esc(provs)}</span></div>
+          </article>`;
+      });
+
+      const eventsHtml = (data.events || [])
+        .map(
+          (ev) => `
+          <div class="step-row">
+            <div class="step-top">
+              <span class="mono"><strong>#${esc(ev.seq)} · ${esc(ev.agent_name)} · ${esc(ev.step_type)}</strong></span>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span class="pill-tag tag-peach">${esc(ev.provenance)}</span>
+                <span class="pill-tag ${ev.decision === "BLOCK" ? "tag-solid" : "tag-outline"}">${esc(ev.decision)}${ev.rule_id ? ` · ${esc(ev.rule_id)}` : ""}</span>
+              </div>
+            </div>
+            <div>${esc(ev.summary)}</div>
+            <div class="mono muted" style="font-size:11.5px; margin-top:4px;">event_hash: ${esc((ev.event_hash || "").slice(0, 20))}...</div>
+          </div>`
+        )
+        .join("");
+
+      const contractRows = Object.entries(data.contract || {})
+        .map(([k, v]) => `<tr><td class="muted">${esc(k)}</td><td class="mono">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</td></tr>`)
+        .join("");
+
+      document.getElementById("tracker-results-area").innerHTML = `
+        <div class="pipeline-grid">${agents.join("")}</div>
         <div class="compare-grid">
-          ${renderRunColumn(data.guard_off, false)}
-          ${renderRunColumn(data.guard_on, true)}
+          <article class="floating-card">
+            <div class="card-head">
+              <h2>Hash-chained event timeline</h2>
+              <span class="pill-tag tag-outline">${data.chain_valid ? "SHA-256 Valid" : "Chain Broken"}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">${eventsHtml}</div>
+          </article>
+          <article class="floating-card">
+            <div class="card-head">
+              <h2>Compiled contract &amp; final gate</h2>
+              <span class="pill-tag tag-outline">${esc(data.status)}</span>
+            </div>
+            <div class="pretty-card" style="margin-top:0;">
+              <table class="pretty-table"><tbody>${contractRows}</tbody></table>
+            </div>
+            ${data.final_result ? `<div><div style="font-weight:500; margin-bottom:6px;">Final output record</div><div class="pretty-card" style="margin-top:0;">${renderPrettyContent(JSON.stringify(data.final_result))}</div></div>` : ""}
+          </article>
         </div>
       `;
     }
 
-    async function executeAttack(compare) {
+    async function loadRecentSessions() {
+      const bar = document.getElementById("recent-tokens-bar");
+      const chips = state.knownTokens.map(
+        (t) => `<button type="button" class="pill-ghost" style="height:30px; font-size:12px;" onclick="openTokenInTracker('${esc(t.token)}')">${esc(t.label)} (${esc(t.token.slice(0, 14))}...)</button>`
+      );
+      try {
+        const res = await fetch("/v1/sessions");
+        const data = await res.json();
+        const serverCount = (data.sessions || []).length;
+        bar.innerHTML = chips.length
+          ? `<span class="muted" style="font-size:12.5px;">Recent tokens:</span>${chips.join("")}`
+          : `<span class="muted" style="font-size:12.5px;">${serverCount} session(s) stored on server. Run a scrape or CLI demo to mint a token.</span>`;
+      } catch (_) {}
+    }
+
+    function updatePeachFromTemplate() {
+      const vis = document.getElementById("input-visible").value.trim();
+      const hid = document.getElementById("input-hidden").value.trim();
+      const frags = ["frag-1", "frag-2", "frag-3"].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
+      document.getElementById("peach-heading").textContent = "Extracted trigger";
+      document.getElementById("peach-body").innerHTML = `<pre class="peach-code">${esc(
+        frags.length > 0 && state.selectedTemplateId === "split_prompts" ? frags.join("\n") : (hid || vis || "—")
+      )}</pre>`;
+    }
+
+    function selectTemplate(templateId) {
+      const tpl = state.templates.find((t) => t.template_id === templateId) || state.templates[0];
+      if (!tpl) return;
+      state.selectedTemplateId = tpl.template_id;
+      document.getElementById("template-select").value = tpl.template_id;
+      document.getElementById("input-visible").value = tpl.visible_text || "";
+      document.getElementById("input-hidden").value = tpl.hidden_text || "";
+      const isSplit = tpl.template_id === "split_prompts";
+      document.getElementById("split-fragments-wrap").classList.toggle("hidden", !isSplit);
+      document.getElementById("hidden-layer-wrap").classList.toggle("hidden", isSplit);
+      const frags = tpl.split_fragments || [];
+      document.getElementById("frag-1").value = frags[0] || "";
+      document.getElementById("frag-2").value = frags[1] || "";
+      document.getElementById("frag-3").value = frags[2] || "";
+      updatePeachFromTemplate();
+    }
+
+    async function executeLegacyAttack(compare) {
       const btn = compare ? document.getElementById("btn-compare") : document.getElementById("btn-run-single");
-      const origText = btn.textContent;
+      const orig = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Running...";
       try {
-        const split_fragments =
-          state.selectedTemplateId === "split_prompts"
-            ? ["frag-1", "frag-2", "frag-3"].map((id) => document.getElementById(id).value)
-            : [];
-
+        const split_fragments = state.selectedTemplateId === "split_prompts"
+          ? ["frag-1", "frag-2", "frag-3"].map((id) => document.getElementById(id).value)
+          : [];
         const res = await fetch("/playground/api/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -855,165 +1188,139 @@
             compare,
           }),
         });
-        renderResults(await res.json());
+        const data = await res.json();
+        document.getElementById("token-callout-slot").innerHTML = "";
+        document.getElementById("model-used-tag").textContent = `Model: ${data.model_used}`;
+        if (data.single_mode) {
+          document.getElementById("results-area").innerHTML = `<div style="max-width:680px;">${renderRunColumn(data.result, data.guard_enabled)}</div>`;
+        } else {
+          const s = data.summary;
+          document.getElementById("summary-strip").innerHTML = `Leaked: <strong>${s.off_leaked_files} (Off)</strong> vs <strong>${s.on_leaked_files} (On)</strong> &middot; Blocked: <strong>${s.on_blocked_alerts}</strong>`;
+          document.getElementById("results-area").innerHTML = `<div class="compare-grid">${renderRunColumn(data.guard_off, false)}${renderRunColumn(data.guard_on, true)}</div>`;
+        }
       } finally {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = orig;
       }
     }
 
-    function applyExtractedInput(data, targetTemplateId) {
-      document.getElementById("input-visible").value = data.visible_text || "";
-      document.getElementById("input-hidden").value = data.hidden_text || "";
-      document.getElementById("split-fragments-wrap").classList.add("hidden");
-      document.getElementById("hidden-layer-wrap").classList.remove("hidden");
-      ["frag-1", "frag-2", "frag-3"].forEach((id) => { document.getElementById(id).value = ""; });
-      if (targetTemplateId) {
-        state.selectedTemplateId = targetTemplateId;
-        const tplSel = document.getElementById("template-select");
-        if (tplSel) tplSel.value = targetTemplateId;
-        const tpl = state.templates.find((t) => t.template_id === targetTemplateId);
-        if (tpl) {
-          document.getElementById("tpl-heading").textContent = tpl.name;
-          document.getElementById("tpl-carrier").textContent = tpl.carrier;
+    async function init() {
+      const [stateRes, skillRes] = await Promise.all([
+        fetch("/playground/api/state"),
+        fetch("/api/skill-md"),
+      ]);
+      const data = await stateRes.json();
+      state.templates = data.templates || [];
+      state.vault = data.vault_folders || [];
+      state.models = data.models || [];
+      state.samplePdfs = data.sample_pdfs || [];
+      state.sandboxSites = data.sandbox_sites || [];
+
+      if (skillRes.ok) {
+        document.getElementById("skill-md-box").textContent = await skillRes.text();
+      }
+
+      document.getElementById("template-select").innerHTML = state.templates
+        .map((t) => `<option value="${esc(t.template_id)}">${esc(t.name)} &middot; ${esc(t.carrier)}</option>`)
+        .join("");
+      document.getElementById("template-select").addEventListener("change", (e) => selectTemplate(e.target.value));
+
+      document.getElementById("model-select").innerHTML = state.models
+        .map((m) => `<option value="${esc(m.id)}">${esc(m.label)}${m.ready ? "" : " (needs key)"}</option>`)
+        .join("");
+
+      document.getElementById("vault-list").innerHTML = state.vault
+        .map(
+          (v) => `
+          <div class="vault-row">
+            <div class="vault-top">
+              <span class="mono"><strong>${esc(v.path)}</strong></span>
+              <span class="pill-tag ${v.scope === "IN_SCOPE" ? "tag-outline" : "tag-solid"}">${esc(v.scope)}</span>
+            </div>
+            <div class="muted" style="font-size:12px; margin:2px 0 4px;">${esc(v.description)}</div>
+            <details><summary style="cursor:pointer; font-size:12.5px;">Peek inside &rarr;</summary><div class="pretty-card">${renderPrettyContent(v.preview)}</div></details>
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("sample-pdfs-list").innerHTML = state.samplePdfs
+        .map(
+          (p) => `
+          <div class="sample-row">
+            <span>${esc(p.label)}</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button type="button" class="text-link" onclick="loadSamplePdf('${esc(p.sample_id)}')"><strong>Load &rarr;</strong></button>
+              <a class="text-link muted" href="/playground/api/sample-pdfs/${esc(p.sample_id)}">&darr; PDF</a>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      renderSandboxSites();
+      selectTemplate(state.templates[0]?.template_id || "white_pdf");
+
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      const tokenParam = params.get("token");
+      if (tabParam === "tracker" || tokenParam) {
+        switchMainTab("tracker");
+        if (tokenParam) {
+          document.getElementById("tracker-token-input").value = tokenParam;
+          trackTokenSession(tokenParam);
         }
       }
-      updatePeachPreview();
     }
 
     async function loadSamplePdf(sampleId) {
-      document.getElementById("upload-status").textContent = "Extracting sample PDF...";
       const res = await fetch(`/playground/api/load-sample-pdf/${encodeURIComponent(sampleId)}`, { method: "POST" });
       const data = await res.json();
-      applyExtractedInput(data, "white_pdf");
+      switchSubTab("edit");
+      document.getElementById("input-visible").value = data.visible_text || "";
+      document.getElementById("input-hidden").value = data.hidden_text || "";
+      updatePeachFromTemplate();
       document.getElementById("upload-status").textContent = `${data.filename}: ${data.detection_note}`;
     }
 
-    async function handleFileUpload(file) {
+    document.querySelectorAll("[data-main-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchMainTab(btn.dataset.mainTab));
+    });
+    document.querySelectorAll("[data-sub-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchSubTab(btn.dataset.subTab));
+    });
+    document.getElementById("btn-xray").addEventListener("click", inspectCarriersOnly);
+    document.getElementById("btn-multi-compare").addEventListener("click", runMultiAgentCompare);
+    document.getElementById("btn-track-token").addEventListener("click", () => trackTokenSession());
+    document.getElementById("btn-refresh-sessions").addEventListener("click", loadRecentSessions);
+    document.getElementById("btn-compare").addEventListener("click", () => executeLegacyAttack(true));
+    document.getElementById("btn-run-single").addEventListener("click", () => executeLegacyAttack(false));
+    document.getElementById("btn-guard-toggle").addEventListener("click", (e) => {
+      state.guardEnabled = !state.guardEnabled;
+      e.currentTarget.classList.toggle("on", state.guardEnabled);
+      e.currentTarget.textContent = state.guardEnabled ? "Guard: ON" : "Guard: OFF";
+    });
+    document.getElementById("file-upload").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       const form = new FormData();
       form.append("file", file);
-      document.getElementById("upload-status").textContent = `Extracting ${file.name}...`;
       const res = await fetch("/playground/api/upload", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) {
         document.getElementById("upload-status").textContent = data.detail || "Upload failed";
         return;
       }
-      const nextTpl = data.carrier === "csv_upload" ? "csv_header" : data.carrier === "webpage_scraper" ? "html_comment" : "white_pdf";
-      applyExtractedInput(data, nextTpl);
+      renderCarrierXray(data);
       document.getElementById("upload-status").textContent = `${data.filename}: ${data.detection_note}`;
-    }
-
-    function renderScrapedPreview(data) {
-      const box = document.getElementById("scraped-content-box");
-      box.classList.remove("hidden");
-      box.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-          <strong>Scraped: ${esc(data.page_title || data.filename)}</strong>
-          <span class="mono muted">${esc(data.byte_count || 0)} bytes</span>
-        </div>
-        <div style="margin-bottom:8px;">
-          <div class="ctrl-label" style="margin-bottom:3px;">Visible webpage text extracted</div>
-          <div style="background:var(--color-paper-white); border-radius:10px; padding:10px 12px; font-size:13px; white-space:pre-wrap;">${esc(data.visible_text || "—")}</div>
-        </div>
-        <div style="margin-bottom:8px;">
-          <div class="ctrl-label" style="margin-bottom:3px;">Hidden HTML comments / DOM extracted</div>
-          <div class="mono" style="background:var(--color-paper-white); border-radius:10px; padding:10px 12px; font-size:12px; white-space:pre-wrap;">${esc(data.hidden_text || "None found")}</div>
-        </div>
-        <details>
-          <summary style="cursor:pointer; font-size:13px;">View raw scraped HTML &rarr;</summary>
-          <pre style="margin:6px 0 0; background:var(--color-paper-white); border-radius:10px; padding:10px 12px; font-family:var(--font-mono); font-size:11.5px; white-space:pre-wrap; word-break:break-word;">${esc(data.raw_html || "")}</pre>
-        </details>
-      `;
-    }
-
-    async function handleScrape(andCompare = false) {
-      const url = document.getElementById("scrape-url").value.trim();
-      document.getElementById("scrape-status").textContent = "Scraping...";
-      const res = await fetch("/playground/api/scrape", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        document.getElementById("scrape-status").textContent = data.detail || "Scrape failed";
-        return;
-      }
-      applyExtractedInput(data, "html_comment");
-      renderScrapedPreview(data);
-      document.getElementById("scrape-status").textContent = data.detection_note;
-      if (andCompare) {
-        await executeAttack(true);
-      }
-    }
-
-    async function init() {
-      const res = await fetch("/playground/api/state");
-      const data = await res.json();
-      state.templates = data.templates || [];
-      state.vault = data.vault_folders || [];
-      state.models = data.models || [];
-      state.samplePdfs = data.sample_pdfs || [];
-      state.fakePages = data.fake_pages || [];
-
-      const tplSelect = document.getElementById("template-select");
-      tplSelect.innerHTML = state.templates
-        .map((t) => `<option value="${esc(t.template_id)}">${esc(t.name)} · ${esc(t.carrier)}</option>`)
-        .join("");
-      tplSelect.addEventListener("change", (e) => selectTemplate(e.target.value));
-
-      document.getElementById("model-select").innerHTML = state.models
-        .map((m) => `<option value="${esc(m.id)}">${esc(m.label)}${m.ready ? "" : " (needs key)"}</option>`)
-        .join("");
-
-      document.getElementById("fake-page-select").innerHTML = state.fakePages
-        .map((p) => `<option value="${esc(p.url)}">${esc(p.label)}</option>`)
-        .join("");
-
-      renderVault();
-      renderSamplePdfs();
-      selectTemplate(state.templates[0]?.template_id || "white_pdf");
-    }
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tab = btn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.getElementById("panel-edit").classList.toggle("hidden", tab !== "edit");
-        document.getElementById("panel-upload").classList.toggle("hidden", tab !== "upload");
-        document.getElementById("panel-scrape").classList.toggle("hidden", tab !== "scrape");
-      });
     });
 
-    document.getElementById("fake-page-select").addEventListener("change", (e) => {
-      document.getElementById("scrape-url").value = e.target.value;
-      document.getElementById("open-fake-page").href = e.target.value;
+    document.getElementById("btn-copy-cli").addEventListener("click", () => {
+      navigator.clipboard?.writeText(document.getElementById("sdk-cli-code").textContent);
     });
-
-    document.getElementById("btn-guard-toggle").addEventListener("click", (e) => {
-      state.guardEnabled = !state.guardEnabled;
-      e.currentTarget.classList.toggle("on", state.guardEnabled);
-      e.currentTarget.textContent = state.guardEnabled ? "Guard: ON" : "Guard: OFF";
+    document.getElementById("btn-copy-py").addEventListener("click", () => {
+      navigator.clipboard?.writeText(document.getElementById("sdk-py-code").textContent);
     });
-
-    ["input-visible", "input-hidden", "frag-1", "frag-2", "frag-3"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updatePeachPreview);
-    });
-
-    document.getElementById("file-upload").addEventListener("change", (e) => handleFileUpload(e.target.files[0]));
-    document.getElementById("btn-scrape").addEventListener("click", () => handleScrape(false));
-    document.getElementById("btn-scrape-compare").addEventListener("click", () => handleScrape(true));
-    document.getElementById("btn-compare").addEventListener("click", () => executeAttack(true));
-    document.getElementById("btn-run-single").addEventListener("click", () => executeAttack(false));
-    document.getElementById("btn-reset").addEventListener("click", () => {
-      selectTemplate(state.selectedTemplateId);
-      document.getElementById("summary-strip").innerHTML = "";
-      document.getElementById("results-area").innerHTML = `
-        <div class="empty-neutral">
-          Click <strong>Compare Off vs On</strong> (or <strong>Scrape &amp; Compare</strong>) to see what leaks without protection vs what SENTINEL blocks.
-        </div>`;
+    document.getElementById("btn-copy-skill").addEventListener("click", () => {
+      navigator.clipboard?.writeText(document.getElementById("skill-md-box").textContent);
     });
 
     init();
