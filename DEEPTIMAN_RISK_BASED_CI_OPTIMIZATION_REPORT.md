@@ -83,6 +83,7 @@ In `Windows desktop release qualification`, `apps/desktop/tests/packaged_sidecar
 - **Python Tier 1 Regression Suite (13 files):** **`175 passed in 109.68s`** (exit `0`).
 - **Frozen & Unfrozen Pack Resolution Check:** Verified `_resolve_default_pack_dir()` and `_resolve_default_packs_root()` in both unfrozen and simulated `sys.frozen = True` / `sys._MEIPASS` modes.
 - **`apps/desktop/tests/packaged_sidecar.test.ts`:** `1 passed` (skips cleanly when local PyInstaller binary is absent; full packaged binary execution verified in Tier 2).
+- **Initial Fast CI Run (`46178805661` on `039e9e1`):** Completed in `2m 24s` — Python Tier 1 PASS, `npm ci` PASS, `lint:types` PASS; `test:fast` failed on 2 stale contract assertions in `apps/desktop/tests/workflow_lifecycle.test.ts` (repaired in follow-up commit; `26/26` non-`node_modules` fast desktop tests pass locally).
 
 ---
 
