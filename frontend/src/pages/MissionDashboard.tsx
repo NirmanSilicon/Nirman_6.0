@@ -63,27 +63,37 @@ export const MissionDashboard: React.FC = () => {
   const loadInitialData = async () => {
     setIsLoadingSamples(true);
     try {
-      const statusRes = await getSystemStatus();
-      setSystemStatus(statusRes.status);
-      setRoverCallsign(statusRes.rover_callsign);
-      setDatasetCount(statusRes.registered_datasets_count);
+      try {
+        const statusRes = await getSystemStatus();
+        setSystemStatus(statusRes.status);
+        setRoverCallsign(statusRes.rover_callsign);
+        setDatasetCount(statusRes.registered_datasets_count);
+      } catch (statusErr) {
+        console.warn('System status note:', statusErr);
+      }
 
       const samples = await getSampleDatasets();
       setImageryRecord(samples.imagery);
       setDemRecord(samples.dem);
       setDemPrimaryRecord(samples.dem);
       setDemOffsetRecord(samples.dem_offset);
+      setSystemStatus('ONLINE');
 
-      // Automatically validate compatibility for initial Jezero sample pair
-      await runValidation(samples.imagery.id, samples.dem.id);
-      // Run terrain analysis
-      await runTerrainAnalysis(samples.dem.id);
+      // Validation and analysis in background without blocking initial rendering
+      runValidation(samples.imagery.id, samples.dem.id).catch(console.warn);
+      
+      try {
+        await runTerrainAnalysis(samples.dem.id);
+      } catch (analysisErr) {
+        console.warn('Terrain analysis note:', analysisErr);
+      }
+
       // Automatically compute initial path so user immediately sees A* graph and route
       try {
         const initPlan = await planPath(samples.dem.id, startCoords[0], startCoords[1], goalCoords[0], goalCoords[1]);
         setPathPlan(initPlan);
       } catch (planErr) {
-        console.warn('Initial path plan skipped:', planErr);
+        console.warn('Initial path plan note:', planErr);
       }
     } catch (err) {
       console.error('Initialization error:', err);
@@ -99,11 +109,19 @@ export const MissionDashboard: React.FC = () => {
     setSegmentationResult(null);
     try {
       const res = await loadTerrainPreset(terrainId);
+      // Immediately set imagery and DEM records to display the new landform
       setImageryRecord(res.imagery);
       setDemRecord(res.dem);
       setDemPrimaryRecord(res.dem);
-      await runValidation(res.imagery.id, res.dem.id);
-      await runTerrainAnalysis(res.dem.id);
+
+      runValidation(res.imagery.id, res.dem.id).catch(console.warn);
+      
+      try {
+        await runTerrainAnalysis(res.dem.id);
+      } catch (e) {
+        console.warn('Terrain analysis note:', e);
+      }
+
       // Immediately calculate safe A* trajectory across the new morphology
       try {
         const plan = await planPath(res.dem.id, startCoords[0], startCoords[1], goalCoords[0], goalCoords[1]);

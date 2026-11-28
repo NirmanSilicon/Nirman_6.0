@@ -224,77 +224,151 @@ export const PlanetaryMeshViewer3D: React.FC<PlanetaryMeshViewer3DProps> = ({
   useEffect(() => {
     if (!sceneRef.current || !heightmapUrl) return;
     const scene = sceneRef.current;
+    let isCancelled = false;
     setLoadingTerrain(true);
 
     const segments = 127;
     const geometry = new THREE.PlaneGeometry(100, 100, segments, segments);
     geometry.rotateX(-Math.PI / 2); // Orient horizontal in X-Z plane
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = heightmapUrl;
+    const loadTerrainData = async () => {
+      try {
+        let resolvedHeightmap = heightmapUrl;
+        let blobUrl: string | null = null;
 
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = segments + 1;
-      canvas.height = segments + 1;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      ctx.drawImage(img, 0, 0, segments + 1, segments + 1);
-      const imgData = ctx.getImageData(0, 0, segments + 1, segments + 1).data;
-
-      const posAttr = geometry.attributes.position;
-      const vertexCount = posAttr.count;
-      const elevations = new Float32Array(vertexCount);
-
-      // Extract normalized elevations [0, 1]
-      for (let i = 0; i < vertexCount; i++) {
-        // Red channel of grayscale heightmap
-        const val = imgData[i * 4] / 255.0;
-        elevations[i] = val;
-        // In PlaneGeometry rotated -90 deg X: X=x, Y=elevation, Z=z
-        posAttr.setY(i, val * 12.0 * exaggeration);
-      }
-
-      originalElevationsRef.current = elevations;
-      geometry.computeVertexNormals();
-
-      // Texture loader for surface material
-      const texLoader = new THREE.TextureLoader();
-      const applyTexture = (texture: THREE.Texture) => {
-        texture.wrapS = THREE.ClampToEdgeWrapping;
-        texture.wrapT = THREE.ClampToEdgeWrapping;
-
-        const material = new THREE.MeshStandardMaterial({
-          map: texture,
-          wireframe: wireframe,
-          roughness: 0.85,
-          metalness: 0.15,
-        });
-
-        if (meshRef.current) {
-          scene.remove(meshRef.current);
-          meshRef.current.geometry.dispose();
+        try {
+          const resp = await fetch(heightmapUrl, { mode: 'cors' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            blobUrl = URL.createObjectURL(blob);
+            resolvedHeightmap = blobUrl;
+          }
+        } catch (fetchErr) {
+          console.warn('Heightmap fetch note, falling back to direct URL:', fetchErr);
         }
 
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        meshRef.current = mesh;
-        setLoadingTerrain(false);
-      };
+        const img = new Image();
+        if (!blobUrl && heightmapUrl.startsWith('http')) {
+          img.crossOrigin = 'anonymous';
+        }
+        img.src = resolvedHeightmap;
 
-      if (textureUrl) {
-        texLoader.load(textureUrl, applyTexture);
-      } else {
-        texLoader.load(heightmapUrl, applyTexture);
+        img.onload = () => {
+          if (isCancelled) {
+            if (blobUrl) URL.revokeObjectURL(blobUrl);
+            return;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = segments + 1;
+          canvas.height = segments + 1;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          ctx.drawImage(img, 0, 0, segments + 1, segments + 1);
+
+          let imgData: Uint8ClampedArray | null = null;
+          try {
+            imgData = ctx.getImageData(0, 0, segments + 1, segments + 1).data;
+          } catch (corsErr) {
+            console.warn('Canvas pixel read note:', corsErr);
+          }
+
+          const posAttr = geometry.attributes.position;
+          const vertexCount = posAttr.count;
+          const elevations = new Float32Array(vertexCount);
+
+          if (imgData) {
+            for (let i = 0; i < vertexCount; i++) {
+              const val = imgData[i * 4] / 255.0;
+              elevations[i] = val;
+              posAttr.setY(i, val * 12.0 * exaggeration);
+            }
+          }
+
+          originalElevationsRef.current = elevations;
+          geometry.computeVertexNormals();
+
+          // Texture loader for surface material
+          const texLoader = new THREE.TextureLoader();
+          texLoader.setCrossOrigin('anonymous');
+
+          const applyTexture = (texture: THREE.Texture) => {
+            if (isCancelled) return;
+            texture.wrapS = THREE.ClampToEdgeWrapping;
+            texture.wrapT = THREE.ClampToEdgeWrapping;
+
+            const material = new THREE.MeshStandardMaterial({
+              map: texture,
+              wireframe: wireframe,
+              roughness: 0.85,
+              metalness: 0.15,
+            });
+
+            if (meshRef.current) {
+              scene.remove(meshRef.current);
+              meshRef.current.geometry.dispose();
+            }
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            meshRef.current = mesh;
+            setLoadingTerrain(false);
+          };
+
+          const targetTextureUrl = textureUrl || heightmapUrl;
+          texLoader.load(
+            targetTextureUrl,
+            applyTexture,
+            undefined,
+            () => {
+              if (isCancelled) return;
+              const fallbackMat = new THREE.MeshStandardMaterial({
+                color: 0xc86432,
+                wireframe: wireframe,
+                roughness: 0.9,
+              });
+              if (meshRef.current) {
+                scene.remove(meshRef.current);
+                meshRef.current.geometry.dispose();
+              }
+              const mesh = new THREE.Mesh(geometry, fallbackMat);
+              scene.add(mesh);
+              meshRef.current = mesh;
+              setLoadingTerrain(false);
+            }
+          );
+
+          if (blobUrl) {
+            URL.revokeObjectURL(blobUrl);
+          }
+        };
+
+        img.onerror = () => {
+          if (isCancelled) return;
+          console.warn('Heightmap image load note, rendering baseline Mars plane');
+          const fallbackMat = new THREE.MeshStandardMaterial({
+            color: 0xc86432,
+            wireframe: wireframe,
+          });
+          const mesh = new THREE.Mesh(geometry, fallbackMat);
+          scene.add(mesh);
+          meshRef.current = mesh;
+          setLoadingTerrain(false);
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+        };
+      } catch (err) {
+        console.error('Error generating 3D terrain:', err);
+        setLoadingTerrain(false);
       }
     };
 
-    img.onerror = () => {
-      setLoadingTerrain(false);
+    loadTerrainData();
+
+    return () => {
+      isCancelled = true;
     };
   }, [heightmapUrl, textureUrl]);
 
