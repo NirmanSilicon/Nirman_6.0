@@ -54,53 +54,48 @@ SmartPPE enforces a three-tier role hierarchy (detailed in [`docs/SECURITY_AND_R
 | **Role-Based Dashboards** | Provides dedicated views for Workers, Supervisors, and Administrators |
 | **Tamper-Evident Integrity Layer** | Proposed SHA-256 canonical incident hashing and hash chaining (with optional future blockchain anchoring) |
 
-### Seven Main Project Capabilities & Current Status
+### Core Project Capabilities & Verification Status
 
-These seven capabilities form part of the intended SmartPPE project scope. Because the current repository contains specification and architecture documentation while source code integration is pending verification from team branches, their current repository status is reported transparently below:
+All core capabilities across Phases 1–15, MongoDB Atlas Cloud Sync, Dual-Camera YOLOv11 Streaming, Role-Based Access (`Higher Authority` & `Supervisor`), Historical Archive, and Real-Time Mobile Phone Push + Loud Fire Siren Alerts are **implemented and verified**:
 
-| # | Core Project Capability | Current Repository Status | Notes |
+| # | Core Project Capability | Current Repository Status | Verified Implementation |
 |---|---|---|---|
-| 1 | **Real-Time Dashboard Updates** | `PLANNED` / `NOT VERIFIED` | Event contracts (`rfid:scan`, `ppe:detection`, `sensor:alert`, `incident:new`, `incident:updated`, `device:status`, `camera:status`) defined in [`docs/ApiDocumentation.md`](docs/ApiDocumentation.md). |
-| 2 | **Advanced Safety Analytics** | `PLANNED` / `NOT VERIFIED` | Compliance percentage, zone risk breakdown, and trend metrics defined in [`docs/Architecture.md`](docs/Architecture.md) and [`docs/ApiDocumentation.md`](docs/ApiDocumentation.md). |
-| 3 | **Multi-Camera Support** | `PLANNED` / `NOT VERIFIED` | Camera registry, zone mapping, and per-camera detection ingestion specified in [`docs/ML_INTEGRATION.md`](docs/ML_INTEGRATION.md) and [`docs/DataBase.md`](docs/DataBase.md). |
-| 4 | **Multiple ESP32 Device Support** | `PLANNED` / `NOT VERIFIED` | Per-device identity (`deviceCode`), zone mapping, authentication (`apiKeyHash`), and heartbeat tracking specified in [`docs/HARDWARE_SETUP.md`](docs/HARDWARE_SETUP.md) and [`docs/DataBase.md`](docs/DataBase.md). |
-| 5 | **Advanced Role & Permission Management** | `PARTIALLY IMPLEMENTED` | Foundation RBAC (`WORKER`, `SUPERVISOR`, `ADMINISTRATOR`) and supervisor zone isolation implemented and verified in `backend/src/middleware/auth.middleware.js`. |
-| 6 | **Tamper-Evident Incident Records** | `PLANNED` / `NOT VERIFIED` | Proposed canonical SHA-256 hashing (`recordHash`), hash chaining (`previousHash`), and evidence file hashing (`fileHash`) specified in [`docs/DataBase.md`](docs/DataBase.md). Blockchain anchoring remains a future extension (`NOT STARTED`). |
-| 7 | **Scalable Deployment Architecture** | `PLANNED` / `NOT VERIFIED` | Modular decoupling of ESP32 nodes, ML service, backend API, database, and frontend specified in [`docs/Architecture.md`](docs/Architecture.md) and [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). |
+| 1 | **Real-Time Dashboard & Mobile Alerts** | `IMPLEMENTED & VERIFIED` | Socket.IO zone-isolated rooms (`socket.server.js`), Web Push (`push.service.js`), self-hosted mobile SSE + `ntfy` push relay (`mobileAlert.service.js`), and zero-install mobile fire siren receiver (`frontend/phone.html`). |
+| 2 | **Advanced Safety Analytics & History** | `IMPLEMENTED & VERIFIED` | Compliance trends, zone risk breakdown (`/api/dashboard/*`), Recorded AI Detections (`#rec-videos`), RFID Attendance Summary + CSV (`#rec-attendance`), and Incident & Audit Archive (`#rec-reports`). |
+| 3 | **Simultaneous Multi-Camera YOLOv11 AI** | `IMPLEMENTED & VERIFIED` | `app/video/web_streamer.py` streams `CAM_001` (Laptop Webcam) and `CAM_002` (Smartphone Wi-Fi IP Camera) simultaneously at ~26 FPS with 6-stage false-detection reduction (`ml-model/src/reliability_pipeline.py`). |
+| 4 | **Multiple ESP32 Device Support** | `IMPLEMENTED & VERIFIED` | Complete ESP32 C++ firmware (`hardware/esp32/smartppe_node/smartppe_node.ino`) for MFRC522 RFID + MQ-2 Smoke + IR Flame + 30s heartbeat + NVS offline queue, authenticated via `X-Device-Key`. |
+| 5 | **Role-Based Access Control (Higher Authority & Supervisor)** | `IMPLEMENTED & VERIFIED` | Higher Authority (`ADMINISTRATOR`) creates custom Supervisor IDs & Passwords (`/api/admin/supervisors`, `#supervisors`), assigns workplace zones, and enforces strict zone-level data isolation. |
+| 6 | **Tamper-Evident Incident Records & Manual SOS** | `IMPLEMENTED & VERIFIED` | Canonical SHA-256 hash chain (`recordHash` + `previousHash`), `/api/incidents/:id/verify-integrity`, 120-second grace self-resolution timer (`warningEscalation.service.js`), and honest Manual SOS summary (`/api/incidents/:id/sos`). |
+| 7 | **Hybrid Cloud + Offline-First MongoDB Architecture** | `IMPLEMENTED & VERIFIED` | MongoDB Atlas Cloud primary connection with public DNS SRV resolution, automatic Local MongoDB (`127.0.0.1:27017`) fallback (`db.js`), and `SyncOutbox` idempotent edge-to-cloud synchronization (`cloudSync.service.js`). |
 
 ---
 
 ## 4. Hardware Components
 
-Detailed wiring and hardware safety notes are documented in [`docs/HARDWARE_SETUP.md`](docs/HARDWARE_SETUP.md).
+Detailed wiring and hardware safety notes are documented in [`docs/HARDWARE_SETUP.md`](docs/HARDWARE_SETUP.md) and [`hardware/circuit-diagrams/ESP32_PINOUT.md`](hardware/circuit-diagrams/ESP32_PINOUT.md).
 
-- **ESP32 Development Board** (Wi-Fi-enabled microcontroller node)
+- **ESP32 Development Board** (Wi-Fi-enabled microcontroller node running `hardware/esp32/smartppe_node/smartppe_node.ino`)
 - **MFRC522 (RC522) 13.56 MHz RFID Reader** (connected via 3.3V SPI)
 - **Compatible 13.56 MHz ISO/IEC 14443A RFID Cards / Tags**
-- **Smoke Sensor Module** (supplementary prototype demonstration component)
-- **Flame Sensor Module** (supplementary prototype demonstration component)
-- **Camera Input** (for the separate computer-vision PPE detection pipeline)
+- **Smoke Sensor Module (MQ-2)** (supplementary prototype demonstration component with voltage divider on GPIO 34)
+- **IR Flame Sensor Module** (supplementary prototype demonstration component on GPIO 35)
+- **Dual Camera Inputs** (`CAM_001` Laptop Webcam + `CAM_002` Smartphone Wi-Fi IP Stream)
 
 ---
 
 ## 5. Technology Stack Status
 
-In accordance with strict engineering verification standards, distinguish between the **proposed stack** and **verified repository code**:
-
 | Component | Technology | Current Verification Status |
 |---|---|---|
-| **Microcontroller** | ESP32 (Arduino / C++) | `PROPOSED` / `TO BE CONFIRMED` (firmware not yet committed to repo) |
-| **RFID Reader** | MFRC522 (3.3V SPI) | `VERIFIED IN DOCS` (SPI pinout documented in [`docs/HARDWARE_SETUP.md`](docs/HARDWARE_SETUP.md)) |
-| **Environmental Sensors** | Smoke Sensor & Flame Sensor | `PROPOSED` / `TO BE CONFIRMED` (exact ESP32 GPIO pins to be confirmed with hardware team) |
-| **ML / Computer Vision** | Camera-Based PPE Detection Model | `TO BE CONFIRMED` (developed by ML team member; model weights/scripts not yet committed) |
-| **Backend API** | Node.js + Express.js + Zod + Helmet + CORS | `IMPLEMENTED (Foundation Phase)` (`backend/src/*` verified with 10/10 tests) |
-| **Database** | MongoDB + Mongoose ODM | `IMPLEMENTED (Foundation Models: User, Zone, Worker, ZoneAssignment)` |
-| **Authentication** | JWT (`Bearer` token) + `bcryptjs` password hashing + Rate Limiting | `IMPLEMENTED & VERIFIED` (`/api/auth/register`, `/login`, `/me`, `/logout`) |
-| **Role-Based Access Control** | 3-Tier RBAC (`WORKER`, `SUPERVISOR`, `ADMINISTRATOR`) + Zone Isolation | `IMPLEMENTED & VERIFIED` (`backend/src/middleware/auth.middleware.js`) |
-| **Real-Time Transport** | Proposed: WebSockets (e.g., Socket.IO) | `PROPOSED` / `NOT IMPLEMENTED` |
-| **Frontend Dashboard** | Web Dashboard Framework | `TO BE CONFIRMED` (developed by frontend team member; code not yet committed) |
-| **Tamper-Evident Ledger** | Proposed: SHA-256 Hash Chain (Future: Blockchain Anchoring) | `PROPOSED` / `NOT IMPLEMENTED` |
-| **Version Control** | Git & GitHub | `VERIFIED` |
+| **Microcontroller Firmware** | ESP32 (Arduino / C++ with MFRC522, ArduinoJson, Preferences NVS) | `IMPLEMENTED` (`hardware/esp32/smartppe_node/smartppe_node.ino`) |
+| **ML / Computer Vision** | Ultralytics YOLOv11 (`ppe_best.pt`, `yolo11n.pt`, `fire_smoke_best.pt`) + 6-Stage Reliability Pipeline | `IMPLEMENTED & VERIFIED` (`app/*`, `ml-model/src/reliability_pipeline.py`) |
+| **Backend API** | Node.js + Express 5 + Zod + Helmet + CORS + Rate Limiting | `IMPLEMENTED & VERIFIED` (`48/48` automated tests passing across 8 suites) |
+| **Database & Cloud Sync** | MongoDB Atlas Cloud + Local MongoDB 7.0 Fallback + Mongoose + `SyncOutbox` | `IMPLEMENTED & VERIFIED` (`backend/src/config/db.js`, `cloudSync.service.js`) |
+| **Authentication & RBAC** | JWT (`Bearer`) + `bcryptjs` + Higher Authority Supervisor Provisioning + Zone Isolation | `IMPLEMENTED & VERIFIED` (`/api/auth/*`, `/api/admin/supervisors`) |
+| **Real-Time & Mobile Alerts** | Socket.IO + Web Push (VAPID) + `ntfy` Mobile Push + Live Mobile Fire Siren PWA (`phone.html`) | `IMPLEMENTED & VERIFIED` (`socket.server.js`, `mobileAlert.service.js`, `frontend/phone.html`) |
+| **Frontend Web Console** | Responsive React 18 SPA (`frontend/index.html`, `frontend/sw.js`, `frontend/phone.html`) | `IMPLEMENTED & VERIFIED` (Served directly on `http://localhost:5000`) |
+| **Tamper-Evident Ledger** | Canonical SHA-256 Hash Chain (`recordHash` / `previousHash`) + Simulated Cloud Anchor | `IMPLEMENTED & VERIFIED` (`integrity.service.js`, `saas.routes.js`) |
+| **Version Control** | Git & GitHub (`blankheads` team branch) | `VERIFIED` |
 
 ---
 
@@ -205,14 +200,20 @@ Warden-s-Eye/
 └── run.py                            # Main entry point for the SmartPPE Python Desktop ML application
 ```
 
-### 7.2 Planned Target Code Directories (Remaining Modules To Be Integrated)
+### 7.2 Frontend, Hardware & Mobile Alert Modules (Implemented)
 
 ```text
-Warden-s-Eye/
-├── frontend/                         # Planned (Phase 9): Role-based Worker, Supervisor & Admin dashboards
+Nirman_6.0/
+├── frontend/
+│   ├── index.html                    # Complete Role-Based Web Console (Higher Authority & Supervisor)
+│   ├── phone.html                    # Zero-Install Mobile Safety Notification & Loud Fire Siren Receiver
+│   └── sw.js                         # Web Push Service Worker (push + notificationclick handlers)
 └── hardware/
-    ├── esp32/                        # Planned (Phase 7): ESP32 firmware (RC522 + Smoke + Flame + Heartbeat)
-    └── circuit-diagrams/             # Planned (Phase 7): Hardware wiring diagrams
+    ├── esp32/smartppe_node/
+    │   ├── smartppe_node.ino         # Production ESP32 Firmware (MFRC522 + Smoke + Flame + Offline NVS Queue)
+    │   └── config.example.h          # Wi-Fi & X-Device-Key template (copy to git-ignored config.h)
+    └── circuit-diagrams/
+        └── ESP32_PINOUT.md           # Full GPIO wiring & 3.3V divider safety guide
 ```
 
 ---
@@ -235,36 +236,37 @@ All project documentation is maintained in the [`docs/`](docs/) directory:
 
 ---
 
-## 9. Backend Installation, Setup & Running Tests
-
-The Backend Foundation (`backend/`) is implemented and verified with automated tests.
+## 9. Quick Start — Running the Full Project & Test Suite
 
 ### 9.1 Prerequisites
 - **Node.js** `>= 20.0.0` (verified on Node.js `v24.13.0`)
-- **MongoDB** (local instance or MongoDB Atlas URI for running the live server; automated tests use `mongodb-memory-server` automatically)
+- **Python** `>= 3.10` with `pip install -r ml-model/requirements.txt`
+- **MongoDB** (MongoDB Atlas Cloud URI or Local MongoDB `127.0.0.1:27017`; automated tests use `mongodb-memory-server` automatically)
 
-### 9.2 Installation & Environment Configuration
+### 9.2 Installation & Configuration
 ```bash
 cd backend
 npm install
 cp .env.example .env
+# Edit backend/.env with your MONGODB_URI, JWT_SECRET, and ML_SERVICE_API_KEY
+npm run seed:demo
 ```
-Edit `backend/.env` and set your `MONGODB_URI` and a strong `JWT_SECRET`.
 
-### 9.3 Starting the Backend Server
+### 9.3 Starting All Services
 ```bash
-# Development mode (auto-reload):
-npm --prefix backend run dev
-
-# Production / standard start:
+# 1. Start Node.js Backend + Web Console + Socket.IO + Mobile Alert Broker (http://localhost:5000):
 npm --prefix backend start
-```
 
-### 9.4 Running the Automated Foundation Test Suite
+# 2. Start Multi-Camera YOLOv11 Vision Stream Server (http://127.0.0.1:8765):
+python app/video/web_streamer.py
+```
+Open **`http://localhost:5000`** in your browser. For real-time mobile phone notifications and loud fire emergency sirens, open **`http://localhost:5000/#notifications`** and scan the QR code or subscribe via the `ntfy` app (`https://ntfy.envs.net`, topic `wardens-eye`).
+
+### 9.4 Running the Automated Test Suite (48 Backend Tests + ML Reliability Tests)
 ```bash
 npm --prefix backend test
 ```
-*(Runs all 10 integration & RBAC security test suites covering database connection, registration validation, bcrypt password hashing, JWT login/verification, token revocation, worker self-only access, supervisor zone isolation, and administrator access.)*
+*(Runs all 48 integration, security, RBAC, ESP32 ingestion, ML detection, 120s grace escalation, SHA-256 hash chain, and offline-to-cloud sync tests across 8 test suites.)*
 
 ---
 

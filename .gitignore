@@ -34,6 +34,7 @@ ENV/
 # Local private evidence uploads and runtime databases
 uploads/
 evidence/
+storage/evidence/
 .cache/
 backend/.cache/
 *.sqlite
