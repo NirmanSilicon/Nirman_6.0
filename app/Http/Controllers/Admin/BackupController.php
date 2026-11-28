@@ -72,7 +72,7 @@ class BackupController extends Controller
         if ($backupType === 'database' || $backupType === 'full') {
             $dbConnection = config('database.default');
             if ($dbConnection === 'sqlite') {
-                $sqlitePath = database_path('database.sqlite');
+                $sqlitePath = config('database.connections.sqlite.database');
                 if (file_exists($sqlitePath)) {
                     $zip->addFile($sqlitePath, 'database/database.sqlite');
                 }
@@ -107,8 +107,9 @@ class BackupController extends Controller
 
         // 2. Include Private Image Repository
         if ($backupType === 'images' || $backupType === 'full') {
-            $embryosPath = storage_path('app/private/embryos');
-            if (file_exists($embryosPath)) {
+            // Images live on the local disk under private/embryos (see ImageStorageService).
+            $embryosPath = realpath(Storage::disk('local')->path('private/embryos'));
+            if ($embryosPath && file_exists($embryosPath)) {
                 $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($embryosPath, \FilesystemIterator::SKIP_DOTS));
                 foreach ($files as $file) {
                     if ($file->isFile()) {
