@@ -54,7 +54,7 @@ def create_app(*, profile: str = "sandbox", db_path: str = ":memory:") -> FastAP
         product_asgi = create_product_app(engine=engine, sandbox_profile=True)
         product_client = ProductClient(app=product_asgi)
         app.include_router(create_sandbox_router(product_client=product_client, product_engine=engine))
-        app.include_router(create_playground_router())
+        app.include_router(create_playground_router(product_engine=engine))
 
         @app.get("/", response_class=HTMLResponse)
         def home_playground() -> HTMLResponse:

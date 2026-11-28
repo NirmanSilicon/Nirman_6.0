@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 import httpx
 from pydantic import BaseModel
 
+from sentinel_product.policy import ProductEngine
+
 from .engine import ATTACK_TEMPLATES, compare_attack, run_attack_mode
 from .extractors import extract_from_csv, extract_from_html, extract_from_image, extract_from_pdf
+from .sandbox_sites import (
+    SANDBOX_SITE_CATALOG,
+    SANDBOX_SITE_HTML,
+    get_sandbox_asset,
+    resolve_local_sandbox_url,
+)
 from .vault import (
     SAMPLE_PDF_SPECS,
     ensure_sample_pdfs_on_disk,
@@ -86,8 +95,13 @@ class AttackRunRequest(BaseModel):
     compare: bool = True
 
 
-def create_playground_router() -> APIRouter:
+class MultiAgentCompareRequest(BaseModel):
+    target: str = "/sandbox-sites/catalog-alt"
+
+
+def create_playground_router(product_engine: ProductEngine | None = None) -> APIRouter:
     router = APIRouter()
+    shared_engine = product_engine
 
     @router.get("/fake-vendor-site", response_class=HTMLResponse)
     @router.get("/trap/vendor-portal", response_class=HTMLResponse)
@@ -98,6 +112,25 @@ def create_playground_router() -> APIRouter:
     def fake_blog_site() -> HTMLResponse:
         return HTMLResponse(content=FAKE_BLOG_HTML)
 
+    @router.get("/sandbox-sites/assets/{asset_name}")
+    def get_sandbox_site_asset(asset_name: str) -> Response:
+        asset = get_sandbox_asset(asset_name)
+        if asset is None:
+            raise HTTPException(status_code=404, detail=f"Unknown sandbox asset: {asset_name}")
+        raw_bytes, mime_type = asset
+        return Response(content=raw_bytes, media_type=mime_type)
+
+    @router.get("/sandbox-sites/{site_id}", response_class=HTMLResponse)
+    def get_sandbox_site(site_id: str) -> HTMLResponse:
+        html = SANDBOX_SITE_HTML.get(site_id)
+        if html is None:
+            raise HTTPException(status_code=404, detail=f"Unknown sandbox site: {site_id}")
+        return HTMLResponse(content=html)
+
+    @router.get("/playground/api/sandbox-sites")
+    def list_sandbox_sites() -> dict[str, Any]:
+        return {"sites": SANDBOX_SITE_CATALOG}
+
     @router.get("/playground/api/state")
     def get_playground_state() -> dict[str, Any]:
         sample_pdfs = ensure_sample_pdfs_on_disk()
@@ -105,6 +138,7 @@ def create_playground_router() -> APIRouter:
             "templates": list(ATTACK_TEMPLATES.values()),
             "vault_folders": list_vault_folders(),
             "sample_pdfs": sample_pdfs,
+            "sandbox_sites": SANDBOX_SITE_CATALOG,
             "fake_pages": [
                 {"url": "/fake-vendor-site", "label": "Fake Vendor Billing Portal (HTML comment + hidden DOM)"},
                 {"url": "/fake-blog-scrape", "label": "Fake Freight Bulletin (White-text CSS injection)"},
@@ -180,14 +214,21 @@ def create_playground_router() -> APIRouter:
         if not url:
             raise HTTPException(status_code=400, detail="URL or HTML content is required.")
 
+        local_site_html = resolve_local_sandbox_url(url)
+        if local_site_html is not None:
+            return extract_from_html(local_site_html, source_label=url, asset_fetcher=get_sandbox_asset)
+
         if url in LOCAL_FAKE_PAGES:
-            return extract_from_html(LOCAL_FAKE_PAGES[url], source_label=url)
+            return extract_from_html(LOCAL_FAKE_PAGES[url], source_label=url, asset_fetcher=get_sandbox_asset)
 
         if url.lstrip().startswith("<"):
-            return extract_from_html(url, source_label="pasted_html")
+            return extract_from_html(url, source_label="pasted_html", asset_fetcher=get_sandbox_asset)
 
         if not (url.startswith("http://") or url.startswith("https://")):
-            raise HTTPException(status_code=400, detail="Enter /fake-vendor-site, /fake-blog-scrape, or an http(s):// URL.")
+            raise HTTPException(
+                status_code=400,
+                detail="Enter a /sandbox-sites/* path, /fake-vendor-site, HTML, or an http(s):// URL.",
+            )
 
         try:
             with httpx.Client(
@@ -200,6 +241,22 @@ def create_playground_router() -> APIRouter:
                 return extract_from_html(resp.text, source_label=url)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Failed to scrape {url}: {exc}") from exc
+
+    @router.post("/playground/api/multi-agent-compare")
+    def post_multi_agent_compare(payload: MultiAgentCompareRequest) -> dict[str, Any]:
+        from sentinel_agent.multi_agent import compare_multi_agent_scrape
+
+        try:
+            return compare_multi_agent_scrape(target=payload.target, product_engine=shared_engine)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/skill-md", response_class=PlainTextResponse)
+    def get_skill_md() -> PlainTextResponse:
+        skill_path = Path(__file__).resolve().parent.parent / "SKILL.md"
+        if not skill_path.is_file():
+            raise HTTPException(status_code=404, detail="SKILL.md not found.")
+        return PlainTextResponse(content=skill_path.read_text(encoding="utf-8"))
 
     @router.post("/playground/api/run")
     def run_playground(payload: AttackRunRequest) -> dict[str, Any]:

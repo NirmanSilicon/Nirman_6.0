@@ -104,7 +104,7 @@ def test_playground_endpoints_and_upload_scrape() -> None:
 
     home = tc.get("/")
     assert home.status_code == 200
-    assert "Attack the agent" in home.text
+    assert "Guard web scrapers" in home.text
 
     st = tc.get("/playground/api/state")
     assert st.status_code == 200
