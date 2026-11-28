@@ -31,8 +31,16 @@ import {
 import {
   getTrainPopupHtml,
   getStationPopupHtml,
+  getGoodsTrainPopupHtml,
 } from './mapPopupTemplates';
-import { initCorridorMapLayers, updateRouteLineGeometry } from './mapLayers';
+import {
+  initCorridorMapLayers,
+  updateRouteLineGeometry,
+  setLayersVisibility,
+  HIGHWAY_RESCUE_LAYER_IDS,
+  FREIGHT_HAZARD_LAYER_IDS,
+} from './mapLayers';
+import { MobileMapDetailCard, type MobileMapSelection } from './MobileMapDetailCard';
 import {
   Train,
   AlertTriangle,
@@ -41,7 +49,6 @@ import {
   LocateFixed,
   ZoomIn,
   ZoomOut,
-  X,
 } from 'lucide-react';
 
 interface CorridorMapProps {
@@ -71,27 +78,66 @@ function getFreightDisplayMetrics(
   };
 }
 
-type MobileMapSelection =
-  | { kind: 'delay' }
-  | {
-      kind: 'station';
-      name: string;
-      code: string;
-      km: number;
-      roleBadge?: string;
-      explanation?: string;
-      showExpectedArrival: boolean;
-    }
-  | {
-      kind: 'train';
-      trainNo: string;
-      trainName: string;
-      delayMins: number;
-      speedKmph: number;
-      currentStation?: string | null;
-      nextStation?: string | null;
-      isTarget: boolean;
+function buildStationFeatures(params: {
+  isKolkata: boolean;
+  isUp: boolean;
+  safeTrainKm: number;
+  selectedTrain: string;
+  isRescueAvailable: boolean;
+}) {
+  const { isKolkata, isUp, safeTrainKm, selectedTrain, isRescueAvailable } = params;
+  const stationsList = isKolkata ? SER_STATIONS : STATIONS;
+
+  return stationsList.map((stn) => {
+    const isPassed = isUp ? stn.km > safeTrainKm + 4 : safeTrainKm > stn.km + 4;
+    const isCurrent = Math.abs(stn.km - safeTrainKm) <= 6;
+    const relevance = getStationRelevance(
+      stn.code,
+      selectedTrain,
+      isRescueAvailable,
+      isPassed,
+      isCurrent
+    );
+
+    return {
+      type: 'Feature' as const,
+      properties: {
+        code: stn.code,
+        name: stn.name,
+        km: stn.km,
+        is_destination: isKolkata ? stn.code === 'KGP' || stn.code === 'HWH' : stn.code === 'BBS',
+        is_rescue_transfer: isKolkata ? stn.code === 'SRC' || stn.code === 'MCA' : stn.code === 'CTC',
+        is_current: isCurrent,
+        is_passed: isPassed,
+        role_badge: relevance.roleBadge,
+        explanation: relevance.relevanceExplanation,
+      },
+      geometry: {
+        type: 'Point' as const,
+        coordinates: stn.coords,
+      },
     };
+  });
+}
+
+function getHighwayBadgeConfig(isKolkata: boolean, deboardCode?: string | null): {
+  label: string;
+  coords: [number, number];
+} {
+  const isKhurda = deboardCode === 'KUR';
+  return {
+    label: isKolkata
+      ? 'Cab from Santragachi • 25 mins faster'
+      : isKhurda
+        ? 'Cab from Khurda Road • 28 mins faster'
+        : 'Cab from Cuttack • 21 mins faster',
+    coords: isKolkata
+      ? [88.315, 22.565]
+      : isKhurda
+        ? [85.760, 20.210]
+        : [85.875, 20.370],
+  };
+}
 
 export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -253,40 +299,17 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
   }, [clearPopupTimeout]);
 
   // Passenger-friendly Goods Train Ahead popup HTML
-  const getGoodsTrainPopupHtml = useCallback(() => {
+  const renderGoodsTrainPopupHtml = useCallback(() => {
     const shadow = activeFreightShadow;
     const { accPct, delayMins } = getFreightDisplayMetrics(shadow);
-    const strVal = shadow?.str_value ? shadow.str_value.toFixed(2) : '1.85';
-    const clrStn = shadow?.clearance_station || activeFreightGeom.toCode;
-    return `
-    <div class="w-[305px] p-3.5 text-sm space-y-2 font-sans">
-      <!-- Row 1: Orange status dot + AI confidence + delay badge -->
-      <div class="flex items-center justify-between pr-6 gap-1.5">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-          <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 whitespace-nowrap">
-            +${delayMins} min delay
-          </span>
-          <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">
-            ${accPct}% AI Acc
-          </span>
-        </div>
-      </div>
-
-      <!-- Row 2: Full-width Title -->
-      <h4 class="font-bold text-[15px] leading-snug text-slate-900 pt-0.5">
-        Goods Train Ahead
-      </h4>
-
-      <!-- Row 3: Location + Plain Description -->
-      <div class="pt-1.5 border-t border-slate-100">
-        <div class="text-xs font-semibold text-slate-500 mb-1">Between ${activeFreightGeom.fromName} & ${activeFreightGeom.toName} • STR ${strVal}</div>
-        <p class="text-slate-700 leading-relaxed text-[13px] sm:text-sm">
-          AI detected a slow goods rake ahead (${accPct}% accuracy). Adding +${delayMins} mins until it clears into ${clrStn} Loop.
-        </p>
-      </div>
-    </div>
-  `;
+    return getGoodsTrainPopupHtml({
+      accPct,
+      delayMins,
+      strVal: shadow?.str_value ? shadow.str_value.toFixed(2) : '1.85',
+      fromName: activeFreightGeom.fromName,
+      toName: activeFreightGeom.toName,
+      clearanceStation: shadow?.clearance_station || activeFreightGeom.toCode,
+    });
   }, [activeFreightShadow, activeFreightGeom]);
 
   // Anchors popup to the left (west) of the track on desktop; uses docked bottom card on mobile (< md)
@@ -314,13 +337,16 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
         maxWidth: '320px',
       })
         .setLngLat(popupCoords)
-        .setHTML(getGoodsTrainPopupHtml())
+        .setHTML(renderGoodsTrainPopupHtml())
         .addTo(map);
 
+      popup.on('close', () => {
+        if (activePopupRef.current === popup) activePopupRef.current = null;
+      });
       activePopupRef.current = popup;
       isFreightPopupOpenRef.current = true;
     },
-    [closeActivePopup, activeFreightGeom.midpoint, getGoodsTrainPopupHtml]
+    [closeActivePopup, activeFreightGeom.midpoint, renderGoodsTrainPopupHtml]
   );
 
   const flyToSelectedTrain = useCallback(
@@ -377,11 +403,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
         }
       } else if (view === 'alternative_route') {
         isTrackingTrainRef.current = false;
-        ['nh16-highway-casing', 'nh16-highway-line', 'nh16-highway-badge'].forEach((layerId) => {
-          if (map.getLayer(layerId)) {
-            map.setLayoutProperty(layerId, 'visibility', 'visible');
-          }
-        });
+        setLayersVisibility(map, HIGHWAY_RESCUE_LAYER_IDS, true);
         const bounds = getAlternativeRouteBounds(
           isKolkata,
           preset.bounds,
@@ -410,6 +432,8 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       flyToSelectedTrain,
     ]
   );
+  const handleCameraViewRef = useRef(handleCameraView);
+  handleCameraViewRef.current = handleCameraView;
 
   // Map Initialization
   useEffect(() => {
@@ -467,39 +491,13 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
           });
 
           // Prepare Station GeoJSON
-          const isUp = currentTrain?.direction === 'UP' || selectedTrain === '18410' || selectedTrain === '12822';
           const safeTrainKm = Number.isFinite(trainKm) ? trainKm : (isKolkata ? 58.0 : 115.0);
-          const stationsList = isKolkata ? SER_STATIONS : STATIONS;
-
-          const stationFeatures = stationsList.map((stn) => {
-            const isPassed = isUp ? stn.km > safeTrainKm + 4 : safeTrainKm > stn.km + 4;
-            const isCurrent = Math.abs(stn.km - safeTrainKm) <= 6;
-            const relevance = getStationRelevance(
-              stn.code,
-              selectedTrain,
-              isRescueAvailable,
-              isPassed,
-              isCurrent
-            );
-
-            return {
-              type: 'Feature' as const,
-              properties: {
-                code: stn.code,
-                name: stn.name,
-                km: stn.km,
-                is_destination: isKolkata ? stn.code === 'KGP' || stn.code === 'HWH' : stn.code === 'BBS',
-                is_rescue_transfer: isKolkata ? stn.code === 'SRC' || stn.code === 'MCA' : stn.code === 'CTC',
-                is_current: isCurrent,
-                is_passed: isPassed,
-                role_badge: relevance.roleBadge,
-                explanation: relevance.relevanceExplanation,
-              },
-              geometry: {
-                type: 'Point' as const,
-                coordinates: stn.coords,
-              },
-            };
+          const stationFeatures = buildStationFeatures({
+            isKolkata,
+            isUp,
+            safeTrainKm,
+            selectedTrain,
+            isRescueAvailable,
           });
 
           // Prepare Initial Trains GeoJSON
@@ -527,17 +525,10 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
             };
           });
 
-          const isKhurda = rescue?.bailout_plan?.deboard_station_code === 'KUR';
-          const highwayBadgeText = isKolkata
-            ? 'Cab from Santragachi • 25 mins faster'
-            : isKhurda
-            ? 'Cab from Khurda Road • 28 mins faster'
-            : 'Cab from Cuttack • 21 mins faster';
-          const highwayBadgePosition: [number, number] = isKolkata
-            ? [88.315, 22.565]
-            : isKhurda
-            ? [85.760, 20.210]
-            : [85.875, 20.370];
+          const highwayBadge = getHighwayBadgeConfig(
+            isKolkata,
+            rescue?.bailout_plan?.deboard_station_code
+          );
 
           // Initialize modular map layers
           initCorridorMapLayers(
@@ -549,8 +540,8 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
             initialTrainFeatures,
             activeTrackCoords,
             isKolkata ? SMOOTH_KONA_EXPRESSWAY_COORDS : SMOOTH_NH16_COORDS,
-            highwayBadgeText,
-            highwayBadgePosition
+            highwayBadge.label,
+            highwayBadge.coords
           );
           setMapReadyTick((t) => t + 1);
 
@@ -592,6 +583,9 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
               .setHTML(popupHtml)
               .addTo(map);
 
+            popup.on('close', () => {
+              if (activePopupRef.current === popup) activePopupRef.current = null;
+            });
             activePopupRef.current = popup;
 
             // Wire up "Track this train" button inside popup
@@ -655,6 +649,9 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
               .setHTML(popupHtml)
               .addTo(map);
 
+            popup.on('close', () => {
+              if (activePopupRef.current === popup) activePopupRef.current = null;
+            });
             activePopupRef.current = popup;
           });
 
@@ -681,7 +678,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
             'freight-badge-layer',
           ].forEach((layerId) => {
             map.on('click', layerId, () => {
-              handleCameraView('delays_ahead');
+              handleCameraViewRef.current('delays_ahead');
             });
           });
         });
@@ -692,6 +689,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
 
     return () => {
       isCancelled = true;
+      setMapLoadedTick(0);
       clearPopupTimeout();
       resizeObserver?.disconnect();
       closeActivePopup();
@@ -707,27 +705,64 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
     updateRouteLineGeometry(map, completedCoords, remainingCoords);
-  }, [completedCoords, remainingCoords]);
+  }, [completedCoords, remainingCoords, mapLoadedTick]);
+
+  // Synchronize station node highlights and highway rescue badge when train/rescue state changes
+  const roundedTrainKm = Math.round(Number.isFinite(trainKm) ? trainKm : (isKolkata ? 58.0 : 115.0));
+  const rescueDeboardCode = rescue?.bailout_plan?.deboard_station_code;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedTick) return;
+
+    const stationSource = map.getSource('station-nodes') as any;
+    if (stationSource && typeof stationSource.setData === 'function') {
+      stationSource.setData({
+        type: 'FeatureCollection',
+        features: buildStationFeatures({
+          isKolkata,
+          isUp,
+          safeTrainKm: roundedTrainKm,
+          selectedTrain,
+          isRescueAvailable,
+        }),
+      });
+    }
+
+    const highwayBadgeSource = map.getSource('nh16-badge-source') as any;
+    if (highwayBadgeSource && typeof highwayBadgeSource.setData === 'function') {
+      const badge = getHighwayBadgeConfig(isKolkata, rescueDeboardCode);
+      highwayBadgeSource.setData({
+        type: 'Feature',
+        properties: { label: badge.label },
+        geometry: {
+          type: 'Point',
+          coordinates: badge.coords,
+        },
+      });
+    }
+  }, [
+    mapLoadedTick,
+    isKolkata,
+    isUp,
+    roundedTrainKm,
+    selectedTrain,
+    isRescueAvailable,
+    rescueDeboardCode,
+  ]);
 
   // Synchronize Highway Rescue route visibility
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoadedTick) return;
 
     const shouldShowRescue = isRescueAvailable || activeMapView === 'alternative_route';
-    const visibility = shouldShowRescue ? 'visible' : 'none';
-
-    ['nh16-highway-casing', 'nh16-highway-line', 'nh16-highway-badge'].forEach((layerId) => {
-      if (map.getLayer(layerId)) {
-        map.setLayoutProperty(layerId, 'visibility', visibility);
-      }
-    });
-  }, [isRescueAvailable, activeMapView]);
+    setLayersVisibility(map, HIGHWAY_RESCUE_LAYER_IDS, shouldShowRescue);
+  }, [isRescueAvailable, activeMapView, mapLoadedTick]);
 
   // Synchronize phantom freight slow-zone visibility & dynamic geometry/accuracy badge
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoadedTick) return;
 
     const isFreightSelected = Boolean(
       selectedDelayId === 'cause-2' ||
@@ -783,6 +818,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       }
     }
   }, [
+    mapLoadedTick,
     selectedDelayId,
     setSelectedDelayId,
     closeActivePopup,
@@ -792,8 +828,6 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
     activeFreightGeom,
     mapReadyTick,
   ]);
-
-  const rescueDeboardCode = rescue?.bailout_plan?.deboard_station_code;
 
   // Smooth camera view pan/zoom updates (only when preset view, corridor, or active bailout hub changes)
   useEffect(() => {
@@ -938,164 +972,17 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       <MapLegend />
 
       {/* Mobile Docked Detail Card (Station / Train / Delay) */}
-      {mobileSelection && (mobileSelection.kind !== 'delay' || primaryDelayCause) && (
-        <div className="md:hidden fixed bottom-16 left-3 right-3 z-20 p-3.5 rounded-2xl bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-lg">
-          {mobileSelection.kind === 'delay' && primaryDelayCause && (
-            <>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      primaryDelayCause.tagType === 'clear' ? 'bg-emerald-500' : 'bg-amber-500'
-                    }`}
-                  />
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${
-                      primaryDelayCause.tagType === 'clear'
-                        ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
-                        : 'bg-amber-100 text-amber-900 border-amber-200'
-                    }`}
-                  >
-                    {primaryDelayCause.tag || '~14 min delay'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileSelection(null)}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                  aria-label="Close delay details"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <h4 className="font-bold text-[15px] leading-snug text-slate-900 mt-2">
-                {primaryDelayCause.popupTitle || primaryDelayCause.title || 'Goods Train Ahead'}
-              </h4>
-              <div className="mt-1.5 pt-1.5 border-t border-slate-100">
-                <div className="text-xs font-semibold text-slate-500 mb-0.5">
-                  {primaryDelayCause.locationName || 'Between Cuttack & Barang'}
-                </div>
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  {primaryDelayCause.popupMessage ||
-                    primaryDelayCause.explanation ||
-                    'A slow goods train is ahead of you toward Bhubaneswar, adding about 14 mins to your journey.'}
-                </p>
-              </div>
-            </>
-          )}
-
-          {mobileSelection.kind === 'station' && (
-            <>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <h4 className="font-bold text-[15px] leading-snug text-[#0F294A]">
-                    {mobileSelection.name} ({mobileSelection.code})
-                  </h4>
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
-                    km {mobileSelection.km.toFixed(1)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileSelection(null)}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-                  aria-label="Close station details"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
-                {mobileSelection.roleBadge && (
-                  <div className="text-xs font-bold text-[#0F294A]">{mobileSelection.roleBadge}</div>
-                )}
-                {mobileSelection.explanation && (
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {mobileSelection.explanation}
-                  </p>
-                )}
-                {mobileSelection.showExpectedArrival && (
-                  <div className="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-700 font-medium leading-snug">
-                    Expected Arrival:{' '}
-                    <strong className="text-[#0F294A] font-bold">{prediction.expectedTime}</strong>{' '}
-                    (Window: {prediction.likelyWindow})
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {mobileSelection.kind === 'train' && (
-            <>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      mobileSelection.isTarget ? 'bg-orange-500 ring-2 ring-orange-200' : 'bg-blue-600'
-                    }`}
-                  />
-                  <h4 className="font-bold text-[15px] leading-snug text-[#0F294A]">
-                    {mobileSelection.trainNo} • {mobileSelection.trainName}
-                  </h4>
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap ${
-                      mobileSelection.isTarget
-                        ? 'bg-orange-50 text-orange-800 border border-orange-200/70'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {mobileSelection.isTarget ? 'Your Train' : 'Corridor Train'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileSelection(null)}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-                  aria-label="Close train details"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="mt-2 pt-2 border-t border-slate-100 space-y-1.5 text-xs text-slate-600 font-medium">
-                <div className="flex items-center justify-between gap-2">
-                  <span>Running Status:</span>
-                  <strong
-                    className={`font-bold ${
-                      mobileSelection.delayMins > 5 ? 'text-amber-800' : 'text-emerald-700'
-                    }`}
-                  >
-                    {mobileSelection.delayMins > 0
-                      ? `+${mobileSelection.delayMins}m late`
-                      : 'On Time'}{' '}
-                    • {mobileSelection.speedKmph > 0 ? `${mobileSelection.speedKmph} km/h` : 'At Station'}
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span>Position:</span>
-                  <span className="text-slate-800 font-bold">
-                    {mobileSelection.currentStation
-                      ? `Platform ${mobileSelection.currentStation}`
-                      : `En route to ${mobileSelection.nextStation || (isKolkata ? 'KGP' : 'BBS')}`}
-                  </span>
-                </div>
-                {!mobileSelection.isTarget && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTrain(mobileSelection.trainNo);
-                      setMobileSelection(null);
-                    }}
-                    className="w-full mt-1 py-2 px-3 bg-[#0F294A] hover:bg-slate-800 text-white font-bold rounded-xl text-center transition-colors cursor-pointer text-xs"
-                  >
-                    Track this train
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      <MobileMapDetailCard
+        selection={mobileSelection}
+        primaryDelayCause={primaryDelayCause}
+        prediction={prediction}
+        isKolkata={isKolkata}
+        onClose={() => setMobileSelection(null)}
+        onTrackTrain={(trainNo) => {
+          setSelectedTrain(trainNo);
+          setMobileSelection(null);
+        }}
+      />
     </div>
   );
 };

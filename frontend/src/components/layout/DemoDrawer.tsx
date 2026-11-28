@@ -89,10 +89,22 @@ export const DemoDrawer: React.FC = () => {
   }, [activeSnapshot.speed_multiplier]);
 
   useEffect(() => {
+    if (!causeOptions.some((opt) => opt.id === selectedCause)) {
+      setSelectedCause(causeOptions[0]?.id ?? 'MONSOON_RAIN');
+    }
+  }, [causeOptions, selectedCause]);
+
+  useEffect(() => {
     if (!drawerOpen) return;
+    let cancelled = false;
     fetchDisruptionCauses(selectedTrain)
-      .then((data) => setTrainCauses(selectedTrain, data.active_causes))
+      .then((data) => {
+        if (!cancelled) setTrainCauses(selectedTrain, data.active_causes);
+      })
       .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
   }, [drawerOpen, selectedTrain, setTrainCauses]);
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
@@ -255,7 +267,12 @@ export const DemoDrawer: React.FC = () => {
   const activeGoodsRakes = activeSnapshot.goods_rakes ?? [];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Judge and Presenter Control Drawer"
+    >
       {/* Backdrop */}
       <div
         onClick={() => setDrawerOpen(false)}
@@ -278,8 +295,10 @@ export const DemoDrawer: React.FC = () => {
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setDrawerOpen(false)}
-            className="p-1 rounded-lg text-gray-400 hover:text-white transition-colors"
+            className="p-1 rounded-lg text-gray-400 hover:text-white transition-colors cursor-pointer"
+            aria-label="Close control drawer"
           >
             <X className="w-5 h-5" />
           </button>

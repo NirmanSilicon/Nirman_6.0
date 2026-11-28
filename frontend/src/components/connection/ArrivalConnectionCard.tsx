@@ -14,7 +14,7 @@ import {
   getTrainIdentity,
   getArrivalPrediction,
   formatTime12Hour,
-  timeStringToMinutes,
+  computeConnectionMarginMins,
 } from '../dashboard/passengerUtils';
 import { useOutsideDismiss } from '../../hooks/useDismissible';
 
@@ -127,7 +127,12 @@ export const ArrivalConnectionCard: React.FC = () => {
   // 1. Train Identity (Section 7)
   const trainIdentity = getTrainIdentity(selectedTrain, activeSnapshot);
 
-  const destCode = connectionTarget?.station_code || (isKolkata ? 'KGP' : 'BBS');
+  const defaultDest = isKolkata ? (selectedTrain === '12822' ? 'HWH' : 'KGP') : 'BBS';
+  const destCode = connectionTarget?.isCustom
+    ? connectionTarget.station_code || defaultDest
+    : selectedTrain === '12822'
+      ? 'HWH'
+      : connectionTarget?.station_code || defaultDest;
 
   // 2. Expected Arrival & Window (Section 1)
   const prediction = getArrivalPrediction(selectedTrain, forecast, null, destCode);
@@ -149,24 +154,11 @@ export const ArrivalConnectionCard: React.FC = () => {
 
   // 4. Connection Evaluation against selected quantile arrival time
   const connectionDeadlineFormatted = formatTime12Hour(connectionTarget?.deadline_time);
-
-  const arrivalMin = timeStringToMinutes(selectedArrivalTime);
-  const deadlineMin = timeStringToMinutes(connectionDeadlineFormatted);
-
-  let marginMins = 0;
-  let isConnectionTightOrMissed = false;
+  const marginMins = computeConnectionMarginMins(selectedArrivalTime, connectionDeadlineFormatted);
   const transferBuffer = connectionTarget?.transfer_buffer_mins ?? 15;
 
-  if (arrivalMin !== null && deadlineMin !== null) {
-    let dMin = deadlineMin;
-    let aMin = arrivalMin;
-    if (dMin < aMin && aMin - dMin > 720) {
-      dMin += 1440;
-    } else if (aMin < dMin && dMin - aMin > 720) {
-      aMin += 1440;
-    }
-    marginMins = dMin - aMin;
-
+  let isConnectionTightOrMissed = false;
+  if (marginMins !== null) {
     // If custom connection deadline is set, evaluate strictly against the user's required buffer.
     // For default 12821 demo connection (12:15 PM), P10 (12:05 PM) has 10m margin (safe), while P50/P90 have < 10m.
     if (connectionTarget?.isCustom) {
@@ -177,9 +169,6 @@ export const ArrivalConnectionCard: React.FC = () => {
           ? quantile !== 'p10' && marginMins < 10
           : marginMins < 10;
     }
-  } else {
-    // If arrival time or connection deadline is missing / invalid, avoid triggering false cab alarm
-    isConnectionTightOrMissed = false;
   }
 
   // Connection display name
@@ -421,7 +410,7 @@ export const ArrivalConnectionCard: React.FC = () => {
             {showModelInfo && (
               <div
                 ref={infoTooltipRef}
-                className="absolute right-0 top-6 z-40 w-72 bg-slate-900 text-white text-xs rounded-xl p-3 shadow-xl border border-slate-700 space-y-1.5"
+                className="absolute right-0 top-6 z-40 w-72 max-w-[calc(100vw-3rem)] bg-slate-900 text-white text-xs rounded-xl p-3 shadow-xl border border-slate-700 space-y-1.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-amber-400 font-bold">
