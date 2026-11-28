@@ -7,14 +7,15 @@
 
 ## 1. System Architecture & Technology Stack
 
-- **Backend:** PHP 8.4+ (Portable PHP 8.4.27 included in `tools/php`), Laravel 13, Composer 2.11
+- **Backend:** PHP 8.3+, Laravel 13, Composer 2
 - **Database:** MySQL 8 (production & XAMPP ready) / SQLite (zero-config local runtime)
 - **Frontend:** Monochromatic Scientific Design System, Bootstrap 5.3.3 (local), AJAX, Vanilla JS
 - **Vector Image Annotation:** Fabric.js 5.3.1 (integrated offline in `public/vendor/fabric/`)
-- **Image Architecture:** Non-destructive SHA-256 storage (`storage/app/private/embryos/`)
-- **Authentication & Security:** 
-  - Admin: Email + Password + 6-digit OTP
-  - Embryologist: **4 Mandatory Credentials** (Full Name + Registered Email + Password + Unique Special Key) + 6-digit OTP
+- **Image Architecture:** Private, non-destructive storage on the `local` disk (`storage/app/private/private/embryos/`), streamed only through authenticated routes
+- **Authentication & Security:**
+  - Admin: Registered Email + 6-digit Google Authenticator (TOTP) code
+  - Embryologist: 3-step wizard (Full Name → Special Key → Registered Email) + 6-digit Google Authenticator (TOTP) code
+  - Email OTP is used for password reset
 
 ---
 
@@ -45,10 +46,19 @@
 
 ## 3. How to Launch the Application
 
-Double-click `serve.cmd` in the project root, or execute:
+First-time setup:
 
 ```powershell
-.\artisan.cmd serve --port=8000
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+```
+
+Then start the server. With the portable PHP in `tools/php`, double-click `serve.cmd` or run `.\artisan.cmd serve --port=8000`. With PHP on your PATH, run:
+
+```powershell
+php artisan serve --port=8000
 ```
 
 Open your browser at:
@@ -68,9 +78,11 @@ Strict scientific palette conforming to medical imaging systems:
 - No generic SaaS gradients, illustrations, or neon styling.
 
 ### 2. Multi-Layer Authentication & Special Key Management
-- Embryologists must supply all four credentials on every single session initiation.
-- Special Keys are cryptographically hashed in MySQL (`special_key_hash`) and never stored in plaintext.
-- Administrators can activate, deactivate, suspend accounts, regenerate keys, or revoke keys at any moment.
+- Embryologists pass Name, Special Key and Email checks step by step, then a Google Authenticator code, on every session.
+- Special Keys are cryptographically hashed (`special_key_hash`) and never stored in plaintext.
+- The authenticator QR code and key are shown only during first-time setup. After that, only an Administrator can reset a user's authenticator.
+- Login, authenticator and password-reset attempts are rate limited per IP to block code guessing.
+- Administrators can activate, deactivate, suspend accounts, regenerate keys, revoke keys or reset 2FA at any moment.
 
 ### 3. Embryo Case Lifecycle & Day-Wise Repository
 - Sequential internal Case IDs: `EMB-YYYY-XXXX` (e.g. `EMB-2026-0001`).
@@ -98,7 +110,15 @@ Strict scientific palette conforming to medical imaging systems:
 
 ### 7. Export & Backup Synchronization
 - Single-case ZIP export (`EMB-2026-0001.zip`) containing `Case_Metadata.json`, Day folders, original files, edited files, and annotation JSONs.
-- Administrator Backup Console: Generates full atomic archives (SQL database dump + complete media storage) downloadable directly to the Admin's PC for offline synchronization.
+- Administrator Backup Console: Generates `full`, `database` or `images` ZIP archives (database file or SQL dump + all stored embryo images) downloadable directly to the Admin's PC for offline synchronization.
+
+### 8. Day Management & Trash
+- Add Day 7+ or delete any day. Deleting a middle day shifts later days down and keeps all their image, edit and annotation file paths correct.
+- Deleted images stay in a 24-hour trash and can be restored or permanently deleted.
+
+### 9. Error Handling
+- Form validation errors are shown at the top of every workspace page.
+- Branded monochrome error pages for 403, 404, 419, 429, 500 and 503.
 
 ---
 
@@ -110,9 +130,13 @@ To run the automated PHPUnit test suite:
 .\artisan.cmd test
 ```
 
-All 8 tests (29 assertions) verify:
+All 23 tests (162 assertions) verify:
 - Security gateway redirection
-- 4-credential validation and lockout
-- Administrator OTP generation and session authorization
+- Step-by-step embryologist login, admin login and lockout
+- Google Authenticator setup and session authorization
+- QR code and key hidden after setup, and no self-service 2FA reset for enrolled users
+- Rate limiting of authenticator code attempts
 - Sequential Case ID generation (`EMB-YYYY-XXXX`)
 - Non-destructive Fabric.js vector saving and flattened preview generation
+- Image delete, day delete and path shifting after deleting a middle day
+- Admin 2FA reset, image backups and error message display
