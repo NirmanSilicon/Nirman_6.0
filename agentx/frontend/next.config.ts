@@ -1,0 +1,17 @@
+import type { NextConfig } from "next";
+
+const backend = process.env.AGENT_X_BACKEND_URL || "http://127.0.0.1:18083";
+const config: NextConfig = {
+  poweredByHeader: false,
+  reactStrictMode: true,
+  output: "standalone",
+  async rewrites() {
+    const map = (sources: string[]) => sources.map(source => ({ source, destination: backend + source }));
+    return {
+      beforeFiles: map(["/dashboard", "/sandbox", "/fake-vendor-site", "/fake-blog-scrape", "/trap/vendor-portal"]),
+      afterFiles: [],
+      fallback: map(["/v1/:path*", "/sandbox/api/:path*", "/api/:path*", "/playground/api/:path*"]),
+    };
+  },
+};
+export default config;
