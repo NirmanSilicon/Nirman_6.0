@@ -431,22 +431,35 @@ export class SidecarManager extends EventEmitter {
     }
   }
 
+  public async listSchemes(): Promise<unknown[]> {
+    const response = await this.sendRequest("list_schemes", {}, 15000);
+    if (!response.ok) {
+      throw new Error(response.error?.message || "Failed to list available schemes.");
+    }
+    return Array.isArray(response.result?.schemes) ? response.result.schemes : [];
+  }
+
   public async executeAudit(
     packetDir: string,
     packetId: string,
-    asOf: string
+    asOf: string,
+    schemeId?: string
   ): Promise<AuditStatusResponse> {
     const jobId = `audit-${crypto.randomUUID()}`;
     this.currentAuditJobId = jobId;
 
     try {
+      const payload: Record<string, unknown> = {
+        packet_dir: packetDir,
+        packet_id: packetId,
+        as_of: asOf
+      };
+      if (schemeId) {
+        payload.scheme_id = schemeId;
+      }
       const response = await this.sendRequest(
         "audit_packet",
-        {
-          packet_dir: packetDir,
-          packet_id: packetId,
-          as_of: asOf
-        },
+        payload,
         120000 // 2 min timeout for packet audit
       );
 

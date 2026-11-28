@@ -229,10 +229,40 @@ export interface ClearSessionResult {
   cleanedWorkspaces: number;
 }
 
+export type WorkflowStage =
+  | "NO_APPLICATION"
+  | "APPLICATION_INITIALIZED"
+  | "SCHEME_SELECTED"
+  | "DOCUMENTS_BEING_ADDED"
+  | "READY_FOR_VALIDATION"
+  | "VALIDATED"
+  | "EXECUTING_SCHEME"
+  | "RESULTS_AVAILABLE"
+  | "REVIEW_REQUIRED"
+  | "RECOVERABLE_ERROR";
+
+export interface SchemeSlotInfo {
+  slot_id: string;
+  display_name: string;
+  required: boolean;
+  ocr_langs: string[];
+  supported_doc_type?: string | null;
+}
+
+export interface SchemeMetadata {
+  scheme_id: string;
+  version: string;
+  status: string;
+  display_name: string;
+  as_of_required: boolean;
+  slots: SchemeSlotInfo[];
+}
+
 export interface DocuReadyBridge {
   readonly platform: string;
   readonly version: string;
   getEngineHealth(): Promise<EngineHealth>;
+  listSchemes(): Promise<SchemeMetadata[]>;
   selectDocuments(): Promise<DocumentDescriptor[]>;
   createPacket(options: CreatePacketOptions): Promise<PacketDescriptor>;
   startAudit(packetId: string): Promise<AuditStatusResponse>;

@@ -9,7 +9,10 @@ import type {
   EngineHealth,
   NormalizedEvidenceItem,
   PacketDescriptor,
-  RedactedAuditResult
+  RedactedAuditResult,
+  SchemeMetadata,
+  SlotStatusSummary,
+  WorkflowStage
 } from "../shared/types.ts";
 import { DocumentNav } from "./components/DocumentNav.tsx";
 import { EvidenceViewer } from "./components/EvidenceViewer.tsx";
@@ -18,8 +21,10 @@ import "./styles.css";
 
 function App(): React.JSX.Element {
   const [health, setHealth] = useState<EngineHealth | null>(null);
+  const [schemes, setSchemes] = useState<SchemeMetadata[]>([]);
   const [documents, setDocuments] = useState<DocumentDescriptor[]>([]);
-  const [schemeId, setSchemeId] = useState<string>("odisha_post_matric");
+  const [schemeId, setSchemeId] = useState<string>("generic.demo");
+  const [workflowStage, setWorkflowStage] = useState<WorkflowStage>("SCHEME_SELECTED");
   const [asOfDate, setAsOfDate] = useState<string>("2026-11-16");
   const [currentPacket, setCurrentPacket] = useState<PacketDescriptor | null>(null);
   const [auditStatus, setAuditStatus] = useState<string>("idle");
@@ -56,6 +61,20 @@ function App(): React.JSX.Element {
             status: "error",
             error: String(err)
           });
+        });
+
+      window.docureadyDesktop
+        .listSchemes()
+        .then((loaded) => {
+          if (Array.isArray(loaded) && loaded.length > 0) {
+            setSchemes(loaded);
+            if (!loaded.some((s) => s.scheme_id === schemeId)) {
+              setSchemeId(loaded[0].scheme_id);
+            }
+          }
+        })
+        .catch((err) => {
+          setErrorMessage(err instanceof Error ? err.message : String(err));
         });
 
       // Subscribe to progress events
@@ -203,6 +222,7 @@ function App(): React.JSX.Element {
       setErrorMessage(null);
       setExportMessage(null);
       setAuditStatus("running");
+      setWorkflowStage("EXECUTING_SCHEME");
       setProgress({
         jobId: "init",
         stage: "staging",
@@ -227,17 +247,25 @@ function App(): React.JSX.Element {
       if (response.status === "completed" && response.result) {
         setAuditStatus("completed");
         setAuditResult(response.result);
+        setWorkflowStage(
+          response.result.overall_status === "NO_ISSUES_FOUND"
+            ? "RESULTS_AVAILABLE"
+            : "REVIEW_REQUIRED"
+        );
         if (response.result.findings.length > 0) {
           handleSelectFinding(response.result.findings[0].rule_id);
         }
       } else if (response.status === "failed") {
         setAuditStatus("failed");
+        setWorkflowStage("RECOVERABLE_ERROR");
         setErrorMessage(response.error?.message || "Audit execution failed.");
       } else if (response.status === "cancelled") {
         setAuditStatus("cancelled");
+        setWorkflowStage("READY_FOR_VALIDATION");
       }
     } catch (err) {
       setAuditStatus("failed");
+      setWorkflowStage("RECOVERABLE_ERROR");
       setErrorMessage(err instanceof Error ? err.message : String(err));
     }
   };
@@ -385,12 +413,28 @@ function App(): React.JSX.Element {
             id="scheme-select"
             className="scheme-dropdown"
             value={schemeId}
-            onChange={(e) => setSchemeId(e.target.value)}
+            onChange={(e) => {
+              setSchemeId(e.target.value);
+              setAuditResult(null);
+              setCurrentPacket(null);
+              setAuditStatus("idle");
+              setWorkflowStage(documents.length > 0 ? "READY_FOR_VALIDATION" : "SCHEME_SELECTED");
+            }}
             disabled={auditStatus === "running"}
           >
-            <option value="odisha_post_matric">Odisha Post-Matric Scholarship</option>
-            <option value="general_scholarship">General Scheme Baseline</option>
+            {schemes.length > 0 ? (
+              schemes.map((s) => (
+                <option key={s.scheme_id} value={s.scheme_id}>
+                  {s.display_name}
+                </option>
+              ))
+            ) : (
+              <option value={schemeId}>{schemeId}</option>
+            )}
           </select>
+          <span className="workflow-stage-badge" data-stage={workflowStage}>
+            Stage: {workflowStage}
+          </span>
         </div>
 
         <div className="sidebar-section">
@@ -579,7 +623,26 @@ function App(): React.JSX.Element {
             activeDocumentId={activeDocument?.id || null}
             onSelectDocument={handleDocumentSelect}
             findingCountsByDocument={findingCountsByDocument}
-            slotStatuses={auditResult?.slot_statuses}
+            slotStatuses={
+              auditResult?.slot_statuses ||
+              schemes
+                .find((s) => s.scheme_id === schemeId)
+                ?.slots.map(
+                  (slot): SlotStatusSummary => ({
+                    slot_id: slot.slot_id,
+                    display_name: slot.display_name,
+                    scheme_id: schemeId,
+                    required: slot.required,
+                    state: slot.required ? "MISSING" : "OPTIONAL_ABSENT",
+                    satisfied: false,
+                    reason: slot.required
+                      ? "Required document pending upload/audit."
+                      : "Optional document.",
+                    needs_review: false,
+                    action_required: slot.required
+                  })
+                )
+            }
             isAuditing={auditStatus === "running"}
           />
 

@@ -55,6 +55,12 @@ export class IpcHandlerRegistry {
       return await this.sidecarManager.getHealth();
     });
 
+    // 1b. List Available Schemes
+    ipcMain.handle("schemes:list", async (event) => {
+      this.validateSender(event);
+      return await this.sidecarManager.listSchemes();
+    });
+
     // 2. Select Documents
     ipcMain.handle(
       "documents:select",
@@ -133,7 +139,7 @@ export class IpcHandlerRegistry {
           }
         }
 
-        const scheme = typeof schemeId === "string" ? schemeId : "general_scholarship";
+        const scheme = typeof schemeId === "string" && schemeId.trim() ? schemeId.trim() : "generic.demo";
         const dateStr =
           typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf)
             ? asOf
@@ -182,7 +188,8 @@ export class IpcHandlerRegistry {
         const finalStatus = await this.sidecarManager.executeAudit(
           packet.workspaceDir,
           packetId,
-          packet.asOf
+          packet.asOf,
+          packet.schemeId
         );
 
         // Concurrency guard: check if the packet was cancelled in flight

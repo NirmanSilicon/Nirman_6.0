@@ -21,6 +21,10 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     return await ipcRenderer.invoke("engine:get-health");
   },
 
+  async listSchemes() {
+    return await ipcRenderer.invoke("schemes:list");
+  },
+
   async selectDocuments(): Promise<DocumentDescriptor[]> {
     return await ipcRenderer.invoke("documents:select");
   },
@@ -38,7 +42,7 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     }
     return await ipcRenderer.invoke("packet:create", {
       documentIds: options.documentIds,
-      schemeId: options.schemeId || "general_scholarship",
+      schemeId: options.schemeId || "generic.demo",
       asOf: options.asOf
     });
   },
