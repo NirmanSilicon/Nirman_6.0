@@ -30,8 +30,8 @@
 | **Destination Starting SHA** | `06c65b4ad83a4aa250711d3e85d842264c29bb1e` (`origin/algoryxz`) |
 | **Temporary Export Path** | `%TEMP%\docuready_export_9f57bb8` (via `git archive --format=tar`, cleaned up after verification) |
 | **Source Manifest File Count** | `3063` tracked files (`git ls-tree -r --name-only 9f57bb8`) |
-| **Destination Imported Source File Count** | `3062` copied verbatim + `1` merged (`.gitignore`) = `3063` |
-| **SHA-256 Verification Result** | **PASS** — `0` mismatches across all `3062` copied source files |
+| **Destination Imported Source File Count** | `3062` copied verbatim (`3061` staged initially + `sidecar/docuready_sidecar.spec` restored via `git add -f` due to `*.spec` in `.gitignore`) + `1` merged (`.gitignore`) = `3063` |
+| **SHA-256 / Content Verification Result** | **PASS** — `0` SHA-256 mismatches on disk across all `3062` copied files (`11` JSON/MD/TXT files had Git blob SHA-1 differences solely due to Windows `core.autocrlf` CRLF→LF normalization; `0` non-CRLF content diffs). |
 
 ---
 
