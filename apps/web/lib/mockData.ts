@@ -669,6 +669,25 @@ export const MOCK_USERS: AdminUser[] = [
   },
 ];
 
+export function addMockCamera(cameraData: Partial<Camera>): Camera {
+  const newCamera: Camera = {
+    id: `cam_${Date.now()}`,
+    camera_code: cameraData.camera_code ?? `CAM-${Math.floor(100 + Math.random() * 900)}`,
+    name: cameraData.name ?? "Registered Camera",
+    description: cameraData.description ?? null,
+    source_type: (cameraData.source_type as Camera["source_type"]) ?? "upload_association",
+    location: cameraData.location ?? null,
+    connection_status: "online",
+    is_enabled: cameraData.is_enabled ?? true,
+    is_demo: true,
+    has_secret_reference: false,
+    created_at: new Date().toISOString(),
+    last_seen_at: new Date().toISOString(),
+  };
+  MOCK_CAMERAS.unshift(newCamera);
+  return newCamera;
+}
+
 export function getMockResponse(path: string): unknown | undefined {
   const url = path.split("?")[0];
   if (url === "/api/v1/auth/me") return MOCK_SESSION;
@@ -689,6 +708,19 @@ export function getMockResponse(path: string): unknown | undefined {
   if (url === "/api/v1/accident-records") return MOCK_ACCIDENTS;
   if (url === "/api/v1/audit-logs") return MOCK_AUDIT_LOGS;
   if (url === "/api/v1/users") return MOCK_USERS;
+
+  if (url.startsWith("/api/v1/cameras/") && (url.endsWith("/enable") || url.endsWith("/disable"))) {
+    const parts = url.split("/");
+    const id = parts[4];
+    const isEnable = url.endsWith("/enable");
+    const cam = MOCK_CAMERAS.find((c) => c.id === id);
+    if (cam) cam.is_enabled = isEnable;
+    return cam ?? MOCK_CAMERAS[0];
+  }
+  if (url.startsWith("/api/v1/cameras/") && url.split("/").length === 5) {
+    const id = url.split("/").pop();
+    return MOCK_CAMERAS.find((c) => c.id === id) ?? MOCK_CAMERAS[0];
+  }
 
   if (url.startsWith("/api/v1/incidents/") && url.endsWith("/evidence")) return [];
   if (url.startsWith("/api/v1/incidents/")) {
