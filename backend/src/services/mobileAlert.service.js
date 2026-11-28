@@ -1,6 +1,7 @@
 const https = require('https');
 const crypto = require('crypto');
 const os = require('os');
+const { spawn } = require('child_process');
 
 let mobileConfig = {
   enabled: true,
@@ -12,6 +13,52 @@ let mobileConfig = {
   notifyOnEmergency: true,
   lastDelivery: null,
 };
+
+let tunnelProc = null;
+const startAutoHttpsTunnel = () => {
+  if (process.env.NODE_ENV === 'test' || tunnelProc) return;
+  try {
+    const port = process.env.PORT || 5000;
+    tunnelProc = spawn(
+      'ssh',
+      [
+        '-o',
+        'StrictHostKeyChecking=no',
+        '-o',
+        'ServerAliveInterval=30',
+        '-o',
+        'ExitOnForwardFailure=yes',
+        '-R',
+        `80:127.0.0.1:${port}`,
+        'nokey@localhost.run',
+      ],
+      { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }
+    );
+    const onChunk = (buf) => {
+      const text = String(buf || '');
+      const matches = text.match(/https:\/\/[a-z0-9.-]+\.lhr\.life/gi);
+      if (matches && matches.length > 0) {
+        const latestUrl = matches[matches.length - 1];
+        if (mobileConfig.publicPhoneUrl !== latestUrl) {
+          mobileConfig.publicPhoneUrl = latestUrl;
+          // eslint-disable-next-line no-console
+          console.log(`[MobileAlert] Public HTTPS Phone Receiver active at: ${latestUrl}/phone.html`);
+        }
+      }
+    };
+    tunnelProc.stdout.on('data', onChunk);
+    tunnelProc.stderr.on('data', onChunk);
+    tunnelProc.on('exit', () => {
+      tunnelProc = null;
+      if (process.env.NODE_ENV !== 'test') {
+        setTimeout(startAutoHttpsTunnel, 5000).unref();
+      }
+    });
+  } catch (_e) {
+    tunnelProc = null;
+  }
+};
+startAutoHttpsTunnel();
 
 // Cooldown map per category so rapid camera frames don't spam 30 pushes/sec
 const lastSentMap = new Map();
