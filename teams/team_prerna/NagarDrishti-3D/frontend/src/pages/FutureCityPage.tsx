@@ -31,20 +31,6 @@ interface CityView {
   renderer: THREE.WebGLRenderer;
 }
 
-interface LocalScenario {
-  id: string;
-  title: string;
-  ward: string;
-  center_lat: number;
-  center_lng: number;
-  existing_road_area_sqm: number;
-  existing_green_area_sqm: number;
-  models: ScenarioModelItem[];
-  savedAt: string;
-}
-
-const LOCAL_SCENARIOS_KEY = 'nagardrishti.future-city.simulations';
-
 function box(
   parent: THREE.Group,
   width: number,
@@ -325,20 +311,6 @@ function disposeGroup(group: THREE.Group) {
   });
 }
 
-function isLocalScenario(value: unknown): value is LocalScenario {
-  if (!value || typeof value !== 'object') return false;
-  const scenario = value as Record<string, unknown>;
-  return typeof scenario.id === 'string'
-    && typeof scenario.title === 'string'
-    && typeof scenario.ward === 'string'
-    && typeof scenario.center_lat === 'number'
-    && typeof scenario.center_lng === 'number'
-    && typeof scenario.existing_road_area_sqm === 'number'
-    && typeof scenario.existing_green_area_sqm === 'number'
-    && typeof scenario.savedAt === 'string'
-    && Array.isArray(scenario.models);
-}
-
 export function FutureCityPage() {
   const { profile } = useAuth();
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -389,28 +361,11 @@ export function FutureCityPage() {
   ]);
   const [selectedLocalId, setSelectedLocalId] = useState<string>('init-1');
   const [savedScenarios, setSavedScenarios] = useState<FutureScenario[]>([]);
-  const [localScenarios, setLocalScenarios] = useState<LocalScenario[]>([]);
   const [impact, setImpact] = useState<ImpactReport | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const selectedModel = models.find((m) => m.localId === selectedLocalId) || null;
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LOCAL_SCENARIOS_KEY);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed) || !parsed.every(isLocalScenario)) {
-          throw new Error('Stored simulations have an invalid format.');
-        }
-        setLocalScenarios(parsed);
-      }
-    } catch (loadError) {
-      console.error('Unable to load local future-city simulations.', loadError);
-      setError('Saved local simulations could not be read from this browser.');
-    }
-  }, []);
 
   useEffect(() => {
     if (!profile) return;
@@ -696,26 +651,7 @@ export function FutureCityPage() {
     setError(null);
     setFeedback(null);
     if (!profile) {
-      const localScenario: LocalScenario = {
-        id: `local-${Date.now()}`,
-        title,
-        ward,
-        center_lat: centerLat,
-        center_lng: centerLng,
-        existing_road_area_sqm: existingRoadArea,
-        existing_green_area_sqm: existingGreenArea,
-        models: models.map((model) => ({ ...model })),
-        savedAt: new Date().toISOString(),
-      };
-      const next = [localScenario, ...localScenarios];
-      try {
-        localStorage.setItem(LOCAL_SCENARIOS_KEY, JSON.stringify(next));
-        setLocalScenarios(next);
-        setFeedback(`"${title}" saved in this browser as a simulation (not an approved project).`);
-      } catch (saveError) {
-        console.error('Unable to save local future-city simulation.', saveError);
-        setError('Could not save this simulation in browser storage.');
-      }
+      setError('Sign in before saving a city simulation to the database.');
       return;
     }
     try {
@@ -737,21 +673,6 @@ export function FutureCityPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save scenario (requires Supabase DB + login)');
     }
-  };
-
-  const loadLocalScenario = (scenario: LocalScenario) => {
-    setTitle(scenario.title);
-    setWard(scenario.ward);
-    setCenterLat(scenario.center_lat);
-    setCenterLng(scenario.center_lng);
-    setExistingRoadArea(scenario.existing_road_area_sqm);
-    setExistingGreenArea(scenario.existing_green_area_sqm);
-    setModels(scenario.models.map((model, index) => ({
-      ...model,
-      localId: `local-${scenario.id}-${index}`,
-    })));
-    setSelectedLocalId('');
-    setFeedback(`Loaded "${scenario.title}" simulation saved ${new Date(scenario.savedAt).toLocaleString()}.`);
   };
 
   const adjustCamera = (action: 'zoom-in' | 'zoom-out' | 'reset' | 'fullscreen') => {
@@ -973,21 +894,6 @@ export function FutureCityPage() {
                   className="w-full text-left text-xs px-2 py-1 rounded bg-warm-ivory hover:bg-champagne/25"
                 >
                   {sc.title}
-                </button>
-              ))}
-            </div>
-          )}
-          {localScenarios.length > 0 && (
-            <div className="border-t border-charcoal/10 pt-3 space-y-1">
-              <div className="text-xs font-semibold uppercase text-dark-blue-grey">This Browser — Simulations Only</div>
-              {localScenarios.map((scenario) => (
-                <button
-                  key={scenario.id}
-                  type="button"
-                  onClick={() => loadLocalScenario(scenario)}
-                  className="w-full text-left text-xs px-2 py-1 rounded bg-warm-ivory hover:bg-champagne/25"
-                >
-                  {scenario.title} · {scenario.ward}
                 </button>
               ))}
             </div>

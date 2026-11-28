@@ -1,5 +1,19 @@
 services:
   - type: web
+    name: nagardrishti-3d-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_API_BASE_URL
+        sync: false
+
+  - type: web
     name: nagardrishti-3d-api
     runtime: node
     rootDir: backend

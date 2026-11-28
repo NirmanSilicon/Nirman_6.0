@@ -268,6 +268,29 @@ Follow official announcements for submission deadlines and any changes to the wo
 
 ---
 
+## NagarDrishti 3D — Local and Supabase Setup
+
+1. Copy `backend/.env.example` to `backend/.env` and set:
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_SECRET_KEY`
+   - `FRONTEND_ORIGIN`
+2. Copy `frontend/.env.example` to `frontend/.env` if present and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Use only publishable/anon keys in the frontend.
+3. Apply migrations in numeric order through the Supabase SQL editor or CLI:
+   - `supabase/migrations/001_core_auth.sql`
+   - `supabase/migrations/002_projects.sql`
+   - `supabase/migrations/003_evidence.sql`
+   - `supabase/migrations/004_workflows_scenarios.sql`
+   - `supabase/migrations/005_rls_functions_storage.sql`
+4. Enable Supabase email confirmation and configure the site URL/reset redirect URLs for the deployed frontend.
+5. Start the services:
+   - `npm run dev:backend`
+   - `npm run dev:frontend`
+
+Do not run the application in production until the Supabase migration set is applied and real backend credentials are configured. The API intentionally returns `503` instead of substituting fake database records when Supabase is unavailable.
+
+---
+
 ## Need Help?
 
 Contact the event organizers if:

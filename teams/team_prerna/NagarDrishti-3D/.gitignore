@@ -1,3 +1,5 @@
 branchcreation.sh
 .env
 node_modules/
+dist/
+*.tsbuildinfo
