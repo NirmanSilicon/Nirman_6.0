@@ -34,22 +34,24 @@ const LocationContext = createContext<LocationContextType | null>(null);
 const STORAGE_KEY = "roadguard_selected_location";
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
-  const [currentLocation, setCurrentLocation] = useState<CityLocation>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return PRESET_LOCATIONS[0]; // Default New Delhi
-  });
+  // Always start with the server-safe default to avoid SSR/client hydration mismatch.
+  // localStorage is read in a useEffect after hydration completes.
+  const [currentLocation, setCurrentLocation] = useState<CityLocation>(PRESET_LOCATIONS[0]);
 
   const [isDetecting, setIsDetecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Restore saved location from localStorage after hydration to avoid SSR mismatch
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        setCurrentLocation(JSON.parse(saved));
+      } catch {
+        // ignore malformed data
+      }
+    }
+  }, []);
 
   const setLocation = useCallback((loc: CityLocation) => {
     setCurrentLocation(loc);
