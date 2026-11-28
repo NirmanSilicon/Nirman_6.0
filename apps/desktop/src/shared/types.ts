@@ -258,11 +258,44 @@ export interface SchemeMetadata {
   slots: SchemeSlotInfo[];
 }
 
+export interface RejectedFileInfo {
+  file_name: string;
+  reason: string;
+}
+
+export interface UploadResult {
+  accepted: string[];
+  rejected: RejectedFileInfo[];
+}
+
+export interface ApplicantSessionState {
+  app_id: string;
+  scheme_id: string;
+  as_of: string;
+  stage: WorkflowStage;
+  scheme_metadata: SchemeMetadata;
+  staged_documents: string[];
+  slot_statuses: SlotStatusSummary[];
+  audit_result?: RedactedAuditResult | null;
+  last_error?: string | null;
+}
+
+export interface WorkflowUploadResponse {
+  session: ApplicantSessionState;
+  upload: UploadResult;
+}
+
 export interface DocuReadyBridge {
   readonly platform: string;
   readonly version: string;
   getEngineHealth(): Promise<EngineHealth>;
   listSchemes(): Promise<SchemeMetadata[]>;
+  startApplication(schemeId: string, asOf?: string): Promise<ApplicantSessionState>;
+  selectScheme(appId: string, schemeId: string): Promise<ApplicantSessionState>;
+  addWorkflowDocuments(appId: string, documentIds: string[]): Promise<WorkflowUploadResponse>;
+  validateWorkflowDocuments(appId: string): Promise<ApplicantSessionState>;
+  executeWorkflowScheme(appId: string): Promise<ApplicantSessionState>;
+  getWorkflowSession(appId: string): Promise<ApplicantSessionState>;
   selectDocuments(): Promise<DocumentDescriptor[]>;
   createPacket(options: CreatePacketOptions): Promise<PacketDescriptor>;
   startAudit(packetId: string): Promise<AuditStatusResponse>;

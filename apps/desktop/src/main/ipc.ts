@@ -61,6 +61,75 @@ export class IpcHandlerRegistry {
       return await this.sidecarManager.listSchemes();
     });
 
+    // 1c. A6 Applicant Workflow Operations
+    ipcMain.handle("workflow:start", async (event, options: unknown) => {
+      this.validateSender(event);
+      if (!options || typeof options !== "object") {
+        throw new Error("Invalid workflow:start options.");
+      }
+      const { schemeId, asOf } = options as { schemeId?: string; asOf?: string };
+      if (typeof schemeId !== "string" || !schemeId.trim()) {
+        throw new Error("schemeId is required.");
+      }
+      return await this.sidecarManager.startApplication(schemeId.trim(), asOf);
+    });
+
+    ipcMain.handle("workflow:select-scheme", async (event, options: unknown) => {
+      this.validateSender(event);
+      if (!options || typeof options !== "object") {
+        throw new Error("Invalid workflow:select-scheme options.");
+      }
+      const { appId, schemeId } = options as { appId?: string; schemeId?: string };
+      if (typeof appId !== "string" || !appId.trim() || typeof schemeId !== "string" || !schemeId.trim()) {
+        throw new Error("appId and schemeId are required.");
+      }
+      return await this.sidecarManager.selectScheme(appId.trim(), schemeId.trim());
+    });
+
+    ipcMain.handle("workflow:add-documents", async (event, options: unknown) => {
+      this.validateSender(event);
+      if (!options || typeof options !== "object") {
+        throw new Error("Invalid workflow:add-documents options.");
+      }
+      const { appId, documentIds } = options as { appId?: string; documentIds?: string[] };
+      if (typeof appId !== "string" || !appId.trim() || !Array.isArray(documentIds) || documentIds.length === 0) {
+        throw new Error("appId and non-empty documentIds are required.");
+      }
+      const filePaths: string[] = [];
+      for (const id of documentIds) {
+        const stored = this.workspaceManager.getStoredDocument(id);
+        if (!stored) {
+          throw new Error(`Document '${id}' not found in workspace.`);
+        }
+        filePaths.push(stored.originalPath);
+      }
+      return await this.sidecarManager.addWorkflowDocuments(appId.trim(), filePaths);
+    });
+
+    ipcMain.handle("workflow:validate", async (event, appId: unknown) => {
+      this.validateSender(event);
+      if (typeof appId !== "string" || !appId.trim()) {
+        throw new Error("Valid appId is required.");
+      }
+      return await this.sidecarManager.validateWorkflowDocuments(appId.trim());
+    });
+
+    ipcMain.handle("workflow:execute", async (event, appId: unknown) => {
+      this.validateSender(event);
+      if (typeof appId !== "string" || !appId.trim()) {
+        throw new Error("Valid appId is required.");
+      }
+      return await this.sidecarManager.executeWorkflowScheme(appId.trim());
+    });
+
+    ipcMain.handle("workflow:get-session", async (event, appId: unknown) => {
+      this.validateSender(event);
+      if (typeof appId !== "string" || !appId.trim()) {
+        throw new Error("Valid appId is required.");
+      }
+      return await this.sidecarManager.getWorkflowSession(appId.trim());
+    });
+
     // 2. Select Documents
     ipcMain.handle(
       "documents:select",

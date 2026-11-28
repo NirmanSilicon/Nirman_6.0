@@ -25,6 +25,30 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     return await ipcRenderer.invoke("schemes:list");
   },
 
+  async startApplication(schemeId: string, asOf?: string) {
+    return await ipcRenderer.invoke("workflow:start", { schemeId, asOf });
+  },
+
+  async selectScheme(appId: string, schemeId: string) {
+    return await ipcRenderer.invoke("workflow:select-scheme", { appId, schemeId });
+  },
+
+  async addWorkflowDocuments(appId: string, documentIds: string[]) {
+    return await ipcRenderer.invoke("workflow:add-documents", { appId, documentIds });
+  },
+
+  async validateWorkflowDocuments(appId: string) {
+    return await ipcRenderer.invoke("workflow:validate", appId);
+  },
+
+  async executeWorkflowScheme(appId: string) {
+    return await ipcRenderer.invoke("workflow:execute", appId);
+  },
+
+  async getWorkflowSession(appId: string) {
+    return await ipcRenderer.invoke("workflow:get-session", appId);
+  },
+
   async selectDocuments(): Promise<DocumentDescriptor[]> {
     return await ipcRenderer.invoke("documents:select");
   },

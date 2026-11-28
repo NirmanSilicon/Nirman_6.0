@@ -374,6 +374,15 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             "result": {"session": state.model_dump(mode="json")},
         }
 
+    if method == "workflow_get_session":
+        state = _get_workflow_manager().get_session(app_id=params.get("app_id", ""))
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
     raise ValueError("Unsupported sidecar method.")
 
 

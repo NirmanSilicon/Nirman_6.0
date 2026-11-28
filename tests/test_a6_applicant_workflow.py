@@ -150,3 +150,52 @@ def test_sidecar_a6_workflow_protocol_end_to_end(monkeypatch, tmp_path: Path):
     sess = r_exec["result"]["session"]
     assert sess["audit_result"]["scheme_name"] == "generic.demo"
     assert sess["stage"] in (WorkflowStage.RESULTS_AVAILABLE.value, WorkflowStage.REVIEW_REQUIRED.value)
+
+    # Validate & get_session & select_scheme over sidecar protocol
+    r_val = _handle({
+        "protocol": PROTOCOL_VERSION,
+        "id": "a6-5",
+        "method": "workflow_validate",
+        "params": {"app_id": app_id},
+    })
+    assert r_val["ok"] is True
+    assert len(r_val["result"]["session"]["slot_statuses"]) == 6
+
+    r_get = _handle({
+        "protocol": PROTOCOL_VERSION,
+        "id": "a6-6",
+        "method": "workflow_get_session",
+        "params": {"app_id": app_id},
+    })
+    assert r_get["ok"] is True
+    assert r_get["result"]["session"]["app_id"] == app_id
+
+    r_sel = _handle({
+        "protocol": PROTOCOL_VERSION,
+        "id": "a6-7",
+        "method": "workflow_select_scheme",
+        "params": {"app_id": app_id, "scheme_id": "odisha.subhadra"},
+    })
+    assert r_sel["ok"] is True
+    assert r_sel["result"]["session"]["scheme_id"] == "odisha.subhadra"
+    assert r_sel["result"]["session"]["audit_result"] is None
+
+    # Workspace path restriction enforced for workflow_add_documents
+    outside_file = tmp_path / "outside.pdf"
+    outside_file.write_bytes(b"%PDF-1.4\n%%EOF\n")
+    with pytest.raises(ValueError, match="outside the managed workspace"):
+        _handle({
+            "protocol": PROTOCOL_VERSION,
+            "id": "a6-8",
+            "method": "workflow_add_documents",
+            "params": {"app_id": app_id, "file_paths": [str(outside_file)]},
+        })
+
+    # Unknown app_id fails closed
+    with pytest.raises(KeyError):
+        _handle({
+            "protocol": PROTOCOL_VERSION,
+            "id": "a6-9",
+            "method": "workflow_get_session",
+            "params": {"app_id": "app-missing"},
+        })

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { normalizeFindingsAndEvidence } from "../shared/evidence.ts";
 import type {
+  ApplicantSessionState,
   AuditProgress,
   AuditStatusResponse,
   DiagnosticReport,
@@ -22,6 +23,7 @@ import "./styles.css";
 function App(): React.JSX.Element {
   const [health, setHealth] = useState<EngineHealth | null>(null);
   const [schemes, setSchemes] = useState<SchemeMetadata[]>([]);
+  const [appSession, setAppSession] = useState<ApplicantSessionState | null>(null);
   const [documents, setDocuments] = useState<DocumentDescriptor[]>([]);
   const [schemeId, setSchemeId] = useState<string>("generic.demo");
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>("SCHEME_SELECTED");
@@ -65,15 +67,21 @@ function App(): React.JSX.Element {
 
       window.docureadyDesktop
         .listSchemes()
-        .then((loaded) => {
+        .then(async (loaded) => {
+          let activeScheme = schemeId;
           if (Array.isArray(loaded) && loaded.length > 0) {
             setSchemes(loaded);
             if (!loaded.some((s) => s.scheme_id === schemeId)) {
-              setSchemeId(loaded[0].scheme_id);
+              activeScheme = loaded[0].scheme_id;
+              setSchemeId(activeScheme);
             }
           }
+          const session = await window.docureadyDesktop.startApplication(activeScheme, asOfDate);
+          setAppSession(session);
+          setWorkflowStage(session.stage);
         })
         .catch((err) => {
+          setWorkflowStage("RECOVERABLE_ERROR");
           setErrorMessage(err instanceof Error ? err.message : String(err));
         });
 
@@ -198,6 +206,20 @@ function App(): React.JSX.Element {
           }
           return next;
         });
+
+        if (appSession) {
+          const wfRes = await window.docureadyDesktop.addWorkflowDocuments(
+            appSession.app_id,
+            selected.map((d) => d.id)
+          );
+          setAppSession(wfRes.session);
+          setWorkflowStage(wfRes.session.stage);
+          if (wfRes.upload.rejected.length > 0) {
+            setErrorMessage(
+              wfRes.upload.rejected.map((r) => `${r.file_name}: ${r.reason}`).join("; ")
+            );
+          }
+        }
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : String(err));
@@ -231,7 +253,25 @@ function App(): React.JSX.Element {
         percent: 0
       });
 
-      // 1. Create packet in isolated workspace
+      // Execute via backend ApplicantWorkflowManager when session is active
+      if (appSession) {
+        const executed = await window.docureadyDesktop.executeWorkflowScheme(appSession.app_id);
+        setAppSession(executed);
+        setWorkflowStage(executed.stage);
+        if (executed.audit_result) {
+          setAuditStatus("completed");
+          setAuditResult(executed.audit_result);
+          if (executed.audit_result.findings.length > 0) {
+            handleSelectFinding(executed.audit_result.findings[0].rule_id);
+          }
+        } else {
+          setAuditStatus("failed");
+          setErrorMessage(executed.last_error || "Scheme execution did not return results.");
+        }
+        return;
+      }
+
+      // Legacy packet fallback when session was not initialized
       const packet = await window.docureadyDesktop.createPacket({
         documentIds: documents.map((d) => d.id),
         schemeId,
@@ -265,6 +305,36 @@ function App(): React.JSX.Element {
       }
     } catch (err) {
       setAuditStatus("failed");
+      setWorkflowStage("RECOVERABLE_ERROR");
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleValidateSlots = async () => {
+    if (!appSession || auditStatus === "running") return;
+    try {
+      setErrorMessage(null);
+      const validated = await window.docureadyDesktop.validateWorkflowDocuments(appSession.app_id);
+      setAppSession(validated);
+      setWorkflowStage(validated.stage);
+    } catch (err) {
+      setWorkflowStage("RECOVERABLE_ERROR");
+      setErrorMessage(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleRefreshSession = async () => {
+    try {
+      setErrorMessage(null);
+      const session = appSession
+        ? await window.docureadyDesktop.getWorkflowSession(appSession.app_id)
+        : await window.docureadyDesktop.startApplication(schemeId, asOfDate);
+      setAppSession(session);
+      setWorkflowStage(session.stage);
+      if (session.audit_result) {
+        setAuditResult(session.audit_result);
+      }
+    } catch (err) {
       setWorkflowStage("RECOVERABLE_ERROR");
       setErrorMessage(err instanceof Error ? err.message : String(err));
     }
@@ -413,12 +483,27 @@ function App(): React.JSX.Element {
             id="scheme-select"
             className="scheme-dropdown"
             value={schemeId}
-            onChange={(e) => {
-              setSchemeId(e.target.value);
+            onChange={async (e) => {
+              const nextScheme = e.target.value;
+              setSchemeId(nextScheme);
               setAuditResult(null);
               setCurrentPacket(null);
               setAuditStatus("idle");
-              setWorkflowStage(documents.length > 0 ? "READY_FOR_VALIDATION" : "SCHEME_SELECTED");
+              if (appSession && window.docureadyDesktop) {
+                try {
+                  const updated = await window.docureadyDesktop.selectScheme(
+                    appSession.app_id,
+                    nextScheme
+                  );
+                  setAppSession(updated);
+                  setWorkflowStage(updated.stage);
+                } catch (err) {
+                  setWorkflowStage("RECOVERABLE_ERROR");
+                  setErrorMessage(err instanceof Error ? err.message : String(err));
+                }
+              } else {
+                setWorkflowStage(documents.length > 0 ? "READY_FOR_VALIDATION" : "SCHEME_SELECTED");
+              }
             }}
             disabled={auditStatus === "running"}
           >
@@ -435,6 +520,9 @@ function App(): React.JSX.Element {
           <span className="workflow-stage-badge" data-stage={workflowStage}>
             Stage: {workflowStage}
           </span>
+          {appSession && (
+            <span className="app-id-badge">App: {appSession.app_id}</span>
+          )}
         </div>
 
         <div className="sidebar-section">
@@ -458,6 +546,24 @@ function App(): React.JSX.Element {
             disabled={auditStatus === "running"}
           >
             + Add Documents
+          </button>
+
+          <button
+            className="btn btn-outline btn-block"
+            type="button"
+            onClick={handleValidateSlots}
+            disabled={auditStatus === "running" || !appSession || documents.length === 0}
+          >
+            Validate Slots
+          </button>
+
+          <button
+            className="btn btn-outline btn-block"
+            type="button"
+            onClick={handleRefreshSession}
+            disabled={auditStatus === "running"}
+          >
+            Refresh Session
           </button>
 
           {auditStatus === "running" ? (
@@ -625,6 +731,9 @@ function App(): React.JSX.Element {
             findingCountsByDocument={findingCountsByDocument}
             slotStatuses={
               auditResult?.slot_statuses ||
+              (appSession && appSession.slot_statuses.length > 0
+                ? appSession.slot_statuses
+                : undefined) ||
               schemes
                 .find((s) => s.scheme_id === schemeId)
                 ?.slots.map(
