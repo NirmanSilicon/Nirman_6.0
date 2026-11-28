@@ -40,21 +40,11 @@
         </div>
     </div>
 @else
-    {{-- Collapsible QR Code for Existing Users --}}
+    {{-- Enrolled users never see the QR code or key again --}}
     <div class="p-2 mb-3 text-center border" style="background-color: var(--bg-off-white); border-color: var(--border-grey) !important; border-radius: 8px; font-size: 12px;">
         <span class="text-secondary">Authenticating:</span> <strong class="text-dark">{{ $email }}</strong>
-        <div class="mt-1">
-            <a class="text-secondary text-decoration-none" data-bs-toggle="collapse" href="#qrCollapse" role="button" aria-expanded="false" style="font-size: 11px;">
-                &#x1F4F1; Click to re-scan QR Code on a new device
-            </a>
-        </div>
-    </div>
-    <div class="collapse mb-3" id="qrCollapse">
-        <div class="text-center p-3 bg-white border" style="border-radius: 12px; border-color: var(--border-grey) !important;">
-            <img src="{{ $qrCode }}" alt="Google Authenticator QR Code" style="width: 175px; height: 175px; display: block; margin: 0 auto;" />
-            <div class="text-secondary mt-2" style="font-size: 11px;">
-                Manual Key: <code class="mono fw-bold text-dark px-1 bg-light border">{{ chunk_split($secret, 4, ' ') }}</code>
-            </div>
+        <div class="mt-1 text-secondary" style="font-size: 11px;">
+            Lost your device? Ask the administrator to reset your authenticator.
         </div>
     </div>
 @endif

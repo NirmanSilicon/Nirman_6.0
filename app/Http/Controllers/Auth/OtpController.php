@@ -37,16 +37,21 @@ class OtpController extends Controller
         }
 
         $secret = $this->google2FAService->getOrCreateSecret($user);
-        $otpauthUri = $this->google2FAService->getQrCodeUri($user->email, $secret);
-        $qrCode = $this->google2FAService->getQrCodeDataUri($otpauthUri);
-
         $isFirstSetup = !$user->google2fa_enabled;
+
+        // Only reveal the QR code and key while the account is still being enrolled.
+        $qrCode = null;
+        if ($isFirstSetup) {
+            $otpauthUri = $this->google2FAService->getQrCodeUri($user->email, $secret);
+            $qrCode = $this->google2FAService->getQrCodeDataUri($otpauthUri);
+        }
+
         $debugOtp = config('app.debug') ? $this->google2FAService->getCurrentOtp($secret) : null;
 
         return view('auth.otp_verify', [
             'email' => $user->email,
             'role' => $user->role,
-            'secret' => $secret,
+            'secret' => $isFirstSetup ? $secret : null,
             'qrCode' => $qrCode,
             'isFirstSetup' => $isFirstSetup,
             'debugOtp' => $debugOtp,
