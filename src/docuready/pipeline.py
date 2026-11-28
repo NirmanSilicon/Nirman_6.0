@@ -127,9 +127,10 @@ class AuditPipeline:
         }
 
         extracted_docs: Dict[DocumentType, ExtractedDocument] = {}
+        slot_files: Dict[DocumentType, List[str]] = {}
 
         if os.path.exists(packet_dir):
-            for file_name in os.listdir(packet_dir):
+            for file_name in sorted(os.listdir(packet_dir)):
                 stem, ext = os.path.splitext(file_name.lower())
                 if ext in (".pdf", ".png", ".jpg"):
                     file_path = os.path.join(packet_dir, file_name)
@@ -139,14 +140,26 @@ class AuditPipeline:
                         file_path, expected_type=expected_type, ocr_langs=slot_langs
                     )
                     target_slot = expected_type or extracted.doc_type
-                    extracted_docs[target_slot] = extracted
+                    slot_files.setdefault(target_slot, []).append(file_name)
+                    if target_slot not in extracted_docs:
+                        extracted_docs[target_slot] = extracted
 
         # Run validation
         logger.info("Extracted %d documents for packet %s", len(extracted_docs), pid)
         generation_ts = datetime.now().isoformat()
-        audit_result = self.validator.validate_packet(
-            pid, extracted_docs, as_of=effective_as_of, timestamp=generation_ts
-        )
+        duplicate_slots = {k: v for k, v in slot_files.items() if len(v) > 1}
+        if self.execution_mode == "pack" and self.engine is not None:
+            audit_result = self.engine.validate_packet(
+                pid,
+                extracted_docs,
+                as_of=effective_as_of,
+                timestamp=generation_ts,
+                duplicate_slots=duplicate_slots or None,
+            )
+        else:
+            audit_result = self.validator.validate_packet(
+                pid, extracted_docs, as_of=effective_as_of, timestamp=generation_ts
+            )
         t1 = time.perf_counter()
         audit_result.execution_time_ms = round((t1 - t0) * 1000.0, 3)
         logger.info(

@@ -89,6 +89,18 @@ class Readiness(str, Enum):
     NO_ISSUES_FOUND = "NO_ISSUES_FOUND"
 
 
+class SlotState(str, Enum):
+    """Canonical document-slot state."""
+
+    VALID = "VALID"
+    MISSING = "MISSING"
+    OPTIONAL_ABSENT = "OPTIONAL_ABSENT"
+    MISMATCHED = "MISMATCHED"
+    UNCERTAIN = "UNCERTAIN"
+    DUPLICATE = "DUPLICATE"
+    UNSUPPORTED = "UNSUPPORTED"
+
+
 class ExitCode(IntEnum):
     NO_ISSUES = 0
     NEEDS_CHECKS = 1

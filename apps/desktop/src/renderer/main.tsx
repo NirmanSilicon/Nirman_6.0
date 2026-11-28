@@ -579,6 +579,7 @@ function App(): React.JSX.Element {
             activeDocumentId={activeDocument?.id || null}
             onSelectDocument={handleDocumentSelect}
             findingCountsByDocument={findingCountsByDocument}
+            slotStatuses={auditResult?.slot_statuses}
             isAuditing={auditStatus === "running"}
           />
 

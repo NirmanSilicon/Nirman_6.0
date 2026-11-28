@@ -161,6 +161,31 @@ export interface ExtractedDocumentSummary {
   fields: DocumentFieldSummary[];
 }
 
+export type SlotState =
+  | "VALID"
+  | "MISSING"
+  | "OPTIONAL_ABSENT"
+  | "MISMATCHED"
+  | "UNCERTAIN"
+  | "DUPLICATE"
+  | "UNSUPPORTED";
+
+export interface SlotStatusSummary {
+  slot_id: string;
+  display_name: string;
+  scheme_id: string;
+  required: boolean;
+  state: SlotState;
+  satisfied: boolean;
+  assigned_document?: string | null;
+  detected_type?: string | null;
+  duplicate_documents?: string[];
+  reason_code?: string | null;
+  reason: string;
+  needs_review: boolean;
+  action_required: boolean;
+}
+
 export interface RedactedAuditResult {
   packet_id: string;
   scheme_name: string;
@@ -172,6 +197,7 @@ export interface RedactedAuditResult {
   timestamp?: string;
   as_of?: string;
   documents?: ExtractedDocumentSummary[];
+  slot_statuses?: SlotStatusSummary[];
 }
 
 export interface AuditStatusResponse {
