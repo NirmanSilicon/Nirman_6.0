@@ -10,10 +10,30 @@ from typing import Tuple, Optional, Any, Dict, List
 from docuready.domain.enums import MatchGrade
 
 # ----------------- VERHOEFF CHECKSUM (ISO/IEC 7064) -----------------
-from docuready.ingest.identifier_validation import VERHOEFF_D, VERHOEFF_P
+# Defined locally to avoid circular imports with docuready.ingest.*
+D_TABLE = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+]
 
-D_TABLE = VERHOEFF_D
-P_TABLE = VERHOEFF_P
+P_TABLE = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+]
 
 def validate_verhoeff(num_str: str) -> bool:
     """Validates 12-digit number against Verhoeff checksum algorithm."""
@@ -50,9 +70,13 @@ def normalize_indic_numerals(s: Any) -> str:
     return str(s).translate(_INDIC_DIGIT_TRANS)
 
 
+# Backwards-compatible alias used by corpus/eval tests
+normalize_indic_digits = normalize_indic_numerals
+
+
 # ----------------- NAME NORMALIZATION & COMPARISON -----------------
 HONORIFICS_PATTERN = r'\b(MR|MS|MRS|SHRI|SMT|DR|MISS|MD|MOHD|SRI|SMTI)\b'
-INDIC_HONORIFICS = {"श्री", "श्रीमती", "सुश्री", "डॉ", "ଶ୍ରୀ", "ଶ୍ରୀମତୀ"}
+INDIC_HONORIFICS = {"श्री", "श्रीमती", "सुश्री", "डॉ", "ଶ୍ରୀ", "ଶ୍ରୀମତୀ", "ସୁଶ୍ରୀ", "ଶ୍ରୀଯୁକ୍ତ"}
 
 
 def _is_indic_char(ch: str) -> bool:
@@ -307,14 +331,91 @@ DATE_FORMATS = [
     "%d/%m/%y", "%d-%m-%y",
     "%d-%b-%Y", "%d %b %Y", "%d %B %Y",
     "%d.%b.%Y", "%d-%B-%Y",
-    "%Y/%m/%d"
+    "%b %d, %Y", "%B %d, %Y",
+    "%b %d %Y", "%B %d %Y",
+    "%Y/%m/%d",
 ]
 
-def parse_and_normalize_date(date_str: Any) -> Tuple[Optional[date], str, bool]:
+_MDY_DATE_FORMATS = [
+    "%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y",
+    "%m/%d/%y", "%m-%d-%y", "%m.%d.%y",
+]
+
+_ISO_DATE_FORMATS = [
+    "%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d",
+]
+
+_INDIC_MONTH_MAP: Dict[str, str] = {
+    # Hindi (Devanagari)
+    "जनवरी": "Jan",
+    "फ़रवरी": "Feb",
+    "फरवरी": "Feb",
+    "मार्च": "Mar",
+    "अप्रैल": "Apr",
+    "मई": "May",
+    "जून": "Jun",
+    "जुलाई": "Jul",
+    "अगस्त": "Aug",
+    "सितंबर": "Sep",
+    "सितम्बर": "Sep",
+    "अक्टूबर": "Oct",
+    "अक्तूबर": "Oct",
+    "नवंबर": "Nov",
+    "नवम्बर": "Nov",
+    "दिसंबर": "Dec",
+    "दिसम्बर": "Dec",
+    # Odia
+    "ଜାନୁଆରୀ": "Jan",
+    "ଜାନୁୟାରୀ": "Jan",
+    "ଫେବୃଆରୀ": "Feb",
+    "ଫେବୃୟାରୀ": "Feb",
+    "ମାର୍ଚ୍ଚ": "Mar",
+    "ଅପ୍ରେଲ": "Apr",
+    "ଏପ୍ରିଲ": "Apr",
+    "ମେ": "May",
+    "ଜୁନ୍": "Jun",
+    "ଜୁନ": "Jun",
+    "ଜୁଲାଇ": "Jul",
+    "ଅଗଷ୍ଟ": "Aug",
+    "ସେପ୍ଟେମ୍ବର": "Sep",
+    "ଅକ୍ଟୋବର": "Oct",
+    "ନଭେମ୍ବର": "Nov",
+    "ଡିସେମ୍ବର": "Dec",
+}
+
+# Sort longest keys first so longer variants match before shorter prefixes
+_INDIC_MONTH_RE = re.compile(
+    "|".join(re.escape(k) for k in sorted(_INDIC_MONTH_MAP, key=len, reverse=True))
+)
+
+
+def _preprocess_date_string(s: str) -> str:
+    """Normalizes Indic digits, Indic month names, ordinal suffixes, and separators."""
+    s = unicodedata.normalize("NFC", normalize_indic_numerals(s)).strip()
+    s = s.strip(" .,;:-|()[]{}")
+    s = _INDIC_MONTH_RE.sub(lambda m: _INDIC_MONTH_MAP[m.group(0)], s)
+    # Strip English ordinal suffixes on day numbers (e.g. 1st, 2nd, 3rd, 15th)
+    s = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1", s, flags=re.IGNORECASE)
+    s = re.sub(r"\s+", " ", s)
+    return s
+
+
+def parse_and_normalize_date(
+    date_str: Any,
+    *,
+    format_hint: Optional[str] = None,
+    mark_ambiguous_as_uncertain: bool = False,
+) -> Tuple[Optional[date], str, bool]:
     """
-    Parses arbitrary date representation.
+    Parses arbitrary date representation (including Indian DD/MM/YYYY, ISO, and English/Hindi/Odia month names).
     Returns: (parsed_date, parse_status, is_ambiguous)
-    parse_status: 'VALID', 'INVALID_FORMAT', 'UNREADABLE', 'EMPTY'
+    parse_status: 'VALID', 'UNCERTAIN', 'INVALID_FORMAT', 'UNREADABLE', 'EMPTY'
+
+    Args:
+        date_str: Input date value (str, date, datetime, or None).
+        format_hint: Optional disambiguation hint: 'DMY', 'MDY', or 'ISO'/'YMD'.
+        mark_ambiguous_as_uncertain: When True and no format_hint resolves an ambiguous
+            numeric date (e.g. '01/02/2025'), returns status 'UNCERTAIN' instead of 'VALID'.
     """
     if date_str is None:
         return None, "EMPTY", False
@@ -322,27 +423,36 @@ def parse_and_normalize_date(date_str: Any) -> Tuple[Optional[date], str, bool]:
         dt = date_str if isinstance(date_str, date) else date_str.date()
         return dt, "VALID", False
 
-    s = normalize_indic_numerals(date_str).strip()
-    if not s:
+    raw_norm = normalize_indic_numerals(date_str).strip()
+    if not raw_norm:
         return None, "EMPTY", False
-    if '?' in s or 'X' in s.upper():
+    if '?' in raw_norm or 'X' in raw_norm.upper():
         return None, "UNREADABLE", False
 
-    # Clean surrounding punctuation
-    s = s.strip(" .,;:-|()[]{}")
-    # Normalize internal multi-spaces
-    s = re.sub(r'\s+', ' ', s)
+    s = _preprocess_date_string(raw_norm)
+    if not s:
+        return None, "EMPTY", False
 
-    for fmt in DATE_FORMATS:
+    hint = format_hint.strip().upper() if isinstance(format_hint, str) and format_hint.strip() else None
+    if hint == "MDY":
+        formats = _MDY_DATE_FORMATS + [f for f in DATE_FORMATS if f not in _MDY_DATE_FORMATS]
+    elif hint in ("ISO", "YMD"):
+        formats = _ISO_DATE_FORMATS + [f for f in DATE_FORMATS if f not in _ISO_DATE_FORMATS]
+    else:
+        formats = DATE_FORMATS
+
+    for fmt in formats:
         try:
             dt = datetime.strptime(s, fmt).date()
-            # Check ambiguity: day <= 12 and month <= 12
+            # Check ambiguity: day <= 12 and month <= 12 in numeric day/month formats
             parts = re.split(r'[/.\-\s]+', s)
             ambiguous = False
-            if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            if hint is None and len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
                 p1, p2 = int(parts[0]), int(parts[1])
                 if 1 <= p1 <= 12 and 1 <= p2 <= 12 and p1 != p2:
                     ambiguous = True
+            if ambiguous and mark_ambiguous_as_uncertain:
+                return dt, "UNCERTAIN", True
             return dt, "VALID", ambiguous
         except ValueError:
             continue
@@ -442,7 +552,7 @@ def normalize_income(val: Any) -> Optional[float]:
     if isinstance(val, (int, float)):
         return float(val)
 
-    orig_str = normalize_indic_numerals(val).strip()
+    orig_str = unicodedata.normalize("NFC", normalize_indic_numerals(val)).strip()
     if not orig_str:
         return None
 
@@ -453,7 +563,11 @@ def normalize_income(val: Any) -> Optional[float]:
         return None
 
     # Step 1: Look for explicit Indian currency format with commas: e.g. 1,80,000 or 1,80,000/-
-    comma_match = re.search(r'(?:RS\.?|INR|₹)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?)', orig_str, re.IGNORECASE)
+    comma_match = re.search(
+        r'(?:RS\.?|INR|₹|रु\.?|रुपये|ଟଙ୍କା)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if comma_match:
         try:
             num_str = comma_match.group(1).replace(",", "")
@@ -461,8 +575,12 @@ def normalize_income(val: Any) -> Optional[float]:
         except ValueError:
             pass
 
-    # Step 2: Look for abbreviated Crore / Cr multiplier
-    cr_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:CRORE|CRORES|CR)\b', orig_str, re.IGNORECASE)
+    # Step 2: Look for abbreviated Crore / Cr multiplier (English, Hindi, Odia)
+    cr_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:CRORE|CRORES|CR\b|करोड़|करोड|କୋଟି)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if cr_match:
         try:
             num = float(cr_match.group(1))
@@ -473,8 +591,12 @@ def normalize_income(val: Any) -> Optional[float]:
             pass
 
     # Step 2b: Look for abbreviated LPA / Lakh / Lac multiplier with small number (< 1000)
-    # E.g. "1.8 LPA", "2.5 Lakh", "3.0 Lacs"
-    lpa_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:LPA|LAKH|LAC|LACS|LAKHS)\b', orig_str, re.IGNORECASE)
+    # E.g. "1.8 LPA", "2.5 Lakh", "3.0 Lacs", "1.5 लाख", "1.5 ଲକ୍ଷ"
+    lpa_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:LPA|LAKH|LAC|LACS|LAKHS|लाख|ଲକ୍ଷ)(?:\b|$|\s)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if lpa_match:
         try:
             num = float(lpa_match.group(1))
@@ -485,8 +607,12 @@ def normalize_income(val: Any) -> Optional[float]:
         except ValueError:
             pass
 
-    # Step 2c: Look for Thousand / K multiplier
-    k_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:THOUSAND|K)\b', orig_str, re.IGNORECASE)
+    # Step 2c: Look for Thousand / K multiplier (English, Hindi, Odia)
+    k_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:THOUSAND|K\b|हज़ार|हजार|ହଜାର)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if k_match:
         try:
             num = float(k_match.group(1))
@@ -497,7 +623,18 @@ def normalize_income(val: Any) -> Optional[float]:
             pass
 
     # Step 3: Generic numeric extraction
-    s = orig_str.upper().replace(",", "").replace("/-", "").replace("RS.", "").replace("INR", "").replace("₹", "").strip()
+    s = (
+        orig_str.upper()
+        .replace(",", "")
+        .replace("/-", "")
+        .replace("RS.", "")
+        .replace("INR", "")
+        .replace("₹", "")
+        .replace("रु.", "")
+        .replace("रुपये", "")
+        .replace("ଟଙ୍କା", "")
+        .strip()
+    )
     num_matches = re.findall(r'\b\d+(?:\.\d+)?\b', s)
     if num_matches:
         try:

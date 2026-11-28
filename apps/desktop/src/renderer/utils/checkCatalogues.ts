@@ -128,6 +128,24 @@ export const DOCUMENT_TYPE_CATALOGUE: DocumentTypeCatalogueEntry[] = [
     filenamePatterns: [/disability/i, /udid/i, /pwd/i]
   },
   {
+    id: "LAND_RECORD",
+    label: "Land Record / RoR / Patta",
+    category: "Welfare/support",
+    description: "Record of Rights (RoR), Khatauni, or agricultural landholding extract.",
+    validationCapability: "basic_ocr_only",
+    capabilityNote: "Basic file integrity and OCR legibility checks only; no state-specific RoR parser.",
+    filenamePatterns: [/land/i, /ror/i, /patta/i, /khata/i, /kisan/i]
+  },
+  {
+    id: "RATION_CARD",
+    label: "Ration Card / NFSA Card",
+    category: "Welfare/support",
+    description: "Public Distribution System (PDS) or NFSA household entitlement card.",
+    validationCapability: "basic_ocr_only",
+    capabilityNote: "Basic file integrity and OCR legibility checks only.",
+    filenamePatterns: [/ration/i, /nfsa/i, /bpl/i, /antyodaya/i]
+  },
+  {
     id: "APPLICATION_FORM",
     label: "Scheme Application Form",
     category: "Welfare/support",
@@ -198,6 +216,18 @@ export const DOCUMENT_GROUPS: DocumentGroupDefinition[] = [
     suggestedDocTypes: ["DISABILITY_CERT", "AADHAAR", "INCOME_CERT", "BANK_PASSBOOK"]
   },
   {
+    id: "farmer_agriculture",
+    name: "Farmer and Agriculture Support",
+    description: "Group landholding/RoR records with Aadhaar, residence, and DBT bank passbook details.",
+    suggestedDocTypes: ["LAND_RECORD", "AADHAAR", "BANK_PASSBOOK", "RESIDENCE_CERT"]
+  },
+  {
+    id: "livelihood_ration",
+    name: "Housing and Livelihood Support",
+    description: "Group ration/NFSA cards, residence/domicile certificates, income proofs, and bank passbooks.",
+    suggestedDocTypes: ["RATION_CARD", "RESIDENCE_CERT", "AADHAAR", "INCOME_CERT", "BANK_PASSBOOK"]
+  },
+  {
     id: "custom_group",
     name: "Custom Document Group",
     description: "Check any user-selected collection of documents together without fixed slot requirements.",
@@ -205,8 +235,73 @@ export const DOCUMENT_GROUPS: DocumentGroupDefinition[] = [
   }
 ];
 
+export interface CheckModeDefinition {
+  id: "single_document" | "grouped_documents" | "welfare_scheme";
+  label: string;
+  description: string;
+  inheritsSchemeCeilings: boolean;
+  requiresVerifiedSchemeForBindingFail: boolean;
+}
+
+export const CHECK_MODE_CATALOGUE: CheckModeDefinition[] = [
+  {
+    id: "single_document",
+    label: "Single Document Check",
+    description: "Verify one standalone document for legibility, format, and field extraction without scheme ceilings or missing-slot rules.",
+    inheritsSchemeCeilings: false,
+    requiresVerifiedSchemeForBindingFail: false
+  },
+  {
+    id: "grouped_documents",
+    label: "Grouped Document Check",
+    description: "Check cross-document consistency (name, DOB, bank/reference numbers) across a user-selected group without scheme ceilings.",
+    inheritsSchemeCeilings: false,
+    requiresVerifiedSchemeForBindingFail: false
+  },
+  {
+    id: "welfare_scheme",
+    label: "Welfare Scheme Readiness Check",
+    description: "Evaluate a packet against a governed welfare scheme. Only OFFICIAL_SOURCE_VERIFIED schemes bind eligibility or mandatory-document failures.",
+    inheritsSchemeCeilings: true,
+    requiresVerifiedSchemeForBindingFail: true
+  }
+];
+
+export interface DocumentTypeFilterOptions {
+  query?: string;
+  category?: DocumentTypeCatalogueEntry["category"] | "ALL";
+  validationCapability?: ValidationCapability | "ALL";
+}
+
 export function getDocumentTypeById(docTypeId: string): DocumentTypeCatalogueEntry | null {
+  if (!docTypeId || typeof docTypeId !== "string") {
+    return null;
+  }
   return DOCUMENT_TYPE_CATALOGUE.find((d) => d.id === docTypeId) ?? null;
+}
+
+export function searchDocumentTypes(options: DocumentTypeFilterOptions = {}): DocumentTypeCatalogueEntry[] {
+  const q = (options.query ?? "").trim().toLowerCase();
+  const category = options.category ?? "ALL";
+  const capability = options.validationCapability ?? "ALL";
+
+  return DOCUMENT_TYPE_CATALOGUE.filter((entry) => {
+    if (category !== "ALL" && entry.category !== category) {
+      return false;
+    }
+    if (capability !== "ALL" && entry.validationCapability !== capability) {
+      return false;
+    }
+    if (!q) {
+      return true;
+    }
+    return (
+      entry.id.toLowerCase().includes(q) ||
+      entry.label.toLowerCase().includes(q) ||
+      entry.category.toLowerCase().includes(q) ||
+      entry.description.toLowerCase().includes(q)
+    );
+  });
 }
 
 export function suggestDocumentTypeForFilename(fileName: string): DocumentTypeCatalogueEntry | null {
@@ -219,5 +314,22 @@ export function suggestDocumentTypeForFilename(fileName: string): DocumentTypeCa
 }
 
 export function getDocumentGroupById(groupId: string): DocumentGroupDefinition | null {
+  if (!groupId || typeof groupId !== "string") {
+    return null;
+  }
   return DOCUMENT_GROUPS.find((g) => g.id === groupId) ?? null;
+}
+
+export function searchDocumentGroups(query = ""): DocumentGroupDefinition[] {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    return [...DOCUMENT_GROUPS];
+  }
+  return DOCUMENT_GROUPS.filter(
+    (g) =>
+      g.id.toLowerCase().includes(q) ||
+      g.name.toLowerCase().includes(q) ||
+      g.description.toLowerCase().includes(q) ||
+      g.suggestedDocTypes.some((dt) => dt.toLowerCase().includes(q))
+  );
 }

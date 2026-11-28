@@ -17,6 +17,17 @@ import {
   IconLock
 } from "./Icons.tsx";
 
+export interface OcrCorrectionEntry {
+  documentId: string;
+  fieldName: string;
+  pageNumber: number | null;
+  originalOcrValue: string;
+  correctedValue: string;
+  reason: string;
+  correctedAt: string;
+  source: "HUMAN_CORRECTION";
+}
+
 export interface FindingPanelProps {
   findings: RedactedFinding[];
   evidenceItems: NormalizedEvidenceItem[];
@@ -27,9 +38,16 @@ export interface FindingPanelProps {
   onSelectDocumentByName?: (documentName: string) => void;
   previousScore?: number | null;
   currentScore?: number | null;
+  ocrCorrections?: Record<string, OcrCorrectionEntry>;
+  onSaveOcrCorrection?: (correction: OcrCorrectionEntry) => void;
 }
 
-function getStatusPresentation(status: string): { label: string; icon: React.ReactNode; className: string } {
+function getStatusPresentation(status: string): {
+  label: string;
+  icon: React.ReactNode;
+  className: string;
+  badgeStyle?: React.CSSProperties;
+} {
   switch (status.toUpperCase()) {
     case "PASS":
       return {
@@ -43,12 +61,34 @@ function getStatusPresentation(status: string): { label: string; icon: React.Rea
         icon: <IconAlertTriangle size={13} className="status-svg-warn" />,
         className: "warn"
       };
+    case "UNCERTAIN":
+      return {
+        label: "UNCERTAIN",
+        icon: <IconAlertTriangle size={13} className="status-svg-warn" />,
+        className: "warn",
+        badgeStyle: {
+          backgroundColor: "var(--tone-warn-bg)",
+          color: "var(--tone-warn-text)",
+          border: "1px solid var(--tone-warn-border)"
+        }
+      };
     case "REVIEW":
     case "MANUAL_REVIEW":
       return {
         label: "REVIEW",
         icon: <IconInfo size={13} className="status-svg-review" />,
         className: "review"
+      };
+    case "NOT_APPLICABLE":
+      return {
+        label: "NOT_APPLICABLE",
+        icon: <IconInfo size={13} />,
+        className: "not-applicable",
+        badgeStyle: {
+          backgroundColor: "var(--bg-surface-soft)",
+          color: "var(--text-muted)",
+          border: "1px solid var(--rule-subtle)"
+        }
       };
     case "MISSING":
       return {
@@ -95,19 +135,67 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
   onReplaceDocumentByName,
   onSelectDocumentByName,
   previousScore,
-  currentScore
+  currentScore,
+  ocrCorrections,
+  onSaveOcrCorrection
 }) => {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<"severity" | "rule_id" | "status">("severity");
+  const [localCorrections, setLocalCorrections] = useState<Record<string, OcrCorrectionEntry>>({});
+  const [editingEvidenceId, setEditingEvidenceId] = useState<string | null>(null);
+  const [draftValue, setDraftValue] = useState<string>("");
+  const [draftReason, setDraftReason] = useState<string>("");
+  const [draftError, setDraftError] = useState<string>("");
+
+  const mergedCorrections = { ...localCorrections, ...(ocrCorrections || {}) };
+
+  const startCorrectionEdit = (ev: NormalizedEvidenceItem) => {
+    const existing = mergedCorrections[ev.id];
+    setEditingEvidenceId(ev.id);
+    setDraftValue(existing ? existing.correctedValue : ev.rawSnippet || "");
+    setDraftReason(existing ? existing.reason : "");
+    setDraftError("");
+  };
+
+  const handleSaveCorrection = (ev: NormalizedEvidenceItem, finding: RedactedFinding) => {
+    const trimmedValue = draftValue.trim();
+    const trimmedReason = draftReason.trim();
+    if (!trimmedValue) {
+      setDraftError("Corrected value cannot be empty.");
+      return;
+    }
+    if (!trimmedReason) {
+      setDraftError("Please enter a reason for the human correction.");
+      return;
+    }
+    const entry: OcrCorrectionEntry = {
+      documentId: ev.fileName || ev.documentType || "unknown_document",
+      fieldName: ev.extractedField || finding.field,
+      pageNumber: ev.pageNumber,
+      originalOcrValue: ev.rawSnippet || "",
+      correctedValue: trimmedValue,
+      reason: trimmedReason,
+      correctedAt: new Date().toISOString(),
+      source: "HUMAN_CORRECTION"
+    };
+    setLocalCorrections((prev) => ({ ...prev, [ev.id]: entry }));
+    if (onSaveOcrCorrection) {
+      onSaveOcrCorrection(entry);
+    }
+    setEditingEvidenceId(null);
+    setDraftError("");
+  };
 
   // Summary counts
   const counts = {
     all: findings.length,
     fail: findings.filter((f) => f.status === "FAIL" || f.status === "MISSING").length,
     warn: findings.filter((f) => f.status === "WARN").length,
+    uncertain: findings.filter((f) => f.status.toUpperCase() === "UNCERTAIN").length,
     review: findings.filter((f) => f.status === "REVIEW" || f.status === "MANUAL_REVIEW").length,
-    pass: findings.filter((f) => f.status === "PASS").length
+    pass: findings.filter((f) => f.status === "PASS").length,
+    notApplicable: findings.filter((f) => f.status.toUpperCase() === "NOT_APPLICABLE").length
   };
 
   const filteredFindings = filterFindings(findings, {
@@ -190,12 +278,31 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
           <button
             type="button"
             role="tab"
+            aria-selected={statusFilter === "UNCERTAIN"}
+            className={`filter-rect warn ${statusFilter === "UNCERTAIN" ? "active" : ""}`}
+            onClick={() => setStatusFilter("UNCERTAIN")}
+          >
+            <IconAlertTriangle size={12} />
+            Uncertain ({counts.uncertain})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={statusFilter === "PASS"}
             className={`filter-rect pass ${statusFilter === "PASS" ? "active" : ""}`}
             onClick={() => setStatusFilter("PASS")}
           >
             <IconCheckCircle size={12} />
             Pass ({counts.pass})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === "NOT_APPLICABLE"}
+            className={`filter-rect ${statusFilter === "NOT_APPLICABLE" ? "active" : ""}`}
+            onClick={() => setStatusFilter("NOT_APPLICABLE")}
+          >
+            N/A ({counts.notApplicable})
           </button>
           {(statusFilter !== "ALL" || searchQuery) && (
             <button
@@ -253,9 +360,11 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
             const presentation = getStatusPresentation(finding.status);
             const isReviewState =
               finding.status === "REVIEW" || finding.status === "MANUAL_REVIEW";
-            const guidance = isReviewState
-              ? getReviewGuidance(finding.reason_code)
-              : null;
+            const isUncertainState = finding.status.toUpperCase() === "UNCERTAIN";
+            const guidance =
+              isReviewState || isUncertainState
+                ? getReviewGuidance(finding.reason_code)
+                : null;
 
             // Find matching evidence items for this rule
             const ruleEvidence = evidenceItems.filter(
@@ -280,7 +389,10 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                     <h4 className="finding-rule-name">{finding.rule_name}</h4>
                   </div>
                   <div className="finding-badges">
-                    <span className={`status-badge ${presentation.className}`}>
+                    <span
+                      className={`status-badge ${presentation.className}`}
+                      style={presentation.badgeStyle}
+                    >
                       {presentation.icon}
                       {presentation.label}
                     </span>
@@ -296,17 +408,21 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                   <p className="finding-message">{finding.message}</p>
                 )}
 
-                {/* Clerical Review Guidance */}
+                {/* Clerical Review / Uncertain Evidence Guidance */}
                 {guidance && (
                   <div className="review-guidance-box">
                     <div className="guidance-header">
                       <IconInfo size={14} className="text-amber" />
-                      <strong>Conservative Pre-Flight Abstention:</strong>
+                      <strong>
+                        {isUncertainState
+                          ? "Uncertain Evidence (Not an Automatic Failure):"
+                          : "Conservative Pre-Flight Abstention:"}
+                      </strong>
                     </div>
                     <p className="guidance-text">{guidance}</p>
                     {finding.reason_code && (
                       <span className="reason-code-tag">
-                        Code: {finding.reason_code}
+                        Rule {finding.rule_id} · Reason: {finding.reason_code}
                       </span>
                     )}
                   </div>
@@ -363,64 +479,199 @@ export const FindingPanel: React.FC<FindingPanelProps> = ({
                       Verified Evidence Anchors ({ruleEvidence.length}):
                     </span>
                     <div className="evidence-items-list">
-                      {ruleEvidence.map((ev) => (
-                        <div
-                          key={ev.id}
-                          className={`evidence-item ${ev.hasProvenance && ev.pageNumber !== null ? "clickable" : "unlocated"}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (ev.hasProvenance && ev.pageNumber !== null && ev.pageNumber > 0) {
-                              onInspectEvidence(ev);
-                            }
-                          }}
-                        >
-                          <div className="evidence-meta">
-                            <span className="evidence-doc">
-                              {ev.fileName || ev.documentType}{" "}
-                              {ev.pageNumber !== null && ev.pageNumber > 0
-                                ? `(p. ${ev.pageNumber})`
-                                : "(Page unavailable)"}
-                            </span>
-                            <span className="evidence-method">
-                              {ev.extractionMethod === "TESSERACT_OCR" ? "OCR Engine" : ev.extractionMethod === "NONE" ? "Unlocated" : "Vector Extraction"}
-                              {ev.ocrConfidence !== null && ` · ${(ev.ocrConfidence * 100).toFixed(0)}% conf`}
-                            </span>
-                          </div>
+                      {ruleEvidence.map((ev) => {
+                        const correction = mergedCorrections[ev.id];
+                        const isEditing = editingEvidenceId === ev.id;
+                        const regionLabel = ev.boundingBox
+                          ? `[${ev.boundingBox.map((n) => Math.round(n)).join(", ")}]`
+                          : "Unavailable";
 
-                          <div className="evidence-snippet">
-                            {ev.rawSnippet.includes("[REDACTED") ? (
-                              <div className="redacted-privacy-pill" title="Private applicant details are protected by zero-PII local redaction">
-                                <IconLock size={12} className="text-teal" />
-                                <span>Confidential identity token (masked for privacy)</span>
-                              </div>
-                            ) : ev.rawSnippet ? (
-                              <code>{ev.rawSnippet}</code>
-                            ) : (
-                              <span className="text-muted">No text snippet available for this finding.</span>
-                            )}
-                          </div>
-
-                          <div className="evidence-action-row">
-                            {ev.hasProvenance && ev.pageNumber !== null && ev.pageNumber > 0 ? (
-                              <button
-                                type="button"
-                                className="btn-inspect-evidence"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onInspectEvidence(ev);
-                                }}
-                              >
-                                <IconEye size={12} />
-                                Highlight in Document
-                              </button>
-                            ) : (
-                              <span className="text-muted" style={{ fontSize: "0.72rem" }}>
-                                Page location unavailable
+                        return (
+                          <div
+                            key={ev.id}
+                            className={`evidence-item ${ev.hasProvenance && ev.pageNumber !== null ? "clickable" : "unlocated"}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (ev.hasProvenance && ev.pageNumber !== null && ev.pageNumber > 0) {
+                                onInspectEvidence(ev);
+                              }
+                            }}
+                          >
+                            <div className="evidence-meta">
+                              <span className="evidence-doc">
+                                {ev.fileName || ev.documentType}{" "}
+                                {ev.pageNumber !== null && ev.pageNumber > 0
+                                  ? `(p. ${ev.pageNumber})`
+                                  : "(Page unavailable)"}
                               </span>
+                              <span className="evidence-method">
+                                {ev.extractionMethod === "TESSERACT_OCR" ? "OCR Engine" : ev.extractionMethod === "NONE" ? "Unlocated" : "Vector Extraction"}
+                                {ev.ocrConfidence !== null
+                                  ? ` · ${(ev.ocrConfidence * 100).toFixed(0)}% OCR conf`
+                                  : " · OCR conf N/A"}
+                              </span>
+                            </div>
+
+                            <div
+                              style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "8px",
+                                fontSize: "0.75rem",
+                                color: "var(--text-muted)",
+                                marginBottom: "6px"
+                              }}
+                            >
+                              <span>Field: <strong>{ev.extractedField || finding.field}</strong></span>
+                              <span>Page: <strong>{ev.pageNumber ?? "Unavailable"}</strong></span>
+                              <span>Region: <strong>{regionLabel}</strong></span>
+                              <span>Rule: <strong>{finding.rule_id}</strong>{finding.reason_code ? ` (${finding.reason_code})` : ""}</span>
+                            </div>
+
+                            <div className="evidence-snippet">
+                              <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: "2px" }}>
+                                Original OCR value:
+                              </div>
+                              {ev.rawSnippet.includes("[REDACTED") ? (
+                                <div className="redacted-privacy-pill" title="Private applicant details are protected by zero-PII local redaction">
+                                  <IconLock size={12} className="text-teal" />
+                                  <span>Confidential identity token (masked for privacy)</span>
+                                </div>
+                              ) : ev.rawSnippet ? (
+                                <code>{ev.rawSnippet}</code>
+                              ) : (
+                                <span className="text-muted">No text snippet available for this finding.</span>
+                              )}
+                            </div>
+
+                            {correction && (
+                              <div
+                                style={{
+                                  marginTop: "6px",
+                                  padding: "6px 8px",
+                                  backgroundColor: "var(--tone-pass-bg)",
+                                  border: "1px solid var(--tone-pass-border)",
+                                  borderRadius: "var(--radius-sm)",
+                                  fontSize: "0.78rem"
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                                  <strong style={{ color: "var(--tone-pass-text)" }}>
+                                    Manually Corrected ({correction.source})
+                                  </strong>
+                                  <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                                    {correction.correctedAt}
+                                  </span>
+                                </div>
+                                <div style={{ marginTop: "3px" }}>
+                                  Corrected value: <code>{correction.correctedValue}</code>
+                                </div>
+                                <div style={{ marginTop: "2px", color: "var(--text-secondary)" }}>
+                                  Reason: {correction.reason}
+                                </div>
+                              </div>
                             )}
+
+                            {isEditing && (
+                              <div
+                                style={{
+                                  marginTop: "8px",
+                                  padding: "8px",
+                                  backgroundColor: "var(--bg-surface-elevated)",
+                                  border: "1px solid var(--rule-strong)",
+                                  borderRadius: "var(--radius-sm)",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "6px"
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <label style={{ fontSize: "0.74rem", fontWeight: 600 }}>
+                                  Human-assisted OCR correction (original OCR value preserved)
+                                </label>
+                                <input
+                                  type="text"
+                                  className="search-input"
+                                  style={{ padding: "5px 8px", fontSize: "0.8rem" }}
+                                  value={draftValue}
+                                  onChange={(e) => setDraftValue(e.target.value)}
+                                  placeholder="Enter corrected value"
+                                  aria-label="Corrected OCR value"
+                                />
+                                <input
+                                  type="text"
+                                  className="search-input"
+                                  style={{ padding: "5px 8px", fontSize: "0.8rem" }}
+                                  value={draftReason}
+                                  onChange={(e) => setDraftReason(e.target.value)}
+                                  placeholder="Reason for correction (e.g. faint ink, smudge)"
+                                  aria-label="Correction reason"
+                                />
+                                {draftError && (
+                                  <span style={{ fontSize: "0.72rem", color: "var(--tone-fail-text)" }}>
+                                    {draftError}
+                                  </span>
+                                )}
+                                <div style={{ display: "flex", gap: "6px" }}>
+                                  <button
+                                    type="button"
+                                    className="btn-inspect-evidence"
+                                    onClick={() => handleSaveCorrection(ev, finding)}
+                                  >
+                                    Save Correction
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="filter-rect"
+                                    style={{ padding: "4px 8px", fontSize: "0.75rem" }}
+                                    onClick={() => {
+                                      setEditingEvidenceId(null);
+                                      setDraftError("");
+                                    }}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="evidence-action-row" style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                              {ev.hasProvenance && ev.pageNumber !== null && ev.pageNumber > 0 ? (
+                                <button
+                                  type="button"
+                                  className="btn-inspect-evidence"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onInspectEvidence(ev);
+                                  }}
+                                >
+                                  <IconEye size={12} />
+                                  Highlight in Document
+                                </button>
+                              ) : (
+                                <span className="text-muted" style={{ fontSize: "0.72rem" }}>
+                                  Page location unavailable
+                                </span>
+                              )}
+
+                              {!isEditing && (
+                                <button
+                                  type="button"
+                                  className="filter-rect"
+                                  style={{ padding: "3px 8px", fontSize: "0.72rem" }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    startCorrectionEdit(ev);
+                                  }}
+                                >
+                                  {correction ? "Edit OCR Correction" : "Correct OCR Value"}
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
