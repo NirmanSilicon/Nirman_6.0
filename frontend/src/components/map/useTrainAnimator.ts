@@ -28,7 +28,7 @@ interface AnimatedTrainState {
   status?: string | null;
 }
 
-export interface UseTrainAnimatorOptions {
+interface UseTrainAnimatorOptions {
   isTrackingRef?: React.RefObject<boolean>;
   isFlyingRef?: React.RefObject<boolean>;
 }

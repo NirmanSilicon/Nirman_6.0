@@ -107,7 +107,7 @@ const CONGESTION_AHEAD_WAYPOINTS: [number, number][] = [
   [85.8300, 20.4000], // BRAG - Barang Junction
   [85.8320, 20.3300], // Mancheswar
 ];
-export const SMOOTH_CONGESTION_AHEAD_COORDS = catmullRomSpline(CONGESTION_AHEAD_WAYPOINTS, 8);
+const SMOOTH_CONGESTION_AHEAD_COORDS = catmullRomSpline(CONGESTION_AHEAD_WAYPOINTS, 8);
 const SMOOTH_KOLKATA_CONGESTION_AHEAD_COORDS = SMOOTH_HWH_KGP_TRACK_COORDS.slice(8, 17);
 
 interface TrackMatchResult {
