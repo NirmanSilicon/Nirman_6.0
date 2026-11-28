@@ -7,6 +7,8 @@ from pathlib import Path
 import tempfile
 import time
 from typing import Any
+from app.schemas import AlarmLogAnalyzeResponse
+from app.services.alarm_log import consolidate_alarm_log
 
 from fastapi import (
     APIRouter,
