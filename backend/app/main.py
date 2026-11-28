@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 
-from .api import analysis_router, integration_router, video_router
+from .api import analysis_router, experiment_router, integration_router, video_router
 from .config import get_settings
 from .modules.decision_engine.api import router as decision_router
 
@@ -22,6 +22,10 @@ app.add_middleware(
         settings.frontend_url,
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:8000",
@@ -45,6 +49,7 @@ app.include_router(video_router)
 app.include_router(integration_router)
 app.include_router(decision_router)
 app.include_router(analysis_router)
+app.include_router(experiment_router)
 
 
 @app.get("/player", response_class=HTMLResponse, include_in_schema=False)

@@ -30,6 +30,11 @@ def get_media_storage(settings: Settings = Depends(get_settings)) -> MediaDelive
 
 
 @router.post(
+    "",
+    response_model=VideoUploadResponse,
+    include_in_schema=False,
+)
+@router.post(
     "/upload",
     response_model=VideoUploadResponse,
     summary="Upload and validate a video file",

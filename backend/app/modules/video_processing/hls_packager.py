@@ -38,6 +38,44 @@ from .transcoding_schemas import TranscodingResponse
 _EXTINF_PATTERN = re.compile(r"^#EXTINF:([0-9]+(?:\.[0-9]+)?),")
 
 
+def _get_video_stream_duration(mp4_path: Path, ffprobe_bin: str, timeout_seconds: int = 15) -> Optional[float]:
+    """Read the exact video stream (v:0) duration in seconds via FFprobe."""
+    cmd = [
+        ffprobe_bin,
+        "-v", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "stream=duration",
+        "-of", "json",
+        str(mp4_path.resolve()),
+    ]
+    proc = subprocess.run(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout_seconds,
+        shell=False,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    try:
+        data = json.loads(proc.stdout)
+        streams = data.get("streams") or []
+        if not streams:
+            return None
+        raw_dur = streams[0].get("duration")
+        if raw_dur is None:
+            return None
+        dur = float(raw_dur)
+        return dur if dur > 0 else None
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
 def build_hls_ffmpeg_command(
     ffmpeg_bin: str,
     source_mp4: Path,
@@ -48,6 +86,7 @@ def build_hls_ffmpeg_command(
     audio_bitrate: str,
     config: HLSConfig,
     has_audio: bool,
+    video_duration: Optional[float] = None,
 ) -> List[str]:
     """Build FFmpeg argument list for closed-GOP, keyframe-aligned HLS segmentation."""
     gop_frames = calculate_gop_frames(fps, config.segment_duration)
@@ -75,6 +114,9 @@ def build_hls_ffmpeg_command(
 
     if has_audio:
         cmd.extend(["-map", "0:a:0", "-c:a", config.audio_codec, "-b:a", audio_bitrate])
+        if video_duration is not None and video_duration > 0:
+            # Prevent trailing AAC priming samples from creating an audio-only final segment
+            cmd.extend(["-t", f"{video_duration:.6f}"])
     else:
         cmd.extend(["-an"])
 
@@ -557,6 +599,16 @@ class HLSPackager:
                 staged_playlist = staged_r_dir / "playlist.m3u8"
                 seg_pattern = staged_r_dir / "segment_%03d.ts"
 
+                video_stream_duration = (
+                    _get_video_stream_duration(
+                        mp4_path,
+                        ffprobe_bin=ffprobe_bin,
+                        timeout_seconds=self.config.ffprobe_timeout,
+                    )
+                    if mp4_meta.audio_codec is not None
+                    else None
+                )
+
                 cmd = build_hls_ffmpeg_command(
                     ffmpeg_bin=ffmpeg_bin,
                     source_mp4=mp4_path,
@@ -567,6 +619,7 @@ class HLSPackager:
                     audio_bitrate=audio_bitrate,
                     config=self.config,
                     has_audio=mp4_meta.audio_codec is not None,
+                    video_duration=video_stream_duration,
                 )
 
                 try:

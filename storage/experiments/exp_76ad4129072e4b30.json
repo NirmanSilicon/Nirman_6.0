@@ -1,0 +1,535 @@
+{
+  "id": "exp_76ad4129072e4b30",
+  "name": "Lecture video comparison",
+  "status": "stopped",
+  "created_at": "2026-11-28T22:51:33.582730+00:00",
+  "updated_at": "2026-11-28T22:52:19.125789+00:00",
+  "video_id": "240d8abb-87b3-4211-ba03-11c678c26e13",
+  "manifest_url": "/api/experiments/exp_76ad4129072e4b30/hls/master.m3u8",
+  "source": {
+    "type": "uploaded",
+    "video_id": "240d8abb-87b3-4211-ba03-11c678c26e13",
+    "manifest_url": null,
+    "file_name": "WhatsApp Video 2026-11-29 at 3.15.57 AM.mp4",
+    "file_size_bytes": 3194390,
+    "mime_type": "video/mp4"
+  },
+  "algorithm": "streamwise",
+  "viewer_mode": "balanced",
+  "network_profile": {
+    "name": "Stable broadband",
+    "bandwidthMbps": 8.0,
+    "latencyMs": 40.0,
+    "packetLossPct": 0.0
+  },
+  "decisions": [
+    {
+      "segment_id": "segment_000",
+      "rendition_id": "360p",
+      "bitrate_kbps": 182.36,
+      "priority": 1.01318,
+      "utility": 0.4255444365229128,
+      "explanation": {
+        "top_factors": [
+          {
+            "factor": "motion",
+            "contribution": 0.125
+          },
+          {
+            "factor": "saliency",
+            "contribution": 0.125
+          },
+          {
+            "factor": "scene_type",
+            "contribution": 0.07
+          }
+        ],
+        "utility_gain_vs_lower": 0,
+        "utility_gain_vs_higher": 0.16654807571273517,
+        "stopping_constraint": "buffer",
+        "switch_suppressed": false,
+        "human": "Selected 360p at priority 1.01; next upgrade gain is 0.167, stopped by buffer."
+      }
+    },
+    {
+      "segment_id": "segment_001",
+      "rendition_id": "360p",
+      "bitrate_kbps": 244.024,
+      "priority": 1.02962,
+      "utility": 0.39323833543985365,
+      "explanation": {
+        "top_factors": [
+          {
+            "factor": "motion",
+            "contribution": 0.125
+          },
+          {
+            "factor": "saliency",
+            "contribution": 0.125
+          },
+          {
+            "factor": "scene_type",
+            "contribution": 0.07
+          }
+        ],
+        "utility_gain_vs_lower": 0,
+        "utility_gain_vs_higher": 0.1701328966412834,
+        "stopping_constraint": "buffer",
+        "switch_suppressed": false,
+        "human": "Selected 360p at priority 1.03; next upgrade gain is 0.170, stopped by buffer."
+      }
+    },
+    {
+      "segment_id": "segment_002",
+      "rendition_id": "360p",
+      "bitrate_kbps": 251.544,
+      "priority": 1.02404,
+      "utility": 0.3855276684508044,
+      "explanation": {
+        "top_factors": [
+          {
+            "factor": "motion",
+            "contribution": 0.125
+          },
+          {
+            "factor": "saliency",
+            "contribution": 0.125
+          },
+          {
+            "factor": "scene_type",
+            "contribution": 0.07
+          }
+        ],
+        "utility_gain_vs_lower": 0,
+        "utility_gain_vs_higher": 0.17356001091372836,
+        "stopping_constraint": "buffer",
+        "switch_suppressed": false,
+        "human": "Selected 360p at priority 1.02; next upgrade gain is 0.174, stopped by buffer."
+      }
+    },
+    {
+      "segment_id": "segment_003",
+      "rendition_id": "360p",
+      "bitrate_kbps": 214.32,
+      "priority": 1.03667,
+      "utility": 0.39653931714926655,
+      "explanation": {
+        "top_factors": [
+          {
+            "factor": "motion",
+            "contribution": 0.125
+          },
+          {
+            "factor": "saliency",
+            "contribution": 0.125
+          },
+          {
+            "factor": "scene_type",
+            "contribution": 0.07
+          }
+        ],
+        "utility_gain_vs_lower": 0,
+        "utility_gain_vs_higher": 0.16199070629616502,
+        "stopping_constraint": "buffer",
+        "switch_suppressed": false,
+        "human": "Selected 360p at priority 1.04; next upgrade gain is 0.162, stopped by buffer."
+      }
+    },
+    {
+      "segment_id": "segment_004",
+      "rendition_id": "360p",
+      "bitrate_kbps": 274.104,
+      "priority": 1.0294699999999999,
+      "utility": 0.3901958465974326,
+      "explanation": {
+        "top_factors": [
+          {
+            "factor": "motion",
+            "contribution": 0.125
+          },
+          {
+            "factor": "saliency",
+            "contribution": 0.125
+          },
+          {
+            "factor": "scene_type",
+            "contribution": 0.07
+          }
+        ],
+        "utility_gain_vs_lower": 0,
+        "utility_gain_vs_higher": 0.1832686529196162,
+        "stopping_constraint": "buffer",
+        "switch_suppressed": false,
+        "human": "Selected 360p at priority 1.03; next upgrade gain is 0.183, stopped by buffer."
+      }
+    }
+  ],
+  "adapted_segments": [
+    {
+      "segment_id": "segment_000",
+      "segment_index": 0,
+      "duration_s": 4.0,
+      "playlist_start_time_sec": 0.0,
+      "hls_relative_start_time_sec": 0.0,
+      "visual_complexity": 0.1106,
+      "text_density": 0.0916,
+      "importance_score": 0.1698,
+      "has_significant_text": true,
+      "detected_text_sample": "",
+      "word_count": 0,
+      "content_type_hint": "presentation_slide",
+      "mapped_scene_type": "static",
+      "scene_change_detected": false,
+      "ocr_engine": "opencv_text_region",
+      "renditions": [
+        {
+          "id": "360p",
+          "bitrate_kbps": 182.36,
+          "width": 640,
+          "height": 360
+        },
+        {
+          "id": "480p",
+          "bitrate_kbps": 285.384,
+          "width": 854,
+          "height": 480
+        },
+        {
+          "id": "720p",
+          "bitrate_kbps": 591.448,
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "fallback_fields": {
+        "motion": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit motion vectors."
+        },
+        "saliency": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit visual saliency; importance_score is kept separate."
+        },
+        "face_presence": {
+          "value": null,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently perform face detection."
+        }
+      }
+    },
+    {
+      "segment_id": "segment_001",
+      "segment_index": 1,
+      "duration_s": 4.0,
+      "playlist_start_time_sec": 4.0,
+      "hls_relative_start_time_sec": 4.0,
+      "visual_complexity": 0.1654,
+      "text_density": 0.1432,
+      "importance_score": 0.4069,
+      "has_significant_text": true,
+      "detected_text_sample": "",
+      "word_count": 0,
+      "content_type_hint": "presentation_slide",
+      "mapped_scene_type": "static",
+      "scene_change_detected": true,
+      "ocr_engine": "opencv_text_region",
+      "renditions": [
+        {
+          "id": "360p",
+          "bitrate_kbps": 244.024,
+          "width": 640,
+          "height": 360
+        },
+        {
+          "id": "480p",
+          "bitrate_kbps": 403.072,
+          "width": 854,
+          "height": 480
+        },
+        {
+          "id": "720p",
+          "bitrate_kbps": 936.616,
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "fallback_fields": {
+        "motion": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit motion vectors."
+        },
+        "saliency": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit visual saliency; importance_score is kept separate."
+        },
+        "face_presence": {
+          "value": null,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently perform face detection."
+        }
+      }
+    },
+    {
+      "segment_id": "segment_002",
+      "segment_index": 2,
+      "duration_s": 4.0,
+      "playlist_start_time_sec": 8.0,
+      "hls_relative_start_time_sec": 8.0,
+      "visual_complexity": 0.1468,
+      "text_density": 0.1205,
+      "importance_score": 0.3922,
+      "has_significant_text": true,
+      "detected_text_sample": "",
+      "word_count": 0,
+      "content_type_hint": "presentation_slide",
+      "mapped_scene_type": "static",
+      "scene_change_detected": true,
+      "ocr_engine": "opencv_text_region",
+      "renditions": [
+        {
+          "id": "360p",
+          "bitrate_kbps": 251.544,
+          "width": 640,
+          "height": 360
+        },
+        {
+          "id": "480p",
+          "bitrate_kbps": 425.256,
+          "width": 854,
+          "height": 480
+        },
+        {
+          "id": "720p",
+          "bitrate_kbps": 1014.824,
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "fallback_fields": {
+        "motion": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit motion vectors."
+        },
+        "saliency": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit visual saliency; importance_score is kept separate."
+        },
+        "face_presence": {
+          "value": null,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently perform face detection."
+        }
+      }
+    },
+    {
+      "segment_id": "segment_003",
+      "segment_index": 3,
+      "duration_s": 4.0,
+      "playlist_start_time_sec": 12.0,
+      "hls_relative_start_time_sec": 12.0,
+      "visual_complexity": 0.1889,
+      "text_density": 0.1705,
+      "importance_score": 0.2249,
+      "has_significant_text": true,
+      "detected_text_sample": "",
+      "word_count": 0,
+      "content_type_hint": "presentation_slide",
+      "mapped_scene_type": "static",
+      "scene_change_detected": false,
+      "ocr_engine": "opencv_text_region",
+      "renditions": [
+        {
+          "id": "360p",
+          "bitrate_kbps": 214.32,
+          "width": 640,
+          "height": 360
+        },
+        {
+          "id": "480p",
+          "bitrate_kbps": 341.784,
+          "width": 854,
+          "height": 480
+        },
+        {
+          "id": "720p",
+          "bitrate_kbps": 784.336,
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "fallback_fields": {
+        "motion": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit motion vectors."
+        },
+        "saliency": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit visual saliency; importance_score is kept separate."
+        },
+        "face_presence": {
+          "value": null,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently perform face detection."
+        }
+      }
+    },
+    {
+      "segment_id": "segment_004",
+      "segment_index": 4,
+      "duration_s": 4.0,
+      "playlist_start_time_sec": 16.0,
+      "hls_relative_start_time_sec": 16.0,
+      "visual_complexity": 0.1649,
+      "text_density": 0.1457,
+      "importance_score": 0.4077,
+      "has_significant_text": true,
+      "detected_text_sample": "",
+      "word_count": 0,
+      "content_type_hint": "presentation_slide",
+      "mapped_scene_type": "static",
+      "scene_change_detected": true,
+      "ocr_engine": "opencv_text_region",
+      "renditions": [
+        {
+          "id": "360p",
+          "bitrate_kbps": 274.104,
+          "width": 640,
+          "height": 360
+        },
+        {
+          "id": "480p",
+          "bitrate_kbps": 474.888,
+          "width": 854,
+          "height": 480
+        },
+        {
+          "id": "720p",
+          "bitrate_kbps": 1094.536,
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "fallback_fields": {
+        "motion": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit motion vectors."
+        },
+        "saliency": {
+          "value": 0.5,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently emit visual saliency; importance_score is kept separate."
+        },
+        "face_presence": {
+          "value": null,
+          "is_fallback": true,
+          "reason": "ContentUnderstanding does not currently perform face detection."
+        }
+      }
+    }
+  ],
+  "decision_summary": {
+    "window_budget_kbit": 138547.2,
+    "used_kbit": 17687.04,
+    "predicted_min_buffer_s": 10.0,
+    "constraints_binding": [],
+    "effective_throughput_kbps": 7872.0
+  },
+  "metrics": {
+    "avg_bitrate_kbps": 378.56,
+    "peak_bitrate_kbps": 591.45,
+    "min_bitrate_kbps": 214.32,
+    "total_bytes_transferred": 946392,
+    "segments_loaded": 5,
+    "rebuffer_count": 0,
+    "rebuffer_duration_s": 0.0,
+    "quality_switches": 3,
+    "avg_buffer_s": 12.39,
+    "playback_duration_s": 1.18,
+    "estimated_throughput_kbps": 4797.19,
+    "dropped_frames": 0,
+    "qoe_score": 27.5,
+    "measured_at": "2026-11-28T22:52:19.125698+00:00"
+  },
+  "segment_events": [
+    {
+      "segment_index": 0,
+      "segment_id": "segment_000",
+      "rendition_id": "720p",
+      "resolution": "720p",
+      "bitrate_kbps": 591.45,
+      "bytes_loaded": 295724,
+      "download_ms": 396.0,
+      "throughput_kbps": 5974.22,
+      "buffer_s": 0.0,
+      "importance_score": 0.1698,
+      "decision_reason": "Selected 720p at priority 1.01; next upgrade gain is 0.000, stopped by ladder_top.",
+      "timestamp": "2026-11-28T22:52:17.330Z"
+    },
+    {
+      "segment_index": 0,
+      "segment_id": "segment_000",
+      "rendition_id": "720p",
+      "resolution": "640x360",
+      "bitrate_kbps": 591.45,
+      "bytes_loaded": 295724,
+      "download_ms": 442.0,
+      "throughput_kbps": 5352.47,
+      "buffer_s": 0.0,
+      "importance_score": 0.1698,
+      "decision_reason": "Selected 360p at priority 1.01; next upgrade gain is 0.167, stopped by buffer.",
+      "timestamp": "2026-11-28T22:52:17.815Z"
+    },
+    {
+      "segment_index": 1,
+      "segment_id": "segment_001",
+      "rendition_id": "360p",
+      "resolution": "640x360",
+      "bitrate_kbps": 244.02,
+      "bytes_loaded": 122012,
+      "download_ms": 222.0,
+      "throughput_kbps": 4396.83,
+      "buffer_s": 3.82,
+      "importance_score": 0.4069,
+      "decision_reason": "Selected 360p at priority 1.03; next upgrade gain is 0.170, stopped by buffer.",
+      "timestamp": "2026-11-28T22:52:18.057Z"
+    },
+    {
+      "segment_index": 2,
+      "segment_id": "segment_002",
+      "rendition_id": "360p",
+      "resolution": "640x360",
+      "bitrate_kbps": 251.54,
+      "bytes_loaded": 125772,
+      "download_ms": 270.0,
+      "throughput_kbps": 3726.58,
+      "buffer_s": 7.55,
+      "importance_score": 0.3922,
+      "decision_reason": "Selected 360p at priority 1.02; next upgrade gain is 0.174, stopped by buffer.",
+      "timestamp": "2026-11-28T22:52:18.336Z"
+    },
+    {
+      "segment_index": 3,
+      "segment_id": "segment_003",
+      "rendition_id": "360p",
+      "resolution": "640x360",
+      "bitrate_kbps": 214.32,
+      "bytes_loaded": 107160,
+      "download_ms": 189.0,
+      "throughput_kbps": 4535.87,
+      "buffer_s": 11.35,
+      "importance_score": 0.2249,
+      "decision_reason": "Selected 360p at priority 1.04; next upgrade gain is 0.162, stopped by buffer.",
+      "timestamp": "2026-11-28T22:52:18.529Z"
+    }
+  ],
+  "notes": null
+}
