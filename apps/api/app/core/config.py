@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     login_rate_limit_per_minute: int = 10
     # DEVELOPMENT ONLY: set true to bypass authentication (never use in production!)
     disable_auth: bool = False
+    
+    # --- Clerk Authentication ---
+    clerk_publishable_key: str = ""
+    clerk_secret_key: str = ""
+    clerk_issuer_domain: str = ""
+    clerk_jwks_domain: str = ""
+    clerk_audience: str = ""
 
     # --- database ---
     database_app_url: str = ""
