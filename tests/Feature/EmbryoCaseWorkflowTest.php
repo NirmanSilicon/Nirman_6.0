@@ -716,6 +716,27 @@ class EmbryoCaseWorkflowTest extends TestCase
         @unlink(storage_path('app/backups/' . $log->filename));
     }
 
+    public function test_missing_pages_use_branded_error_view(): void
+    {
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get('/cases/EMB-9999-9999')
+            ->assertStatus(404)
+            ->assertSee('EMBRYOCASE')
+            ->assertSee('Not Found');
+
+        $this->get('/admin/dashboard')
+            ->assertStatus(403)
+            ->assertSee('Access Denied');
+    }
+
     public function test_authenticator_code_attempts_are_rate_limited(): void
     {
         $user = User::create([
