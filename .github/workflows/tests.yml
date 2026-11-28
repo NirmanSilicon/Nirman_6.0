@@ -134,7 +134,7 @@ jobs:
         $GITHUB_WORKSPACE/test_wheel_venv/bin/python -c "import docuready; print('Imported docuready from:', docuready.__file__); assert 'site-packages' in docuready.__file__, 'Error: docuready not imported from site-packages!'"
         $GITHUB_WORKSPACE/test_wheel_venv/bin/docuready --help
         set +e
-        WHEEL_AUDIT_OUT=$($GITHUB_WORKSPACE/test_wheel_venv/bin/docuready audit $GITHUB_WORKSPACE/synthetic_data/pkt_01_clean --pack "$GITHUB_WORKSPACE/packs/generic.demo" --allow-draft --json)
+        WHEEL_AUDIT_OUT=$($GITHUB_WORKSPACE/test_wheel_venv/bin/docuready audit $GITHUB_WORKSPACE/synthetic_data/pkt_01_clean --pack "$GITHUB_WORKSPACE/packs/odisha.subhadra" --json)
         WHEEL_AUDIT_RC=$?
         set -e
         echo "$WHEEL_AUDIT_OUT"
