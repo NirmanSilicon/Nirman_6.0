@@ -44,6 +44,53 @@ def redact_aadhaar(val: str) -> str:
     return "XXXX-XXXX-XXXX"
 
 
+def redact_pan(val: str) -> str:
+    """Masks Indian PAN identifiers (e.g. ABCDE1234F)."""
+    val_str = str(val).strip().upper()
+    if re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", val_str):
+        return "[REDACTED PAN]"
+    return "[REDACTED PAN]" if val_str else ""
+
+
+def strip_filesystem_paths(text: str) -> str:
+    """Strips local/temp Windows, UNC, and POSIX filesystem paths from text."""
+    if not text:
+        return text
+
+    # 1. Windows UNC paths (e.g. \\server\share\file.pdf or \\?\C:\...)
+    text = re.sub(r'\\\\[^\s\'"<>|;*?]+(?:\\[^\s\'"<>|;*?]+)*', "[REDACTED PATH]", text)
+
+    # 2. Windows drive paths with backslashes (e.g. C:\Users\smara\Temp\doc.pdf)
+    text = re.sub(
+        r'(?<![A-Za-z0-9_])[A-Za-z]:\\(?:[^\s\'"<>|;*?]+\\)*[^\s\'"<>|;*?]*',
+        "[REDACTED PATH]",
+        text,
+    )
+
+    # 3. Windows drive paths with forward slashes (e.g. C:/Users/smara/doc.pdf)
+    text = re.sub(
+        r'(?<![A-Za-z0-9_])[A-Za-z]:/(?:[^\s\'"<>|;*?]+/)*[^\s\'"<>|;*?]*',
+        "[REDACTED PATH]",
+        text,
+    )
+
+    # 4. POSIX paths rooted at common system/temp/user directories
+    text = re.sub(
+        r'(?<![A-Za-z0-9_:])/(?:tmp|var|home|Users|private|etc|opt|usr|mnt|media|root|srv|Volumes|app|data)(?:/[^\s\'"<>|;,)\]]+)+',
+        "[REDACTED PATH]",
+        text,
+    )
+
+    # 5. Other multi-segment POSIX absolute paths (at least 2 segments: /dir/file)
+    text = re.sub(
+        r'(?<![A-Za-z0-9_:])/(?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+',
+        "[REDACTED PATH]",
+        text,
+    )
+
+    return text
+
+
 def redact_bank_account(val: str) -> str:
     """
     Field-aware bank account masking: preserves last 4 digits.
@@ -85,6 +132,8 @@ def redact_field_value(field_name: str, value: Any) -> Any:
         return "₹[REDACTED]"
     if any(k in fn for k in ("name", "father", "mother", "applicant")):
         return "[REDACTED NAME]"
+    if any(k in fn for k in ("pan", "ifsc", "dob", "birth", "certificate_no", "cert_no", "roll_no", "address")):
+        return "[REDACTED]"
     return val_str
 
 
@@ -94,20 +143,38 @@ def redact_field_value(field_name: str, value: Any) -> Any:
 
 def redact_text_pii(text: str) -> str:
     """
-    Sanitizes freeform text, replacing extracted citizen identifiers
-    and formatted PII with masked representations.
+    Sanitizes freeform text, replacing local/temp filesystem paths, extracted
+    citizen identifiers, and formatted PII with masked representations.
     """
     if not text:
         return text
 
-    # 1. Mask 12-digit Aadhaar (e.g. 2345 6789 0123, 2345-6789-0123, 234567890123)
+    # 0. Strip local/temp filesystem paths first so path segments do not leak
+    text = strip_filesystem_paths(text)
+
+    # 1. Mask explicit bank account strings before 12-digit Aadhaar matching so
+    #    12-digit account numbers keep bank-account masking format.
+    def _acc_sub(m: re.Match) -> str:
+        prefix = m.group(1)
+        acc_digits = re.sub(r"\D", "", m.group(2))
+        if len(acc_digits) < 9:
+            return m.group(0)
+        return f"{prefix} ••••••••{acc_digits[-4:]}"
+
+    text = re.sub(
+        r"(?i)\b((?:bank\s+)?account(?:\s*(?:no\.?|number))?|a/c(?:\s*no\.?)?|acct(?:\s*no\.?)?)\s*[:#-]?\s*((?:\d[-\s]?){9,18})\b",
+        _acc_sub,
+        text,
+    )
+
+    # 2. Mask 12-digit Aadhaar (e.g. 2345 6789 0123, 2345-6789-0123, 234567890123)
     def _aadhaar_sub(m: re.Match) -> str:
         d = re.sub(r"\D", "", m.group(0))
         return f"XXXX-XXXX-{d[-4:]}"
 
     text = re.sub(r"(?<!\d)\d{4}[-\s]?\d{4}[-\s]?\d{4}(?!\d)", _aadhaar_sub, text)
 
-    # 2. Mask phone numbers: handles +91 prefixes, leading zero, hyphens, and spaces
+    # 3. Mask phone numbers: handles +91 prefixes, leading zero, hyphens, and spaces
     # Examples: +91 98765 43210, +91-9876543210, +919876543210, 09876543210, 9876543210
     def _phone_sub(m: re.Match) -> str:
         d = re.sub(r"\D", "", m.group(0))
@@ -116,18 +183,6 @@ def redact_text_pii(text: str) -> str:
     text = re.sub(
         r"(?:\+91[-\s]?)?(?:0)?[6-9]\d{2,4}[-\s]?\d{4,5}\b",
         _phone_sub,
-        text,
-    )
-
-    # 3. Mask explicit bank account strings: e.g. "Account: 9876543210123" or "A/c No: 123456789"
-    def _acc_sub(m: re.Match) -> str:
-        prefix = m.group(1)
-        acc_digits = re.sub(r"\D", "", m.group(2))
-        return f"{prefix} ••••••••{acc_digits[-4:]}"
-
-    text = re.sub(
-        r"(?i)\b(account(?:\s*no\.?)?|a/c(?:\s*no\.?)?|acc)\s*[:#-]?\s*(\d{9,18})\b",
-        _acc_sub,
         text,
     )
 
@@ -160,11 +215,71 @@ def redact_text_pii(text: str) -> str:
     # 5. Mask currency amounts (₹ or Rs.)
     text = re.sub(r"(?:₹|Rs\.?)\s*[\d,]+(?:\.\d+)?", "₹[REDACTED]", text, flags=re.IGNORECASE)
 
+    # 6. Mask Indian PAN (ABCDE1234F, including labeled case-insensitive PAN) and IFSC (ABCD0123456)
+    text = re.sub(
+        r"(?i)\b(PAN(?:\s*No\.?)?)\s*[:#-]?\s*([A-Za-z]{5}\d{4}[A-Za-z])\b",
+        r"\1: [REDACTED PAN]",
+        text,
+    )
+    text = re.sub(r"\b[A-Z]{5}\d{4}[A-Z]\b", "[REDACTED PAN]", text)
+    text = re.sub(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", "[REDACTED IFSC]", text)
+
     return text
 
 
-def redact_audit_result_dict(result_dict: Dict[str, Any]) -> Dict[str, Any]:
-    """Produces a privacy-redacted copy of an AuditResult dictionary."""
+_RAW_OCR_KEYS = {"raw_text", "ocr_text", "raw_ocr_text"}
+_PATH_KEYS = {"file_path", "source_path", "temp_path", "local_path", "packet_dir", "upload_path"}
+
+
+def _safe_basename(path_value: str) -> str:
+    """Extracts filename across both Windows and POSIX path separators."""
+    normalized = str(path_value).replace("\\", "/").rstrip("/")
+    return normalized.split("/")[-1] if normalized else ""
+
+
+def _sanitize_nested_payload(obj: Any, include_raw_ocr: bool = False) -> Any:
+    """Recursively strips raw OCR text, local/temp paths, and PII from nested structures."""
+    if isinstance(obj, dict):
+        sanitized: Dict[str, Any] = {}
+        for k, v in obj.items():
+            key_lower = str(k).lower()
+            if key_lower in _RAW_OCR_KEYS:
+                if not include_raw_ocr:
+                    sanitized[k] = "[REDACTED RAW OCR]" if v else ""
+                else:
+                    sanitized[k] = redact_text_pii(v) if isinstance(v, str) else v
+            elif key_lower in _PATH_KEYS:
+                sanitized[k] = "[REDACTED PATH]" if v else ""
+            elif key_lower == "file_name" and isinstance(v, str) and v:
+                sanitized[k] = redact_text_pii(_safe_basename(v))
+            elif key_lower == "fields" and isinstance(v, dict):
+                sanitized_fields: Dict[str, Any] = {}
+                for f_name, f_obj in v.items():
+                    if isinstance(f_obj, dict):
+                        f_copy = _sanitize_nested_payload(f_obj, include_raw_ocr=include_raw_ocr)
+                        if "value" in f_copy:
+                            f_copy["value"] = redact_field_value(f_name, f_copy["value"])
+                        if "raw_value" in f_copy:
+                            f_copy["raw_value"] = redact_field_value(f_name, f_copy["raw_value"])
+                        sanitized_fields[f_name] = f_copy
+                    else:
+                        sanitized_fields[f_name] = redact_field_value(f_name, f_obj)
+                sanitized[k] = sanitized_fields
+            else:
+                sanitized[k] = _sanitize_nested_payload(v, include_raw_ocr=include_raw_ocr)
+        return sanitized
+    if isinstance(obj, list):
+        return [_sanitize_nested_payload(item, include_raw_ocr=include_raw_ocr) for item in obj]
+    if isinstance(obj, str):
+        return redact_text_pii(obj)
+    return obj
+
+
+def redact_audit_result_dict(
+    result_dict: Dict[str, Any],
+    include_raw_ocr: bool = False,
+) -> Dict[str, Any]:
+    """Produces a privacy-redacted copy of an AuditResult or report dictionary."""
     redacted = json.loads(json.dumps(result_dict))
 
     for f in redacted.get("findings", []):
@@ -177,19 +292,14 @@ def redact_audit_result_dict(result_dict: Dict[str, Any]) -> Dict[str, Any]:
 
         for ev in f.get("evidence", []):
             if "raw_snippet" in ev and ev["raw_snippet"]:
-                ev["raw_snippet"] = "[REDACTED EVIDENCE SNIPPET]"
+                if include_raw_ocr:
+                    ev["raw_snippet"] = redact_text_pii(ev["raw_snippet"])
+                else:
+                    ev["raw_snippet"] = "[REDACTED EVIDENCE SNIPPET]"
             if "file_name" in ev and ev["file_name"]:
-                ev["file_name"] = redact_text_pii(os.path.basename(ev["file_name"]))
+                ev["file_name"] = redact_text_pii(_safe_basename(ev["file_name"]))
 
-    # If extracted documents or fields are in the payload, redact field values
-    if "documents" in redacted and isinstance(redacted["documents"], dict):
-        for doc_key, doc_data in redacted["documents"].items():
-            if "fields" in doc_data and isinstance(doc_data["fields"], dict):
-                for f_name, f_obj in doc_data["fields"].items():
-                    if isinstance(f_obj, dict) and "value" in f_obj:
-                        f_obj["value"] = redact_field_value(f_name, f_obj["value"])
-
-    return redacted
+    return _sanitize_nested_payload(redacted, include_raw_ocr=include_raw_ocr)
 
 
 # ---------------------------------------------------------------------------

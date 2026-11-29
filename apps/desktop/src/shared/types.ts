@@ -60,10 +60,25 @@ export interface DocumentDescriptor {
   fileType: SupportedFileType;
 }
 
+export type CheckMode = "single_document" | "grouped_documents" | "welfare_scheme";
+
+export type ValidationCapability = "full_rules" | "basic_ocr_only" | "unsupported";
+
+export type SchemeApprovalState =
+  | "OFFICIAL_SOURCE_VERIFIED"
+  | "SECONDARY_SOURCE_ONLY"
+  | "UNVERIFIED"
+  | "EXPIRED"
+  | "CONFLICTING"
+  | "HUMAN_REVIEW_REQUIRED";
+
 export interface CreatePacketOptions {
   schemeId?: string;
   asOf?: string; // ISO date YYYY-MM-DD
   documentIds: string[];
+  checkMode?: CheckMode;
+  documentType?: string;
+  groupId?: string;
 }
 
 export interface PacketDescriptor {
@@ -72,6 +87,9 @@ export interface PacketDescriptor {
   asOf: string;
   documentCount: number;
   createdAt: string;
+  checkMode?: CheckMode;
+  documentType?: string;
+  groupId?: string;
 }
 
 export type AuditJobStatus =
@@ -82,9 +100,22 @@ export type AuditJobStatus =
   | "failed"
   | "cancelled";
 
+export interface LiveHighlightEvent {
+  field: string;
+  page: number | null;
+  bounding_box: [number, number, number, number] | null;
+  evidence_state: string;
+}
+
 export interface AuditProgress {
   jobId: string;
   stage: string;
+  substage?: "document_started" | "document_extracted" | string;
+  fileName?: string;
+  documentType?: string;
+  pageCount?: number;
+  extractionMethod?: string;
+  highlights?: LiveHighlightEvent[];
   completed: number;
   total: number;
   percent: number;
@@ -140,7 +171,7 @@ export interface RedactedFinding {
   evidence_details?: Array<{
     field?: string;
     document_type?: string;
-    page_number?: number | null;
+    page_number?: number;
     bounding_box?: [number, number, number, number];
     evidence_state?: string;
   }>;
@@ -152,38 +183,109 @@ export interface DocumentFieldSummary {
   page: number | null;
   bounding_box: [number, number, number, number] | null;
   extraction_method: string;
+  calibrated_confidence?: number;
+  is_uncertain?: boolean;
+  uncertainty_reason?: string | null;
 }
 
 export interface ExtractedDocumentSummary {
   document_type: string;
+  status?: string;
+  status_reason?: string | null;
   page_count: number;
   extraction_method: string;
+  mean_ocr_confidence?: number | null;
   fields: DocumentFieldSummary[];
 }
 
-export type SlotState =
-  | "VALID"
-  | "MISSING"
-  | "OPTIONAL_ABSENT"
-  | "MISMATCHED"
-  | "UNCERTAIN"
-  | "DUPLICATE"
-  | "UNSUPPORTED";
+export interface EvidenceGraphNodeDTO {
+  id: string;
+  type: string;
+  label: string;
+  document_type?: string | null;
+  page_number?: number | null;
+  field_name?: string | null;
+  status?: string | null;
+  confidence?: number | null;
+}
 
-export interface SlotStatusSummary {
-  slot_id: string;
-  display_name: string;
-  scheme_id: string;
-  required: boolean;
-  state: SlotState;
-  satisfied: boolean;
-  assigned_document?: string | null;
-  detected_type?: string | null;
-  duplicate_documents?: string[];
-  reason_code?: string | null;
+export interface EvidenceGraphEdgeDTO {
+  id: string;
+  type: string;
+  source: string;
+  target: string;
+  document_type?: string | null;
+  page_number?: number | null;
+  field_name?: string | null;
+  confidence?: number | null;
+  uncertainty_reason?: string | null;
+  basis: string;
+}
+
+export interface EvidenceGraphDTO {
+  run_id: string;
+  node_counts: Record<string, number>;
+  edge_counts: Record<string, number>;
+  nodes: EvidenceGraphNodeDTO[];
+  edges: EvidenceGraphEdgeDTO[];
+}
+
+export interface DuplicateMatchDTO {
+  kind: string;
+  doc_a: string;
+  doc_b: string;
+  page_a?: number | null;
+  page_b?: number | null;
+  similarity: number;
+  is_duplicate: boolean;
+  basis: string;
+}
+
+export interface DuplicateSummaryDTO {
+  duplicate_count: number;
+  template_distinction_count: number;
+  matches: DuplicateMatchDTO[];
+}
+
+export interface DocumentReplacementEventDTO {
+  event_id: string;
+  packet_id: string;
+  run_id: string;
+  parent_run_id: string;
+  slot: string;
+  old_doc_id: string;
+  new_doc_id: string;
+  old_file_name: string;
+  new_file_name: string;
   reason: string;
-  needs_review: boolean;
-  action_required: boolean;
+  timestamp: string;
+}
+
+export interface AuditRunRecordDTO {
+  run_id: string;
+  packet_id: string;
+  parent_run_id: string | null;
+  superseded_by_run_id?: string | null;
+  created_at: string;
+  as_of: string;
+  scheme_id: string;
+  status: "ACTIVE" | "SUPERSEDED" | string;
+  readiness_score: number;
+  overall_status: string;
+  summary_counts: Record<string, number>;
+  replacement_event?: DocumentReplacementEventDTO | null;
+}
+
+export interface RunComparisonDTO {
+  previous_run_id: string;
+  current_run_id: string;
+  score_delta: number;
+  previous_status: string;
+  current_status: string;
+  resolved_findings: Array<{ rule_id: string; field?: string; from_status: string; to_status: string }>;
+  new_findings: Array<{ rule_id: string; status: string; field?: string }>;
+  persisting_findings: Array<{ rule_id: string; status: string; field?: string }>;
+  status_transitions: Array<{ rule_id: string; field?: string; from_status: string; to_status: string }>;
 }
 
 export interface RedactedAuditResult {
@@ -197,7 +299,55 @@ export interface RedactedAuditResult {
   timestamp?: string;
   as_of?: string;
   documents?: ExtractedDocumentSummary[];
-  slot_statuses?: SlotStatusSummary[];
+}
+
+export interface HumanCorrectionDTO {
+  correction_id: string;
+  packet_id: string;
+  doc_type: string;
+  field_name: string;
+  original_ocr_value: string;
+  corrected_value: string;
+  source: string;
+  timestamp: string;
+  reason: string;
+}
+
+export interface DocumentQualityItemDTO {
+  quality: {
+    document_type: string;
+    quality_grade: string;
+    mean_ocr_confidence: number | null;
+    uncertain_fields: string[];
+    guidance: string[];
+  };
+  expiry: {
+    document_type: string;
+    issue_date: string | null;
+    expiry_date: string | null;
+    days_remaining: number | null;
+    expiry_status: string;
+    reason: string;
+  };
+}
+
+export interface ReadinessSummaryDTO {
+  check_mode: string;
+  readiness_score: number;
+  overall_status: string;
+  documents_received: string[];
+  missing_expected_documents: string[];
+  next_recommended_actions: string[];
+  disclaimer: string;
+}
+
+export interface RecordCorrectionOptions {
+  packetId: string;
+  docType: string;
+  fieldName: string;
+  originalOcrValue: string;
+  correctedValue: string;
+  reason?: string;
 }
 
 export interface AuditStatusResponse {
@@ -206,15 +356,32 @@ export interface AuditStatusResponse {
   status: AuditJobStatus;
   progress?: AuditProgress;
   result?: RedactedAuditResult;
+  documents?: ExtractedDocumentSummary[];
+  evidenceGraph?: EvidenceGraphDTO | null;
+  duplicates?: DuplicateSummaryDTO | null;
+  currentRun?: AuditRunRecordDTO | null;
+  comparison?: RunComparisonDTO | null;
+  auditHistory?: AuditRunRecordDTO[];
+  qualityAndExpiry?: DocumentQualityItemDTO[];
+  readinessSummary?: ReadinessSummaryDTO | null;
+  humanCorrections?: HumanCorrectionDTO[];
   error?: {
     code: string;
     message: string;
   };
 }
 
+export interface ReplaceDocumentOptions {
+  packetId: string;
+  slot: string;
+  documentId: string;
+  reason?: string;
+}
+
 export interface ExportReportOptions {
   packetId: string;
   format: "json" | "markdown";
+  outputPath?: string;
 }
 
 export interface ExportReportResult {
@@ -229,75 +396,15 @@ export interface ClearSessionResult {
   cleanedWorkspaces: number;
 }
 
-export type WorkflowStage =
-  | "NO_APPLICATION"
-  | "APPLICATION_INITIALIZED"
-  | "SCHEME_SELECTED"
-  | "DOCUMENTS_BEING_ADDED"
-  | "READY_FOR_VALIDATION"
-  | "VALIDATED"
-  | "EXECUTING_SCHEME"
-  | "RESULTS_AVAILABLE"
-  | "REVIEW_REQUIRED"
-  | "RECOVERABLE_ERROR";
-
-export interface SchemeSlotInfo {
-  slot_id: string;
-  display_name: string;
-  required: boolean;
-  ocr_langs: string[];
-  supported_doc_type?: string | null;
-}
-
-export interface SchemeMetadata {
-  scheme_id: string;
-  version: string;
-  status: string;
-  display_name: string;
-  as_of_required: boolean;
-  slots: SchemeSlotInfo[];
-}
-
-export interface RejectedFileInfo {
-  file_name: string;
-  reason: string;
-}
-
-export interface UploadResult {
-  accepted: string[];
-  rejected: RejectedFileInfo[];
-}
-
-export interface ApplicantSessionState {
-  app_id: string;
-  scheme_id: string;
-  as_of: string;
-  stage: WorkflowStage;
-  scheme_metadata: SchemeMetadata;
-  staged_documents: string[];
-  slot_statuses: SlotStatusSummary[];
-  audit_result?: RedactedAuditResult | null;
-  last_error?: string | null;
-}
-
-export interface WorkflowUploadResponse {
-  session: ApplicantSessionState;
-  upload: UploadResult;
-}
-
 export interface DocuReadyBridge {
   readonly platform: string;
   readonly version: string;
   getEngineHealth(): Promise<EngineHealth>;
-  listSchemes(): Promise<SchemeMetadata[]>;
-  startApplication(schemeId: string, asOf?: string): Promise<ApplicantSessionState>;
-  selectScheme(appId: string, schemeId: string): Promise<ApplicantSessionState>;
-  addWorkflowDocuments(appId: string, documentIds: string[]): Promise<WorkflowUploadResponse>;
-  validateWorkflowDocuments(appId: string): Promise<ApplicantSessionState>;
-  executeWorkflowScheme(appId: string): Promise<ApplicantSessionState>;
-  getWorkflowSession(appId: string): Promise<ApplicantSessionState>;
-  selectDocuments(): Promise<DocumentDescriptor[]>;
+  selectDocuments(explicitPaths?: string[]): Promise<DocumentDescriptor[]>;
+  loadSyntheticPacket(packetName: string): Promise<DocumentDescriptor[]>;
   createPacket(options: CreatePacketOptions): Promise<PacketDescriptor>;
+  replaceDocument(options: ReplaceDocumentOptions): Promise<AuditStatusResponse>;
+  recordCorrection?(options: RecordCorrectionOptions): Promise<{ correction: HumanCorrectionDTO; humanCorrections: HumanCorrectionDTO[] }>;
   startAudit(packetId: string): Promise<AuditStatusResponse>;
   cancelAudit(packetId: string): Promise<AuditStatusResponse>;
   getAuditStatus(packetId: string): Promise<AuditStatusResponse>;

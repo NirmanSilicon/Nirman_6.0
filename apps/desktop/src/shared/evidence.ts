@@ -45,7 +45,9 @@ export function normalizeFindingsAndEvidence(
       for (let eIdx = 0; eIdx < findingEvidenceList.length; eIdx++) {
         const ev = findingEvidenceList[eIdx];
         const pageNum =
-          typeof ev.page_number === "number" && Number.isInteger(ev.page_number) && ev.page_number > 0
+          typeof ev.page_number === "number" &&
+          Number.isInteger(ev.page_number) &&
+          ev.page_number > 0
             ? ev.page_number
             : null;
         const validBBox =
@@ -68,7 +70,7 @@ export function normalizeFindingsAndEvidence(
           extractedField: ev.extracted_field || finding.field,
           extractionMethod: ev.extraction_method || "NATIVE_VECTOR",
           ocrConfidence: typeof ev.ocr_confidence === "number" ? ev.ocr_confidence : null,
-          hasProvenance: Boolean(validBBox),
+          hasProvenance: Boolean(validBBox && pageNum !== null),
           matchGrade: finding.match_grade,
           reasonCode: finding.reason_code,
           remediation: finding.remediation,
@@ -77,17 +79,47 @@ export function normalizeFindingsAndEvidence(
 
         evidenceItems.push(item);
 
-        const itemPageNumber = item.pageNumber;
-        if (item.fileName && itemPageNumber !== null) {
+        if (item.fileName && pageNum !== null) {
           if (!evidenceByDocumentAndPage[item.fileName]) {
             evidenceByDocumentAndPage[item.fileName] = {};
           }
-          if (!evidenceByDocumentAndPage[item.fileName][itemPageNumber]) {
-            evidenceByDocumentAndPage[item.fileName][itemPageNumber] = [];
+          if (!evidenceByDocumentAndPage[item.fileName][pageNum]) {
+            evidenceByDocumentAndPage[item.fileName][pageNum] = [];
           }
-          evidenceByDocumentAndPage[item.fileName][itemPageNumber].push(item);
+          evidenceByDocumentAndPage[item.fileName][pageNum].push(item);
         }
       }
+    } else {
+      // Finding has no evidence items (e.g. missing document, missing field, or engine rule failure)
+      // Do NOT invent coordinates. Explicitly record an unlocated evidence representation.
+      const docName =
+        finding.documents_involved && finding.documents_involved.length > 0
+          ? finding.documents_involved[0]
+          : "";
+
+      const item: NormalizedEvidenceItem = {
+        id: `ev-${finding.rule_id}-${fIdx}-none`,
+        ruleId: finding.rule_id,
+        ruleName: finding.rule_name,
+        ruleStatus: finding.status,
+        severity: finding.severity,
+        field: finding.field,
+        documentType: docName || "UNKNOWN",
+        fileName: "",
+        pageNumber: null,
+        boundingBox: null,
+        rawSnippet: "",
+        extractedField: finding.field,
+        extractionMethod: "NONE",
+        ocrConfidence: null,
+        hasProvenance: false,
+        matchGrade: finding.match_grade,
+        reasonCode: finding.reason_code,
+        remediation: finding.remediation,
+        statutoryReference: finding.statutory_reference
+      };
+
+      evidenceItems.push(item);
     }
   }
 

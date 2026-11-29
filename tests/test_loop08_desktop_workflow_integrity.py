@@ -144,8 +144,7 @@ def test_sidecar_end_to_end_audit_and_report_redaction(tmp_path: Path) -> None:
             "params": {
                 "packet_dir": str(packet_dir),
                 "packet_id": "pkt-test-01",
-                "as_of": "2026-11-16",
-                "use_legacy_validator": True
+                "as_of": "2026-11-16"
             }
         }
         stdout, _ = proc.communicate(input=json.dumps(req) + "\n", timeout=30)

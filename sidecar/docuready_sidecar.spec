@@ -105,15 +105,6 @@ if extra_tessdata.is_dir():
     for trained in sorted(extra_tessdata.glob("*.traineddata")):
         datas.append((str(trained), "tesseract/tessdata"))
 
-# Bundle scheme packs (generic.demo, odisha.subhadra, etc.) for frozen PackExecutionEngine
-packs_src = repo_root / "packs"
-if packs_src.is_dir():
-    for root, _dirs, files in os.walk(packs_src):
-        rel = Path(root).relative_to(packs_src)
-        dest_dir = "packs" if str(rel) == "." else f"packs/{rel.as_posix()}"
-        for fname in files:
-            datas.append((str(Path(root) / fname), dest_dir))
-
 a = Analysis(
     [os.path.join(SPECPATH, "docuready_sidecar.py")],
     pathex=[src_dir, SPECPATH],
@@ -165,10 +156,9 @@ coll = COLLECT(
 # top-level dist/docuready_sidecar/tesseract/ directory so both sys._MEIPASS and
 # Electron's SidecarManager resource layout find it without manual post-build steps.
 dist_root = Path(DISTPATH) / "docuready_sidecar"
-for folder_name in ("tesseract", "packs"):
-    internal_dir = dist_root / "_internal" / folder_name
-    top_dir = dist_root / folder_name
-    if internal_dir.is_dir():
-        if top_dir.exists():
-            shutil.rmtree(top_dir)
-        shutil.copytree(internal_dir, top_dir)
+internal_tess = dist_root / "_internal" / "tesseract"
+top_tess = dist_root / "tesseract"
+if internal_tess.is_dir():
+    if top_tess.exists():
+        shutil.rmtree(top_tess)
+    shutil.copytree(internal_tess, top_tess)

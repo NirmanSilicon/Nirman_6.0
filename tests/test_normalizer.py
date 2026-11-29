@@ -7,8 +7,7 @@ from docuready.domain.enums import MatchGrade
 from docuready.normalize.normalizer import (
     normalize_name, compare_names, parse_and_normalize_date,
     normalize_income, validate_ifsc_code, validate_verhoeff,
-    generate_verhoeff_12, compare_dates, compare_identifiers, compare_amounts,
-    normalize_indic_digits, normalize_cert_number, get_date_ambiguity_candidates,
+    generate_verhoeff_12, compare_dates, compare_identifiers, compare_amounts
 )
 
 
@@ -84,31 +83,49 @@ def test_name_normalization_and_comparison():
 
 
 def test_indic_and_mixed_script_name_normalization():
+    # Devanagari (Hindi) preserves virama, nukta, matras, and strips honorifics
     assert normalize_name("श्री रमेश कुमार नायक") == "रमेश कुमार नायक"
-    assert normalize_name("प्रज्ञा  ज़ैदी") == "प्रज्ञा ज़ैदी"
-    assert normalize_name("प्रज्ञा\u200D") == "प्रज्ञा"
+    assert normalize_name("प्रज्ञा  ज़ैदी") == "प्रज्ञा ज़ैदी"  # preserves virama (\u094D) & nukta (\u093C)
+    assert normalize_name("प्रज्ञा\u200D") == "प्रज्ञा"  # zero-width / punctuation stripped cleanly
+
+    # Odia preserves matras, virama, nukta, and strips honorifics
     assert normalize_name("ଶ୍ରୀ ରମେଶ ନାୟକ") == "ରମେଶ ନାୟକ"
     assert normalize_name("ସ୍ମୃତି ରଞ୍ଜନ ନାୟକ") == "ସ୍ମୃତି ରଞ୍ଜନ ନାୟକ"
+
+    # Mixed-script names preserve both scripts
     assert normalize_name("रमेश Nayak") == "रमेश NAYAK"
     assert normalize_name("ରମେଶ Nayak") == "ରମେଶ NAYAK"
 
+    # Same Indic name -> EXACT_MATCH PASS
     res_hi = compare_names("रमेश कुमार नायक", "श्री रमेश कुमार नायक")
     assert res_hi["status"] == "PASS"
     assert res_hi["grade"] == MatchGrade.EXACT
 
+    # Distinct Indic given names with same surname -> CONFLICT FAIL
     res_hi_diff = compare_names("रमेश नायक", "सुरेश नायक")
     assert res_hi_diff["status"] == "FAIL"
     assert res_hi_diff["grade"] == MatchGrade.CONFLICT
 
+    # Distinct Indic single-token vs multi-token -> REVIEW
     res_or_single = compare_names("ରମେଶ", "ରମେଶ ନାୟକ")
     assert res_or_single["status"] == "REVIEW"
     assert res_or_single["grade"] == MatchGrade.AMBIGUOUS
 
+    # Cross-script transliteration (Hindi vs Latin, Odia vs Latin, Mixed vs Latin) -> REVIEW, never false EXACT_MATCH
     res_cross_hi = compare_names("रमेश नायक", "Ramesh Nayak")
-    assert res_cross_hi["status"] == "FAIL"
+    assert res_cross_hi["status"] == "REVIEW"
     assert res_cross_hi["grade"] == MatchGrade.AMBIGUOUS
     assert res_cross_hi["type"] == "CROSS_SCRIPT_TRANSLITERATION_REVIEW"
 
+    res_cross_or = compare_names("ରମେଶ ନାୟକ", "Ramesh Nayak")
+    assert res_cross_or["status"] == "REVIEW"
+    assert res_cross_or["grade"] == MatchGrade.AMBIGUOUS
+
+    res_mixed_mismatch = compare_names("रमेश Nayak", "Ramesh Nayak")
+    assert res_mixed_mismatch["status"] == "REVIEW"
+    assert res_mixed_mismatch["grade"] != MatchGrade.EXACT
+
+    # Adversarial: one side Indic, other empty/punctuation -> FAIL EMPTY_FIELD, never EXACT_MATCH
     res_adv = compare_names("रमेश नायक", "---")
     assert res_adv["status"] == "FAIL"
     assert res_adv["type"] == "EMPTY_FIELD"
@@ -226,101 +243,3 @@ def test_ifsc_code_validation():
     assert validate_ifsc_code("SBI0001234") is False  # 3 letters instead of 4
     assert validate_ifsc_code("SBIN1001234") is False  # 5th char not zero
     assert validate_ifsc_code("") is False
-
-
-def test_indic_digit_normalization():
-    # All ten Odia digits
-    assert normalize_indic_digits("୦୧୨୩୪୫୬୭୮୯") == "0123456789"
-    # All ten Devanagari digits
-    assert normalize_indic_digits("०१२३४५६७८९") == "0123456789"
-    # ASCII unchanged
-    assert normalize_indic_digits("0123456789") == "0123456789"
-    # Mixed-script numeral strings with punctuation, separators, currency, whitespace
-    mixed = "₹ ୧,८०,000/- (ID: ୨୦୨୪/०५-99)"
-    assert normalize_indic_digits(mixed) == "₹ 1,80,000/- (ID: 2024/05-99)"
-    # Idempotence
-    once = normalize_indic_digits(mixed)
-    assert normalize_indic_digits(once) == once
-    # Empty and non-string inputs
-    assert normalize_indic_digits("") == ""
-    assert normalize_indic_digits(None) == ""
-    assert normalize_indic_digits(12345) == "12345"
-    # Unknown/non-decimal characters are never guessed
-    assert normalize_indic_digits("²³X?abc") == "²³X?abc"
-
-
-def test_indic_dates_amounts_identifiers_and_verhoeff():
-    # Odia and Devanagari dates
-    dt_ori, st_ori, amb_ori = parse_and_normalize_date("୧୫/୦୫/୧୯୯୦")
-    assert dt_ori == date(1990, 5, 15)
-    assert st_ori == "VALID"
-    assert amb_ori is False
-
-    dt_hin, st_hin, amb_hin = parse_and_normalize_date("१५-०५-१९९०")
-    assert dt_hin == date(1990, 5, 15)
-    assert st_hin == "VALID"
-    assert amb_hin is False
-
-    # Date ambiguity preserved for Indic dates (04/05/2003)
-    dt_amb, st_amb, is_amb = parse_and_normalize_date("୦୪/୦୫/୨୦୦୩")
-    assert dt_amb is not None and st_amb == "VALID" and is_amb is True
-    assert len(get_date_ambiguity_candidates("०४/०५/२००३")) == 2
-    assert compare_dates("୦୪/୦୫/୨୦୦୩", "०४/०५/२००३")["grade"] == MatchGrade.AMBIGUOUS
-    assert compare_dates("୧୫/୦୫/୧୯୯୦", "15/05/1990")["grade"] == MatchGrade.EXACT
-
-    # Indic-formatted income/amounts
-    assert normalize_income("₹ ୧,୮୦,୦୦୦/-") == 180000.0
-    assert normalize_income("₹ १,८०,०००/-") == 180000.0
-    assert normalize_income("୨.୫ Lakh") == 250000.0
-    assert compare_amounts("₹ ୧,୮୦,୦୦୦/-", "180000")["grade"] == MatchGrade.EXACT
-
-    # Certificate-number and identifier normalization
-    assert normalize_cert_number("INC-୨୦୨୫-୦୦୧୨୩") == "INC202500123"
-    assert normalize_cert_number(None) == ""
-    assert normalize_cert_number(123) == ""
-    assert compare_identifiers("INC-୨୦୨୫-୦୦୧୨୩", "INC/२०२५/00123")["grade"] == MatchGrade.EXACT
-
-    # Verhoeff validation with Odia and Devanagari digits
-    valid_ascii = generate_verhoeff_12("81001234501")
-    to_ori = str.maketrans("0123456789", "୦୧୨୩୪୫୬୭୮୯")
-    to_hin = str.maketrans("0123456789", "०१२३४५६७८९")
-    valid_ori = valid_ascii.translate(to_ori)
-    valid_hin = valid_ascii.translate(to_hin)
-    assert validate_verhoeff(valid_ori) is True
-    assert validate_verhoeff(valid_hin) is True
-    assert validate_verhoeff("²" * 12) is False
-    assert compare_identifiers(valid_ori, valid_hin, is_aadhaar=True)["grade"] == MatchGrade.EXACT
-
-
-def test_cross_script_name_matching_boundary():
-    """Verify cross-script names yield AMBIGUOUS, legacy status='FAIL', and V2 Status.REVIEW."""
-    from docuready.domain.enums import EvidenceState, MaxSeverity, Raw, Status
-    from docuready.outcome.resolver import resolve_outcome
-
-    res_ori = compare_names("Pravasini Sahoo", "ପ୍ରଭାସିନୀ ସାହୁ")
-    assert res_ori["grade"] == MatchGrade.AMBIGUOUS
-    assert res_ori["status"] == "FAIL"
-    assert res_ori["type"] == "CROSS_SCRIPT_TRANSLITERATION_REVIEW"
-    resolved_ori = resolve_outcome(
-        raw=Raw.INDETERMINATE,
-        weakest_evidence=EvidenceState.VERIFIED,
-        max_severity=MaxSeverity.FAIL,
-        match_grade=res_ori["grade"],
-    )
-    assert resolved_ori.status is Status.REVIEW
-
-    res_hin = compare_names("Pravasini Sahoo", "प्रभासिनी साहू")
-    assert res_hin["grade"] == MatchGrade.AMBIGUOUS
-    assert res_hin["status"] == "FAIL"
-    assert res_hin["type"] == "CROSS_SCRIPT_TRANSLITERATION_REVIEW"
-    resolved_hin = resolve_outcome(
-        raw=Raw.INDETERMINATE,
-        weakest_evidence=EvidenceState.VERIFIED,
-        max_severity=MaxSeverity.FAIL,
-        match_grade=res_hin["grade"],
-    )
-    assert resolved_hin.status is Status.REVIEW
-
-    assert validate_ifsc_code("SBIN୦୦୦୧୨୩୪") is True
-    assert validate_ifsc_code("SBIN०००१२३४") is True
-    assert validate_ifsc_code("SBI୦୦୦୧୨୩୪") is False

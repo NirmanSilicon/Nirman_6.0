@@ -9,43 +9,37 @@ from typing import Tuple, Optional, Any, Dict, List
 
 from docuready.domain.enums import MatchGrade
 
-# ----------------- INDIC NUMERAL NORMALIZATION -----------------
-_INDIC_DIGIT_TABLE = str.maketrans({
-    # Odia digits (U+0B66 - U+0B6F)
-    "୦": "0", "୧": "1", "୨": "2", "୩": "3", "୪": "4",
-    "୫": "5", "୬": "6", "୭": "7", "୮": "8", "୯": "9",
-    # Devanagari digits (U+0966 - U+096F)
-    "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
-    "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
-})
-
-
-def normalize_indic_digits(value: Any) -> str:
-    """Convert Odia and Devanagari decimal digits to ASCII digits deterministically.
-
-    Preserves punctuation, separators, whitespace, currency symbols, and non-digit
-    characters unchanged. Idempotent; returns "" for None.
-    """
-    if value is None:
-        return ""
-    return str(value).translate(_INDIC_DIGIT_TABLE)
-
-
 # ----------------- VERHOEFF CHECKSUM (ISO/IEC 7064) -----------------
-from docuready.ingest.identifier_validation import VERHOEFF_D, VERHOEFF_P
-
-D_TABLE = VERHOEFF_D
-P_TABLE = VERHOEFF_P
+# Defined locally to avoid circular imports with docuready.ingest.*
+D_TABLE = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+P_TABLE = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
 
 def validate_verhoeff(num_str: str) -> bool:
     """Validates 12-digit number against Verhoeff checksum algorithm."""
-    if not num_str:
-        return False
-    cleaned = normalize_indic_digits(num_str).strip()
-    if not cleaned.isascii() or not cleaned.isdigit() or len(cleaned) != 12:
+    if not num_str or not str(num_str).strip().isdigit() or len(str(num_str).strip()) != 12:
         return False
     c = 0
-    inv = cleaned[::-1]
+    inv = str(num_str).strip()[::-1]
     for i, ch in enumerate(inv):
         c = D_TABLE[c][P_TABLE[i % 8][int(ch)]]
     return c == 0
@@ -60,9 +54,28 @@ def generate_verhoeff_12(prefix_11: str) -> str:
     return f"{prefix}0"
 
 
+# ----------------- INDIC NUMERAL TRANSLITERATION -----------------
+_INDIC_DIGIT_TRANS = str.maketrans(
+    "०१२३४५६७८९"  # Devanagari digits U+0966-U+096F
+    "୦୧୨୩୪୫୬୭୮୯",  # Odia digits U+0B66-U+0B6F
+    "01234567890123456789",
+)
+
+
+def normalize_indic_numerals(s: Any) -> str:
+    """Transliterate Devanagari and Odia digits to ASCII Latin digits 0-9."""
+    if s is None:
+        return ""
+    return str(s).translate(_INDIC_DIGIT_TRANS)
+
+
+# Backwards-compatible alias used by corpus/eval tests
+normalize_indic_digits = normalize_indic_numerals
+
+
 # ----------------- NAME NORMALIZATION & COMPARISON -----------------
 HONORIFICS_PATTERN = r'\b(MR|MS|MRS|SHRI|SMT|DR|MISS|MD|MOHD|SRI|SMTI)\b'
-INDIC_HONORIFICS = {"श्री", "श्रीमती", "सुश्री", "डॉ", "ଶ୍ରୀ", "ଶ୍ରୀମତୀ"}
+INDIC_HONORIFICS = {"श्री", "श्रीमती", "सुश्री", "डॉ", "ଶ୍ରୀ", "ଶ୍ରୀମତୀ", "ସୁଶ୍ରୀ", "ଶ୍ରୀଯୁକ୍ତ"}
 
 
 def _is_indic_char(ch: str) -> bool:
@@ -87,13 +100,21 @@ def _script_set(text: str) -> set[str]:
 
 
 def normalize_name(s: Optional[str]) -> str:
-    """Normalizes a personal name while preserving Unicode Indic scripts, virama, nukta, and matras."""
+    """Normalizes a personal name while preserving Unicode Indic scripts, virama, nukta, and matras.
+
+    - Latin characters are NFKD-stripped of diacritics and uppercased.
+    - Indic script characters (Devanagari, Odia, etc.) are NFC-normalized and preserved intact.
+    - Punctuation and separators collapse to single spaces.
+    """
     if not s or not isinstance(s, str):
         return ""
+
+    # First normalize to NFC so canonical Indic sequences (e.g. nukta/matra compositions) are intact.
     nfc = unicodedata.normalize("NFC", s)
     out_chars: List[str] = []
     for ch in nfc:
         if _is_indic_char(ch):
+            # Preserve Indic letters, matras, virama (\u094D/\u0B4D), nukta (\u093C/\u0B3C), anusvara, etc.
             cat = unicodedata.category(ch)
             if cat.startswith(("L", "M")):
                 out_chars.append(ch)
@@ -102,6 +123,7 @@ def normalize_name(s: Optional[str]) -> str:
         elif ch.isspace():
             out_chars.append(" ")
         else:
+            # Latin / other: NFKD-strip combining diacritics and keep ASCII A-Z
             decomposed = unicodedata.normalize("NFKD", ch)
             latin_base = "".join(c for c in decomposed if not unicodedata.combining(c)).upper()
             for lc in latin_base:
@@ -109,9 +131,12 @@ def normalize_name(s: Optional[str]) -> str:
                     out_chars.append(lc)
                 else:
                     out_chars.append(" ")
+
     cleaned = "".join(out_chars)
+    # Strip Latin honorifics as standalone ASCII word boundaries
     cleaned = re.sub(HONORIFICS_PATTERN, " ", cleaned)
     tokens = [t for t in cleaned.split() if t and t not in INDIC_HONORIFICS]
+
     # Handle KUMAR / KUMARI when used as intermediate honorific/affix in multi-token names (> 2 tokens):
     # E.g. "Rajesh Kumar Patel" -> "RAJESH PATEL" (parity with legacy V0 golden baseline),
     # while preserving given name in "Kumar Gaurav" (2 tokens) and avoiding single-token name degradation.
@@ -173,7 +198,7 @@ def compare_names(n1: str, n2: str) -> Dict[str, Any]:
         return {
             "grade": MatchGrade.AMBIGUOUS,
             "match_grade": MatchGrade.AMBIGUOUS,
-            "status": "FAIL",
+            "status": "REVIEW",
             "type": "CROSS_SCRIPT_TRANSLITERATION_REVIEW",
             "similarity": 0.0,
             "notes": f"Names use different scripts ({'+'.join(sorted(scripts1))} vs {'+'.join(sorted(scripts2))}); requires human review"
@@ -305,14 +330,91 @@ DATE_FORMATS = [
     "%d/%m/%y", "%d-%m-%y",
     "%d-%b-%Y", "%d %b %Y", "%d %B %Y",
     "%d.%b.%Y", "%d-%B-%Y",
-    "%Y/%m/%d"
+    "%b %d, %Y", "%B %d, %Y",
+    "%b %d %Y", "%B %d %Y",
+    "%Y/%m/%d",
 ]
 
-def parse_and_normalize_date(date_str: Any) -> Tuple[Optional[date], str, bool]:
+_MDY_DATE_FORMATS = [
+    "%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y",
+    "%m/%d/%y", "%m-%d-%y", "%m.%d.%y",
+]
+
+_ISO_DATE_FORMATS = [
+    "%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d",
+]
+
+_INDIC_MONTH_MAP: Dict[str, str] = {
+    # Hindi (Devanagari)
+    "जनवरी": "Jan",
+    "फ़रवरी": "Feb",
+    "फरवरी": "Feb",
+    "मार्च": "Mar",
+    "अप्रैल": "Apr",
+    "मई": "May",
+    "जून": "Jun",
+    "जुलाई": "Jul",
+    "अगस्त": "Aug",
+    "सितंबर": "Sep",
+    "सितम्बर": "Sep",
+    "अक्टूबर": "Oct",
+    "अक्तूबर": "Oct",
+    "नवंबर": "Nov",
+    "नवम्बर": "Nov",
+    "दिसंबर": "Dec",
+    "दिसम्बर": "Dec",
+    # Odia
+    "ଜାନୁଆରୀ": "Jan",
+    "ଜାନୁୟାରୀ": "Jan",
+    "ଫେବୃଆରୀ": "Feb",
+    "ଫେବୃୟାରୀ": "Feb",
+    "ମାର୍ଚ୍ଚ": "Mar",
+    "ଅପ୍ରେଲ": "Apr",
+    "ଏପ୍ରିଲ": "Apr",
+    "ମେ": "May",
+    "ଜୁନ୍": "Jun",
+    "ଜୁନ": "Jun",
+    "ଜୁଲାଇ": "Jul",
+    "ଅଗଷ୍ଟ": "Aug",
+    "ସେପ୍ଟେମ୍ବର": "Sep",
+    "ଅକ୍ଟୋବର": "Oct",
+    "ନଭେମ୍ବର": "Nov",
+    "ଡିସେମ୍ବର": "Dec",
+}
+
+# Sort longest keys first so longer variants match before shorter prefixes
+_INDIC_MONTH_RE = re.compile(
+    "|".join(re.escape(k) for k in sorted(_INDIC_MONTH_MAP, key=len, reverse=True))
+)
+
+
+def _preprocess_date_string(s: str) -> str:
+    """Normalizes Indic digits, Indic month names, ordinal suffixes, and separators."""
+    s = unicodedata.normalize("NFC", normalize_indic_numerals(s)).strip()
+    s = s.strip(" .,;:-|()[]{}")
+    s = _INDIC_MONTH_RE.sub(lambda m: _INDIC_MONTH_MAP[m.group(0)], s)
+    # Strip English ordinal suffixes on day numbers (e.g. 1st, 2nd, 3rd, 15th)
+    s = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1", s, flags=re.IGNORECASE)
+    s = re.sub(r"\s+", " ", s)
+    return s
+
+
+def parse_and_normalize_date(
+    date_str: Any,
+    *,
+    format_hint: Optional[str] = None,
+    mark_ambiguous_as_uncertain: bool = False,
+) -> Tuple[Optional[date], str, bool]:
     """
-    Parses arbitrary date representation.
+    Parses arbitrary date representation (including Indian DD/MM/YYYY, ISO, and English/Hindi/Odia month names).
     Returns: (parsed_date, parse_status, is_ambiguous)
-    parse_status: 'VALID', 'INVALID_FORMAT', 'UNREADABLE', 'EMPTY'
+    parse_status: 'VALID', 'UNCERTAIN', 'INVALID_FORMAT', 'UNREADABLE', 'EMPTY'
+
+    Args:
+        date_str: Input date value (str, date, datetime, or None).
+        format_hint: Optional disambiguation hint: 'DMY', 'MDY', or 'ISO'/'YMD'.
+        mark_ambiguous_as_uncertain: When True and no format_hint resolves an ambiguous
+            numeric date (e.g. '01/02/2025'), returns status 'UNCERTAIN' instead of 'VALID'.
     """
     if date_str is None:
         return None, "EMPTY", False
@@ -320,27 +422,36 @@ def parse_and_normalize_date(date_str: Any) -> Tuple[Optional[date], str, bool]:
         dt = date_str if isinstance(date_str, date) else date_str.date()
         return dt, "VALID", False
 
-    s = normalize_indic_digits(date_str).strip()
-    if not s:
+    raw_norm = normalize_indic_numerals(date_str).strip()
+    if not raw_norm:
         return None, "EMPTY", False
-    if '?' in s or 'X' in s.upper():
+    if '?' in raw_norm or 'X' in raw_norm.upper():
         return None, "UNREADABLE", False
 
-    # Clean surrounding punctuation
-    s = s.strip(" .,;:-|()[]{}")
-    # Normalize internal multi-spaces
-    s = re.sub(r'\s+', ' ', s)
+    s = _preprocess_date_string(raw_norm)
+    if not s:
+        return None, "EMPTY", False
 
-    for fmt in DATE_FORMATS:
+    hint = format_hint.strip().upper() if isinstance(format_hint, str) and format_hint.strip() else None
+    if hint == "MDY":
+        formats = _MDY_DATE_FORMATS + [f for f in DATE_FORMATS if f not in _MDY_DATE_FORMATS]
+    elif hint in ("ISO", "YMD"):
+        formats = _ISO_DATE_FORMATS + [f for f in DATE_FORMATS if f not in _ISO_DATE_FORMATS]
+    else:
+        formats = DATE_FORMATS
+
+    for fmt in formats:
         try:
             dt = datetime.strptime(s, fmt).date()
-            # Check ambiguity: day <= 12 and month <= 12
+            # Check ambiguity: day <= 12 and month <= 12 in numeric day/month formats
             parts = re.split(r'[/.\-\s]+', s)
             ambiguous = False
-            if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            if hint is None and len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
                 p1, p2 = int(parts[0]), int(parts[1])
                 if 1 <= p1 <= 12 and 1 <= p2 <= 12 and p1 != p2:
                     ambiguous = True
+            if ambiguous and mark_ambiguous_as_uncertain:
+                return dt, "UNCERTAIN", True
             return dt, "VALID", ambiguous
         except ValueError:
             continue
@@ -363,7 +474,7 @@ def get_date_ambiguity_candidates(date_str: Any) -> List[date]:
         dt = date_str if isinstance(date_str, date) else date_str.date()
         return [dt]
 
-    s = normalize_indic_digits(date_str).strip()
+    s = normalize_indic_numerals(date_str).strip()
     if not s or '?' in s or 'X' in s.upper():
         return []
 
@@ -396,15 +507,12 @@ def get_date_ambiguity_candidates(date_str: Any) -> List[date]:
                 if len(candidates) == 2:
                     return candidates
 
-        # Case B: YYYY/P2/P3 where P2 and P3 are month/day or day/month
+        # Case B: YY/P2/P3 only (4-digit YYYY-MM-DD is ISO 8601 and unambiguous)
         if parts[0].isdigit() and parts[1].isdigit() and parts[2].isdigit():
             p1, p2, p3 = int(parts[0]), int(parts[1]), int(parts[2])
-            if (len(parts[0]) == 4 or len(parts[0]) == 2) and 1 <= p2 <= 12 and 1 <= p3 <= 12 and p2 != p3:
+            if len(parts[0]) == 2 and 1 <= p2 <= 12 and 1 <= p3 <= 12 and p2 != p3:
                 try:
-                    if len(parts[0]) == 2:
-                        year = datetime.strptime(parts[0], "%y").year
-                    else:
-                        year = p1
+                    year = datetime.strptime(parts[0], "%y").year
                 except ValueError:
                     return []
 
@@ -443,12 +551,22 @@ def normalize_income(val: Any) -> Optional[float]:
     if isinstance(val, (int, float)):
         return float(val)
 
-    orig_str = normalize_indic_digits(val).strip()
+    orig_str = unicodedata.normalize("NFC", normalize_indic_numerals(val)).strip()
     if not orig_str:
         return None
 
+    # Reject explicit non-INR foreign currencies conservatively (do not parse USD/EUR/GBP as INR)
+    if re.search(r'(?:USD|\$|EUR|€|GBP|£)\b|\b(?:USD|EUR|GBP)\b', orig_str, re.IGNORECASE) or any(
+        sym in orig_str for sym in ("$", "€", "£")
+    ):
+        return None
+
     # Step 1: Look for explicit Indian currency format with commas: e.g. 1,80,000 or 1,80,000/-
-    comma_match = re.search(r'(?:RS\.?|₹)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?)', orig_str, re.IGNORECASE)
+    comma_match = re.search(
+        r'(?:RS\.?|INR|₹|रु\.?|रुपये|ଟଙ୍କା)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if comma_match:
         try:
             num_str = comma_match.group(1).replace(",", "")
@@ -456,9 +574,28 @@ def normalize_income(val: Any) -> Optional[float]:
         except ValueError:
             pass
 
-    # Step 2: Look for abbreviated LPA / Lakh / Lac multiplier with small number (< 1000)
-    # E.g. "1.8 LPA", "2.5 Lakh", "3.0 Lacs"
-    lpa_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:LPA|LAKH|LAC|LACS|LAKHS)\b', orig_str, re.IGNORECASE)
+    # Step 2: Look for abbreviated Crore / Cr multiplier (English, Hindi, Odia)
+    cr_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:CRORE|CRORES|CR\b|करोड़|करोड|କୋଟି)',
+        orig_str,
+        re.IGNORECASE,
+    )
+    if cr_match:
+        try:
+            num = float(cr_match.group(1))
+            if num < 1000.0:
+                return round(num * 10_000_000.0, 2)
+            return round(num, 2)
+        except ValueError:
+            pass
+
+    # Step 2b: Look for abbreviated LPA / Lakh / Lac multiplier with small number (< 1000)
+    # E.g. "1.8 LPA", "2.5 Lakh", "3.0 Lacs", "1.5 लाख", "1.5 ଲକ୍ଷ"
+    lpa_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:LPA|LAKH|LAC|LACS|LAKHS|लाख|ଲକ୍ଷ)(?:\b|$|\s)',
+        orig_str,
+        re.IGNORECASE,
+    )
     if lpa_match:
         try:
             num = float(lpa_match.group(1))
@@ -469,8 +606,34 @@ def normalize_income(val: Any) -> Optional[float]:
         except ValueError:
             pass
 
+    # Step 2c: Look for Thousand / K multiplier (English, Hindi, Odia)
+    k_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*(?:THOUSAND|K\b|हज़ार|हजार|ହଜାର)',
+        orig_str,
+        re.IGNORECASE,
+    )
+    if k_match:
+        try:
+            num = float(k_match.group(1))
+            if num < 10000.0:
+                return round(num * 1000.0, 2)
+            return round(num, 2)
+        except ValueError:
+            pass
+
     # Step 3: Generic numeric extraction
-    s = orig_str.upper().replace(",", "").replace("/-", "").replace("RS.", "").replace("₹", "").strip()
+    s = (
+        orig_str.upper()
+        .replace(",", "")
+        .replace("/-", "")
+        .replace("RS.", "")
+        .replace("INR", "")
+        .replace("₹", "")
+        .replace("रु.", "")
+        .replace("रुपये", "")
+        .replace("ଟଙ୍କା", "")
+        .strip()
+    )
     num_matches = re.findall(r'\b\d+(?:\.\d+)?\b', s)
     if num_matches:
         try:
@@ -496,20 +659,19 @@ def validate_ifsc_code(ifsc: Optional[str]) -> bool:
     """RBI standard format: 4 alphabetic characters, followed by 0, followed by 6 alphanumeric characters."""
     if not ifsc or not isinstance(ifsc, str):
         return False
-    normalized = normalize_indic_digits(ifsc).strip().upper()
-    return bool(re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', normalized))
+    return bool(re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', normalize_indic_numerals(ifsc).strip().upper()))
 
 
 # ----------------- CERTIFICATE NUMBER NORMALIZATION -----------------
 def normalize_cert_number(cert_no: Optional[str]) -> str:
     """
-    Normalizes certificate/registration number: converts Indic digits, strips whitespace, converts to uppercase.
+    Normalizes certificate/registration number: strips whitespace, converts to uppercase.
     Performs OCR error correction for digit 0 confused with letter O in 4-digit year slots (e.g., 2O25 -> 2025)
     and in subsequent numeric sequence slots (e.g., /2025/1O4928 -> /2025/104928).
     """
     if not cert_no or not isinstance(cert_no, str):
         return ""
-    cleaned = re.sub(r'[\s\-_]', '', normalize_indic_digits(cert_no).strip().upper())
+    cleaned = re.sub(r'[\s\-_]', '', normalize_indic_numerals(cert_no).strip().upper())
     # Correct letter 'O' in 4-digit year pattern (e.g. 2O24 -> 2024, 2O25 -> 2025)
     cleaned = re.sub(r'/(2)O(2\d)/', r'/\g<1>0\g<2>/', cleaned)
     cleaned = re.sub(r'^([A-Z]+/)2O(2\d/)', r'\g<1>20\2', cleaned)
@@ -603,8 +765,8 @@ def compare_identifiers(
             "type": "MISSING_IDENTIFIER",
             "notes": "One or both identifier fields are missing",
         }
-    s1 = re.sub(r'[\s\-_/]', '', normalize_indic_digits(id1).upper())
-    s2 = re.sub(r'[\s\-_/]', '', normalize_indic_digits(id2).upper())
+    s1 = re.sub(r'[\s\-_/]', '', normalize_indic_numerals(id1).upper())
+    s2 = re.sub(r'[\s\-_/]', '', normalize_indic_numerals(id2).upper())
     if not s1 or not s2:
         return {
             "grade": MatchGrade.AMBIGUOUS,
@@ -719,3 +881,98 @@ def compare_amounts(
             "tolerance": tolerance,
             "notes": f"Amounts conflict: {a1:.2f} vs {a2:.2f} (diff {diff:.2f} > tolerance {tolerance:.2f})",
         }
+
+
+def compare_fields_traced(
+    field_class: str,
+    val_a: Any,
+    val_b: Any,
+    *,
+    tolerance: float = 0.0,
+    is_aadhaar: bool = False,
+    is_uncertain: bool = False,
+) -> Dict[str, Any]:
+    """Traceable B1/B2 field comparison preserving raw + normalized values and all 6 MatchGrades.
+
+    Distinguishes EXACT, COMPATIBLE, CONFLICT, AMBIGUOUS, MISSING, and INCOMPARABLE.
+    """
+    raw_a = None if val_a is None else str(val_a)
+    raw_b = None if val_b is None else str(val_b)
+    if val_a is None or val_b is None or not str(val_a).strip() or not str(val_b).strip():
+        return {
+            "grade": MatchGrade.MISSING,
+            "status": "MISSING",
+            "raw_a": raw_a,
+            "raw_b": raw_b,
+            "normalized_a": None,
+            "normalized_b": None,
+            "notes": "One or both field values are missing.",
+        }
+
+    fc = field_class.strip().lower()
+    if fc in ("name", "applicant_name", "father_name"):
+        res = compare_names(str(val_a), str(val_b))
+        return {
+            **res,
+            "raw_a": raw_a,
+            "raw_b": raw_b,
+            "normalized_a": normalize_name(str(val_a)),
+            "normalized_b": normalize_name(str(val_b)),
+        }
+    if fc in ("date", "dob", "issue_date"):
+        d1, st1, _ = parse_and_normalize_date(val_a)
+        d2, st2, _ = parse_and_normalize_date(val_b)
+        res = compare_dates(val_a, val_b)
+        return {
+            **res,
+            "raw_a": raw_a,
+            "raw_b": raw_b,
+            "normalized_a": d1.isoformat() if d1 else None,
+            "normalized_b": d2.isoformat() if d2 else None,
+            "parse_status_a": st1,
+            "parse_status_b": st2,
+        }
+    if fc in ("amount", "income", "annual_income"):
+        # Check for incompatible foreign currencies
+        cur_pat = re.compile(r'(?:USD|\$|EUR|€|GBP|£)', re.IGNORECASE)
+        has_fx_a = bool(cur_pat.search(raw_a or ""))
+        has_fx_b = bool(cur_pat.search(raw_b or ""))
+        if has_fx_a != has_fx_b or (has_fx_a and has_fx_b):
+            return {
+                "grade": MatchGrade.INCOMPARABLE,
+                "status": "REVIEW",
+                "raw_a": raw_a,
+                "raw_b": raw_b,
+                "normalized_a": normalize_income(val_a),
+                "normalized_b": normalize_income(val_b),
+                "notes": "Incompatible or non-INR currency unit detected; requires human review.",
+            }
+        res = compare_amounts(val_a, val_b, tolerance=tolerance, is_uncertain=is_uncertain)
+        return {
+            **res,
+            "raw_a": raw_a,
+            "raw_b": raw_b,
+            "normalized_a": normalize_income(val_a),
+            "normalized_b": normalize_income(val_b),
+        }
+    if fc in ("identifier", "certificate_no", "account_no", "aadhaar", "ifsc"):
+        n_a = normalize_cert_number(raw_a) if fc == "certificate_no" else re.sub(r'[\s\-_/]', '', normalize_indic_numerals(raw_a).upper())
+        n_b = normalize_cert_number(raw_b) if fc == "certificate_no" else re.sub(r'[\s\-_/]', '', normalize_indic_numerals(raw_b).upper())
+        res = compare_identifiers(n_a, n_b, is_aadhaar=is_aadhaar, is_uncertain=is_uncertain)
+        return {
+            **res,
+            "raw_a": raw_a,
+            "raw_b": raw_b,
+            "normalized_a": n_a,
+            "normalized_b": n_b,
+        }
+
+    return {
+        "grade": MatchGrade.INCOMPARABLE,
+        "status": "REVIEW",
+        "raw_a": raw_a,
+        "raw_b": raw_b,
+        "normalized_a": raw_a,
+        "normalized_b": raw_b,
+        "notes": f"Unsupported field class '{field_class}' for deterministic comparison.",
+    }
