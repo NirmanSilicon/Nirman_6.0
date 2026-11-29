@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from ghostsight.database.scan_sync import get_database_path
 from ghostsight.intelligence.ai_explanation import AiExplanation, AiOutputError
 from ghostsight.intelligence.ai_text import LABEL
 from ghostsight.intelligence.ollama_client import OllamaError
@@ -194,11 +195,11 @@ def test_demo_scan_is_refused_before_the_ai_call(
     assert snapshot(directory) == before
 
 
-def test_unreadable_scan_file_exits_4_without_calling_the_ai(
+def test_unreadable_database_exits_4_without_calling_the_ai(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    directory = store_scan()
-    (directory / SCAN_DATA_FILE).write_text("not json", encoding="utf-8")
+    store_scan()
+    get_database_path().write_text("not a database", encoding="utf-8")
     fake = install(monkeypatch)
     result = runner.invoke(app, ["explain"])
     assert result.exit_code == 4

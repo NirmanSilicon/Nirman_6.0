@@ -5,7 +5,6 @@ the network and must not change any file. Scans and cache live in the
 throwaway home made by the autouse fixture in conftest.py.
 """
 
-import json
 import socket
 from typing import Any
 

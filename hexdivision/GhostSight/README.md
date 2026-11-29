@@ -2,10 +2,10 @@
 
 **AI-powered vulnerability assessment and security validation for Linux, from the command line.**
 
-GhostSight is a modular, CLI-first tool that is being built to discover network services, analyse them, assess likely vulnerabilities, validate findings in controlled labs, and write reports that non-experts can understand. All AI runs locally, so scan data never leaves your machine.
+GhostSight is a modular, CLI-first tool that discovers network services, analyses them, assesses likely vulnerabilities, validates findings in controlled labs, and writes reports that non-experts can understand. All AI runs locally, so scan data never leaves your machine.
 
-> **Project status: early development.** Latest release: v0.8.0 (controlled lab validation). Earlier releases: v0.7.0 (Metasploit connection and read-only queries), v0.6.0 (audit log and policy engine), v0.5.0 (local AI), v0.4.0 (vulnerability intelligence), v0.3.0 (service intelligence), v0.2.0 (scanning engine) and v0.1.0 (CLI foundation).
-> **Working today:** scope checks, a policy file for the largest range, a tamper-evident audit log, read-only questions to a local Metasploit server, Nmap scanning of allowed targets, a record of what Nmap reports about each service, a local cache of NVD CVE data, version-based vulnerability analysis of a saved scan, plain-language AI explanations from a local model, and TXT reports.
+> **Project status: v1.0.0, the first stable release, for authorised lab use.** Stable here means every stage works end to end and is tested. It has been tested only on Ubuntu 24.04, and no real Metasploit check has been run against a vulnerable machine (see [Limitations](#limitations)). Latest release: v1.0.0 (SQLite scan storage and a findings summary). Earlier releases: v0.8.0 (controlled lab validation), v0.7.0 (Metasploit connection and read-only queries), v0.6.0 (audit log and policy engine), v0.5.0 (local AI), v0.4.0 (vulnerability intelligence), v0.3.0 (service intelligence), v0.2.0 (scanning engine) and v0.1.0 (CLI foundation).
+> **Working today:** scope checks, a policy file for the largest range, a tamper-evident audit log, read-only questions to a local Metasploit server, Nmap scanning of allowed targets, a record of what Nmap reports about each service, a local cache of NVD CVE data, version-based vulnerability analysis of a saved scan, plain-language AI explanations from a local model, TXT reports, and a SQLite database of saved scans (`ghostsight db import` moves older scans in).
 > **Validation is limited:** `validate` works only on isolated lab targets, and its `--confirm` step has not yet run a real check against a real target (see [Limitations](#limitations)). The local AI only explains a scan in words and cannot change a finding. Analysis findings are version matches only: at most "potential", never proof. See [What works today](#what-works-today), [Limitations](#limitations) and the [Roadmap](#roadmap).
 
 ## Contents
@@ -46,6 +46,8 @@ GhostSight refuses to scan anything that is not in your scope file (a deny-by-de
 | `ghostsight report`: writes a TXT report folder from **demonstration data** | Implemented |
 | File logging with a `--verbose` option | Implemented |
 | Structured JSON copy of every scan, used to regenerate reports | Implemented |
+| SQLite scan database (`output/ghostsight.db`): each saved scan is stored here before its files are written, and `analyse`, `explain` and `validate` read from it | Implemented |
+| `ghostsight db import`: copies scans saved as files by an older version into the database. It skips scans already there and changes or deletes no file | Implemented |
 | `ghostsight explain`: asks the local AI model to explain a saved scan in plain language, with code-counted facts shown above the AI text. A preview, it changes no file | Implemented (needs Ollama and the `qwen3:4b` model, tried on one scan) |
 | `ghostsight explain --save`: stores the AI text in the scan's `ai_analysis.txt` and rebuilds its reports | Implemented |
 | `ghostsight audit verify`: checks the hash-chained audit log of scans, NVD downloads, saves, Metasploit queries and validation checks | Implemented |
@@ -293,7 +295,7 @@ ghostsight analyse --scan scan_001
 ghostsight analyse --scan scan_001 --save
 ```
 
-`analyse` reads a saved scan (the newest one unless `--scan` names a folder), compares each service's version with the cached NVD data and prints the findings. It sends nothing to NVD.
+`analyse` reads a saved scan (the newest one unless `--scan` names a folder), compares each service's version with the cached NVD data and prints the findings. It sends nothing to NVD. The scan is read from the database. Scans saved before v1.0.0 need `ghostsight db import` first.
 
 Without `--save` it is a preview and no file is changed. With `--save`, the findings and notes are stored in the scan folder and all seven report files are rebuilt. Saving replaces any findings stored earlier in that scan, and clears any AI text saved there, because that text described the old findings. A demonstration scan, or an analysis that checked no service, is refused and nothing is written.
 
@@ -305,7 +307,7 @@ How to read the results:
 - A note tells you when a service has no stored CVE data, and which `nvd-fetch` command would fetch it. A service with no stored data is "not checked", not "clean".
 - Only application versions that Nmap gives as a CPE name are checked. The text version Nmap prints is never parsed.
 
-Exit codes for `analyse`: 2 means no scan was found, the name is not valid, or a save was refused, 4 means the scan file is unreadable or damaged, or the save could not be written, and 5 means the audit log could not be written on `--save`.
+Exit codes for `analyse`: 2 means no scan was found, the name is not valid, or a save was refused, 4 means the scan is not in the database (run `ghostsight db import`), the database could not be used, or the save could not be written, and 5 means the audit log could not be written on `--save`.
 
 ### Explain a scan
 
@@ -330,7 +332,7 @@ How to read it:
 
 With `--save`, the AI text is stored in `ai_analysis.txt` and all seven report files are rebuilt. No finding, status, score or confidence is changed. The facts block is not saved. Saving replaces AI text stored earlier. Running `analyse --save` afterwards clears the saved AI text, because it described the old findings. A demonstration scan is refused.
 
-Exit codes for `explain`: 2 means no scan was found, the name is not valid, the scan is a demonstration scan, or a save was refused. 4 means the scan file is unreadable or damaged, the AI step failed (for example Ollama is not running, or its reply was unusable), or the save could not be written. 5 means the audit log could not be written on `--save`.
+Exit codes for `explain`: 2 means no scan was found, the name is not valid, the scan is a demonstration scan, or a save was refused. 4 means the scan is not in the database (run `ghostsight db import`), the database could not be used, the AI step failed (for example Ollama is not running, or its reply was unusable), or the save could not be written. 5 means the audit log could not be written on `--save`.
 
 ### Validate findings in a lab
 
@@ -348,7 +350,7 @@ ghostsight validate --scan scan_001 --confirm
 - With `--confirm`, each planned check is run. This sends real network traffic to the target. The results are saved in the scan (status, evidence line and validation notes) and its reports are rewritten. One `validate-check` record is written to the audit log first. If it cannot be written, nothing is sent.
 - A check result changes a status only by these rules: `vulnerable` makes a finding `validated`. `appears vulnerable` makes it `likely` (only from `potential` or `unknown`). `not vulnerable` makes it `false positive`, but a finding that is already `validated` stays validated and is flagged as a conflict. `detected` and `cannot tell` change nothing. A result code that GhostSight does not know counts as cannot tell. A status is never lowered silently.
 - After `--confirm` has saved results, `analyse --save` refuses that scan, so the validation is not overwritten.
-- Exit codes for `validate`: 0 means it finished (this includes the case where no finding can be checked). 1 means refused: a demonstration scan, a scan that was already validated, or the scope file or lab list does not allow the target. 2 means the scan folder was not found, a save was refused, or the Metasploit settings are missing. 3 means the scope file or the policy file is broken. 4 means the scan file could not be read, the scan folder could not be written, or Metasploit could not be reached or its reply could not be used. 5 means the audit log could not be written, so nothing was sent.
+- Exit codes for `validate`: 0 means it finished (this includes the case where no finding can be checked). 1 means refused: a demonstration scan, a scan that was already validated, or the scope file or lab list does not allow the target. 2 means the scan folder was not found, a save was refused, or the Metasploit settings are missing. 3 means the scope file or the policy file is broken. 4 means the scan is not in the database (run `ghostsight db import`), the database could not be used, the scan folder could not be written, or Metasploit could not be reached or its reply could not be used. 5 means the audit log could not be written, so nothing was sent.
 - GhostSight never calls the Metasploit method that runs a module. A check can still disturb a fragile system, so use lab systems only.
 
 ### Generate a demonstration report
@@ -367,9 +369,19 @@ This writes a new numbered folder, `output/scans/scan_001`, then `scan_002`, and
 | `vulnerabilities.txt` | Findings and their status labels |
 | `ai_analysis.txt` | AI explanation section (filled by `explain --save`, otherwise a placeholder) |
 | `validation.txt` | Validation section: the checks that were run and what they reported (a placeholder until `validate --confirm` has saved results) |
-| `scan_data.json` | Structured data, the source of truth the TXT files are made from |
+| `scan_data.json` | Structured data the TXT files are made from. It is a readable export, and `ghostsight db import` reads it. `analyse`, `explain` and `validate` read the database |
 
 **The data in the `report` command is invented for demonstration.** The report says so, and shows the authorisation status as "Not confirmed". `analyse --save` refuses to write into a demonstration scan.
+
+### Move older scans into the database
+
+```bash
+ghostsight db import
+```
+
+Since v1.0.0 every saved scan is stored in a SQLite database (`output/ghostsight.db` in the GhostSight home) before its report files are written, and `analyse`, `explain` and `validate` read the scan from there. A scan made by an earlier version has files but no database row, and those commands refuse it with a message to run `ghostsight db import`.
+
+`db import` copies each such scan from its `scan_data.json` into the database. A scan already in the database is skipped, and the database wins if the file differs. A file that cannot be read is named and skipped. No file is changed or deleted, so it is safe to run twice. Exit code 4 means the database could not be used; scans already imported stay saved.
 
 ### Logs and workspace
 
@@ -390,7 +402,7 @@ ghostsight/
   validation/        Lab gate, check planning and running, status rules, saving results
   intelligence/      NVD reader, downloader and cache, version matching, evidence, analysis, AI prompt, Ollama client and reply checks
   core/              Empty placeholder
-  database/          Empty placeholder (SQLite storage)
+  database/          SQLite scan store, database-first saving, importer
 config/              scope.example.toml, policy.example.toml
 tests/               pytest suite
 docs/                Reserved for documentation
@@ -415,7 +427,7 @@ External service: [Ollama](https://ollama.com/), used only by `explain` and runn
 
 External service: Metasploit (`msfrpcd`), used only by the `msf` commands and running on this computer. GhostSight talks to it on `127.0.0.1` with Python's standard library, so this adds no package. GhostSight does not install or start it.
 
-Planned, added only when the milestone needs them: SQLite (storage), and possibly Masscan.
+Scans are stored with SQLite through Python's standard library (`sqlite3`), so this adds no package. Planned, added only when a milestone needs it: possibly Masscan.
 
 ## Limitations
 
@@ -448,6 +460,10 @@ Planned, added only when the milestone needs them: SQLite (storage), and possibl
 - The model sees only part of a large scan (up to 12 services, 8 findings and 4 notes), so its text may leave things out.
 - The model name `qwen3:4b` is fixed in the code. It is not a setting yet.
 - `explain` was tried on one scan (OpenSSH and CUPS on the development machine) in five runs. Other scans have not been tested.
+- Scans live in a SQLite database (`output/ghostsight.db`). `scan_data.json` is a readable export. If you edit it by hand, the database is not updated and still wins, and `ghostsight db import` skips scans that are already in the database.
+- Scans made before v1.0.0 have no database row until you run `ghostsight db import`. Until then `analyse`, `explain` and `validate` refuse them.
+- If a save fails because of the database, no report file is written, but an empty `scan_NNN` folder can be left behind and its number is used up.
+- Choosing the newest scan still looks for `scan_data.json` in each folder, so a folder without that file is ignored.
 - Tested only on Ubuntu 24.04 with Python 3.12.
 - A report is not proof that a system is secure or insecure. Findings are labelled by confidence, and professional assessment is still needed for important systems.
 
@@ -463,7 +479,7 @@ Planned, added only when the milestone needs them: SQLite (storage), and possibl
 | v0.6.0 | Audit log and policy engine: hash-chained audit log, `audit verify`, policy file with a configurable range limit | Released |
 | v0.7.0 | Metasploit RPC connection and read-only queries (local server, audit-logged), lab-target rule in the policy engine, `status` check | Released |
 | v0.8.0 | Controlled lab validation: `validate` dry run and `--confirm`, check-only Metasploit modules, lab-target rule in use, `scan --skip-discovery` | Released |
-| v1.0.0 | Stable release with SQLite storage | Planned |
+| v1.0.0 | Stable release: SQLite scan storage, `ghostsight db import`, findings summary | Released |
 | After v1.0.0 | Web application scanning with OWASP ZAP. Needs its own permission design first | Proposed |
 
 The audit log and policy engine arrived in v0.6.0. They must stay in place before any Metasploit work. The lab-target rule arrived in v0.7.0, and v0.8.0 uses it in `validate`.

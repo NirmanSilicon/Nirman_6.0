@@ -26,6 +26,7 @@ from ghostsight.reporting.models import (
     ScanResult,
     Service,
 )
+from ghostsight.reporting.scan_finder import SCAN_DATA_FILE
 from ghostsight.reporting.scan_reader import read_scan_file
 from ghostsight.security.audit_log import default_audit_path
 from ghostsight.security.policy import default_policy_path
@@ -179,7 +180,7 @@ def snapshot(directory: Path) -> dict[str, bytes]:
 
 
 def saved_scan(directory: Path) -> ScanResult:
-    return read_scan_file(directory / cli.SCAN_DATA_FILE)
+    return read_scan_file(directory / SCAN_DATA_FILE)
 
 
 def confirm() -> Any:

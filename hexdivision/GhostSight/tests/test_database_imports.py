@@ -11,6 +11,7 @@ import pytest
     [
         "ghostsight.database.store",
         "ghostsight.database.scan_sync",
+        "ghostsight.database.importer",
         "ghostsight.reporting.generator",
         "ghostsight.main",
     ],

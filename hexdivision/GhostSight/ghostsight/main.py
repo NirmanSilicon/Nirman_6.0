@@ -17,6 +17,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from ghostsight import __version__
+from ghostsight.database.importer import ImportResult, import_scans
 from ghostsight.database.scan_sync import get_database_path
 from ghostsight.database.store import DatabaseError, load_scan, open_database
 from ghostsight.integrations.metasploit_check import module_supports_check
@@ -52,7 +53,7 @@ from ghostsight.intelligence.nvd_update import update_cache
 from ghostsight.intelligence.ollama_client import OllamaError, generate_explanation
 from ghostsight.intelligence.scan_facts import format_facts
 from ghostsight.logging_config import setup_logging
-from ghostsight.reporting.generator import generate_scan_reports
+from ghostsight.reporting.generator import generate_scan_reports, get_scans_root
 from ghostsight.reporting.models import (
     Finding,
     FindingStatus,
@@ -60,11 +61,9 @@ from ghostsight.reporting.models import (
     Service,
 )
 from ghostsight.reporting.scan_finder import (
-    SCAN_DATA_FILE,
     ScanNotFoundError,
     find_scan_dir,
 )
-from ghostsight.reporting.scan_reader import ScanDataError, read_scan_file
 from ghostsight.scanner import perform_scan
 from ghostsight.security.audit_log import (
     AuditError,
@@ -719,6 +718,50 @@ audit_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(audit_app, name="audit")
+
+
+db_app = typer.Typer(
+    name="db",
+    help="Work with the scan database.",
+    no_args_is_help=True,
+)
+app.add_typer(db_app, name="db")
+
+
+def _show_import_result(result: ImportResult) -> None:
+    if not (result.imported or result.already_there or result.damaged):
+        _show("Nothing to import: no saved scans were found.")
+        return
+    _show(f"Imported: {len(result.imported)}")
+    _show(f"Already in the database: {len(result.already_there)}")
+    _show(f"Damaged: {len(result.damaged)}")
+    for name in result.damaged:
+        _show(f"Skipped {name}: its scan file could not be read.")
+    _show("No file was changed or deleted.")
+
+
+@db_app.command("import")
+def db_import() -> None:
+    """Copy scans saved as files into the database.
+
+    Scans made before the database existed have no database row yet.
+    Scans already in the database are left alone, and a file that cannot
+    be read is skipped. No file is changed or deleted, so this is safe to
+    run twice.
+    """
+    try:
+        conn = open_database(get_database_path())
+        try:
+            result = import_scans(conn, get_scans_root())
+        finally:
+            conn.close()
+    except (DatabaseError, OSError) as error:
+        logger.error("The scan import failed: %s", error)
+        error_console.print(
+            f"[red]Cannot import:[/red] {escape(str(error))}", soft_wrap=True
+        )
+        raise typer.Exit(code=DATABASE_FAILED_EXIT_CODE)
+    _show_import_result(result)
 
 
 @audit_app.command("verify")
