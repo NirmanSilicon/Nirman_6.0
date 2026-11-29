@@ -61,3 +61,8 @@
 - **Loop 3 (`7c818f2`):** Full Python `pytest` (`1,173 passed, 11 failed, 0 skipped` in `320.19s` — 11 `test_a4`/`test_a5` default-mode failures); Desktop `tsc` `0` errors, Vite build pass, `npm test` `59 passed, 0 failed, 0 skipped`.
 - **Loop 4:** Recorded release-gate matrix (`C-LIC-01` `BLOCKED`, remote CI `HTTP 422`, clean-VM Windows `NOT RUN`, upgrade `NOT RUN`, corpus redistribution `UNVERIFIED`, Deeptiman A7 `BLOCKED` / `IN PROGRESS`).
 - **Loop 5:** Pushed `Smarak` to `origin/Smarak` and created DRAFT PR targeting `Smarak-padhi/Nirman_6.0:algoryxz`.
+
+## Loop 6 — 2026-11-29T07:57–08:19 IST (A4/A5 Execution Contract Repair & Full Python Pass)
+- **Contract Repair:** Updated `AuditPipeline` (`src/docuready/pipeline.py`) to default to `PackExecutionEngine` (`generic.demo`) when `use_legacy_validator` and `scheme_config` are omitted, updated `sidecar/docuready_sidecar.py` (`use_legacy_validator`, `pack_dir`, `allow_draft`), added `get_slot_ocr_langs` (`extractor.py`), and restored explicit `use_legacy_validator=True` / `schemeId` on legacy tests.
+- **Full Python Suite (`python -m pytest -q --tb=short`):** **1,182 passed, 0 failed, 0 skipped**, 3 warnings in `254.11s`.
+- **Desktop Suite (`npm test`):** **59 passed, 0 failed, 0 skipped** (`22815.8614ms`), `tsc --noEmit` `0` errors.

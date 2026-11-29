@@ -79,9 +79,7 @@ class AuditPipeline:
         self.audit_date = effective_as_of
         self.pack_dir = pack_dir
         self.allow_draft = allow_draft
-        use_legacy = (use_legacy_validator is True) or (
-            use_legacy_validator is None and pack is None and pack_dir is None
-        )
+        use_legacy = (use_legacy_validator is True) or (scheme_config is not None)
         self.use_legacy_validator = use_legacy
         self.extractor = DocumentExtractor()
         if use_legacy:

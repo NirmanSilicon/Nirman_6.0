@@ -164,3 +164,29 @@ def test_sidecar_audit_packet_uses_pack_engine_by_default(monkeypatch):
     )
     assert resp["ok"] is True
     assert resp["result"]["audit"]["scheme_name"] == "generic.demo"
+
+
+def test_explicit_scheme_config_and_sidecar_welfare_scheme_selection(monkeypatch):
+    from sidecar.docuready_sidecar import PROTOCOL_VERSION, _handle
+
+    custom_cfg = SchemeConfig(name="Custom Welfare Scheme", mandatory_documents=[])
+    legacy_pipeline = AuditPipeline(scheme_config=custom_cfg, as_of=date(2026, 11, 13))
+    assert legacy_pipeline.execution_mode == "legacy"
+    assert legacy_pipeline.engine is None
+
+    monkeypatch.setenv("DOCUREADY_WORKSPACE_ROOT", str(_PKT_CLEAN.parent))
+    resp = _handle(
+        {
+            "protocol": PROTOCOL_VERSION,
+            "id": "a4-sidecar-explicit-scheme",
+            "method": "audit_packet",
+            "params": {
+                "packet_dir": str(_PKT_CLEAN),
+                "packet_id": "SIDECAR_A4_SCHEME",
+                "as_of": "2026-11-13",
+                "scheme_id": "odisha_post_matric",
+            },
+        }
+    )
+    assert resp["ok"] is True
+    assert resp["result"]["audit"]["scheme_name"] == "Odisha Post-Matric Scholarship (SC/ST/OBC)"

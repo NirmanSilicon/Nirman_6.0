@@ -388,7 +388,7 @@ def test_render_readiness_markdown_sections_and_direct_pii_safety():
 
 
 def test_integration_with_real_audit_pipeline_packets():
-    pipeline = AuditPipeline(as_of=date(2026, 11, 13))
+    pipeline = AuditPipeline(as_of=date(2026, 11, 13), use_legacy_validator=True)
 
     # 1. Clean packet
     clean_res, _ = pipeline.load_and_audit_packet(

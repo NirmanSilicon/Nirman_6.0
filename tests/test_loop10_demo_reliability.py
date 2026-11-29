@@ -64,6 +64,7 @@ def _run_audit(workspace_root: Path, packet_name: str, req_id: str) -> dict:
             "packet_dir": str(packet_dir),
             "packet_id": packet_name,
             "as_of": "2026-11-16",
+            "use_legacy_validator": True,
         },
     }
     stdout, stderr = proc.communicate(input=json.dumps(req) + "\n", timeout=30)

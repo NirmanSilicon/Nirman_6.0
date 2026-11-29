@@ -187,7 +187,8 @@ def test_packaged_sidecar_end_to_end_audit(
             "params": {
                 "packet_dir": str(packet_dir),
                 "packet_id": packet_name,
-                "as_of": "2026-11-16"
+                "as_of": "2026-11-16",
+                "use_legacy_validator": True,
             }
         }
         stdout, stderr = proc.communicate(input=json.dumps(audit_req) + "\n", timeout=30)

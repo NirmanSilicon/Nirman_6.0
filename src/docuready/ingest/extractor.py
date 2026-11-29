@@ -37,6 +37,22 @@ def detect_document_type(text: str) -> Optional[DocumentType]:
     return classification.candidate_type
 
 
+def get_slot_ocr_langs(
+    pack: Any,
+    expected_type: Optional[DocumentType],
+) -> Optional[List[str]]:
+    """Resolve configured ocr_langs for a document type from a loaded PackManifest."""
+    if pack is None or expected_type is None or not getattr(pack, "doc_slots", None):
+        return None
+    from docuready.rules.primitives import resolve_doc_type
+
+    for slot_name, slot_def in pack.doc_slots.items():
+        if resolve_doc_type(slot_name) == expected_type:
+            langs = getattr(slot_def, "ocr_langs", None)
+            return list(langs) if langs else None
+    return None
+
+
 def compute_field_ocr_confidence(word_confs: List[float]) -> float:
     """Computes normalized 0.0-1.0 field-level OCR confidence from token confidences."""
     valid = [float(c) for c in word_confs if c is not None and float(c) >= 0.0]

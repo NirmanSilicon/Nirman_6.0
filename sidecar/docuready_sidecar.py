@@ -363,7 +363,12 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
                 explicit_doc_type = None
 
         scheme_id_param = params.get("scheme_id")
-        if check_mode == "welfare_scheme":
+        use_legacy_param = bool(params.get("use_legacy_validator", False))
+        pack_dir_param = params.get("pack_dir")
+        allow_draft_param = bool(params.get("allow_draft", False))
+        if use_legacy_param:
+            scheme_config = _resolve_scheme_config(scheme_id_param) if scheme_id_param is not None else None
+        elif check_mode == "welfare_scheme":
             scheme_config = _resolve_scheme_config(scheme_id_param) if scheme_id_param is not None else None
         else:
             from docuready.rules.validator import SchemeConfig
@@ -408,7 +413,13 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
-        pipeline = AuditPipeline(scheme_config=scheme_config, as_of=effective_date)
+        pipeline = AuditPipeline(
+            scheme_config=scheme_config,
+            as_of=effective_date,
+            pack_dir=pack_dir_param,
+            allow_draft=allow_draft_param,
+            use_legacy_validator=True if use_legacy_param else None,
+        )
 
         def _on_pipeline_progress(ev: dict[str, Any]) -> None:
             st = ev.get("stage", "extraction")

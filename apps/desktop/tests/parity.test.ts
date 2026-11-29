@@ -22,7 +22,7 @@ from datetime import date
 from docuready.pipeline import AuditPipeline
 from docuready.report.redact import redact_audit_result_dict
 
-pipeline = AuditPipeline(as_of=date.fromisoformat("${testAsOf}"))
+pipeline = AuditPipeline(as_of=date.fromisoformat("${testAsOf}"), use_legacy_validator=True)
 result, docs = pipeline.load_and_audit_packet(
     "${synthPacketDir.replace(/\\/g, "/")}",
     packet_id="SYNTH_BASELINE",
@@ -35,7 +35,7 @@ print(json.dumps(public_dict))
   const pythonOut = execFileSync(
     process.env.PYTHON_EXECUTABLE || "python",
     ["-c", pythonScript],
-    { encoding: "utf-8", cwd: repoRoot }
+    { encoding: "utf-8", cwd: repoRoot, env: { ...process.env, PYTHONPATH: path.join(repoRoot, "src") } }
   );
   const baselineResult = JSON.parse(pythonOut.trim());
 
@@ -80,7 +80,8 @@ print(json.dumps(public_dict))
     const auditResponse = await sidecarManager.executeAudit(
       storedPacket.workspaceDir,
       "SYNTH_BASELINE",
-      testAsOf
+      testAsOf,
+      packet.schemeId
     );
 
     assert.strictEqual(auditResponse.status, "completed");

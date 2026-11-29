@@ -58,7 +58,8 @@ test("Desktop Workflow Lifecycle: Registration, Packet Creation, Sidecar Executi
     const response = await sidecarManager.executeAudit(
       stagedPacket.workspaceDir,
       packet.packetId,
-      packet.asOf
+      packet.asOf,
+      packet.schemeId
     );
 
     assert.strictEqual(response.status, "completed");
