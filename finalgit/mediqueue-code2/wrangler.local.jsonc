@@ -1,0 +1,20 @@
+{
+  // Local development only. DEV_AUTH enables the loopback-only demo sign-in
+  // and the password-reset link fallback when no mail provider is configured.
+  "name": "mediqueue",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ORIGIN": "http://localhost:3000",
+    "DEV_AUTH": "true"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mediqueue",
+      "database_id": "mediqueue-local",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
