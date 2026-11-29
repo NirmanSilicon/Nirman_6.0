@@ -1,0 +1,13 @@
+{
+  "components": {
+    "liquid-transition": {
+      "version": "1.0.1",
+      "installedAt": "src/components/vv/liquid-transition",
+      "installedOn": "2026-11-28",
+      "files": [
+        "liquid-transition/index.ts",
+        "liquid-transition/LiquidTransition.tsx"
+      ]
+    }
+  }
+}

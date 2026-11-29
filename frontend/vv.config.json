@@ -1,0 +1,7 @@
+{
+  "tsx": true,
+  "framework": "vite",
+  "aliases": {
+    "vv": "@/components/vv"
+  }
+}
