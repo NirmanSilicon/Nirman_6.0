@@ -38,3 +38,11 @@
   - `apps/desktop` `npx tsc --noEmit`: `0` errors; `npm test`: `52 passed, 0 failed, 0 skipped`.
 - **Push Destination:** `https://github.com/Smarak-padhi/Nirman_6.0.git` -> `Smarak`.
 - **Remaining Blockers:** `C-LIC-01` (`pymupdf==2.1` AGPLv3), Windows packaging in `Nirman_6.0`, and clean-machine Windows VM qualification.
+
+## Final Consolidation & Upstream PR — 2026-11-29T06:10–07:20 IST
+- **Integration Branch:** `integration/final-release-stabilization` (branched from `origin/algoryxz` at `abc95e3bcd089ab37adfbc52ddd0611e54efff47`).
+- **Integrated:** `origin/Smarak` (`baa401c`) + `origin/feat/susmita-desktop-redesign` (`eeb57d9`), plus A4/A5/A6/Subhadra/B5/sidecar-`packs/` reconciliations (`e56a1bf`).
+- **Excluded (`IN PROGRESS`):** `origin/Deeptiman` (`4a19054`).
+- **Verification (`e56a1bf`):** PyInstaller sidecar + `npm run package` exited `0`; `tsc --noEmit` `0` errors; `npm test` `59 passed, 0 failed, 0 skipped`; `test_backend_intelligence_b1_b7.py` `7 passed`; full `pytest` cancelled at user request (`NOT RUN` post-`e56a1bf`).
+- **Upstream Target:** `NirmanSilicon/Nirman_6.0:algoryxz` (`06c65b4ad83a4aa250711d3e85d842264c29bb1e`, verified direct ancestor).
+- **Open Gates:** `C-LIC-01` (`pymupdf==2.1` AGPLv3), clean-machine Windows VM qualification, full post-edit `pytest`, and Deeptiman A7 completion.
