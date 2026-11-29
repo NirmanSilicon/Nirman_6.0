@@ -7,7 +7,7 @@ import os
 import re
 import io
 import math
-from typing import Dict, Optional, Tuple, List, Any
+from typing import Dict, Optional, Tuple, List, Any, Union
 import pymupdf
 import PIL.Image
 import pytesseract
@@ -21,10 +21,14 @@ from docuready.domain.models import (
 )
 from docuready.normalize.normalizer import (
     normalize_name, parse_and_normalize_date, normalize_income,
-    validate_ifsc_code, normalize_cert_number
+    validate_ifsc_code, normalize_cert_number, normalize_indic_digits,
 )
 from docuready.evidence.calibrator import ConfidenceCalibrator, validate_field_syntax
-from docuready.ingest.tesseract_discovery import configure_pytesseract
+from docuready.ingest.tesseract_discovery import (
+    check_ocr_language_availability,
+    configure_pytesseract,
+    normalize_ocr_langs,
+)
 from docuready.ingest.deskew import estimate_skew_angle, deskew_image, transform_bbox_inverse
 
 # Configure local Tesseract binary path dynamically
@@ -35,43 +39,6 @@ def detect_document_type(text: str) -> Optional[DocumentType]:
     """Infers document type from raw extracted text headers using anchor verification."""
     classification = classify_document_content(text)
     return classification.candidate_type
-
-
-def compute_field_ocr_confidence(word_confs: List[float]) -> float:
-    """Computes normalized 0.0-1.0 field-level OCR confidence from token confidences."""
-    valid = [float(c) for c in word_confs if c is not None and float(c) >= 0.0]
-    if not valid:
-        return 0.0
-    # Normalize 0-100 Tesseract scale if any confidence exceeds 1.0
-    if any(c > 1.0 for c in valid):
-        mean_c = sum(valid) / (len(valid) * 100.0)
-    else:
-        mean_c = sum(valid) / len(valid)
-    return round(max(0.0, min(1.0, mean_c)), 3)
-
-
-def assess_field_uncertainty(
-    field_name: str,
-    raw_value: str,
-    ocr_confidence: Optional[float] = None,
-    low_conf_threshold: float = 0.70,
-    calibrated_result: Optional[Dict[str, Any]] = None,
-) -> Tuple[bool, Optional[str]]:
-    """Evaluates whether an extracted field is uncertain due to date ambiguity, parse failure, or low OCR confidence."""
-    if calibrated_result and calibrated_result.get("is_uncertain"):
-        return True, calibrated_result.get("uncertainty_reason")
-
-    if "date" in field_name or field_name == "dob":
-        dt, parse_status, is_ambig = parse_and_normalize_date(raw_value)
-        if dt is None:
-            return True, f"Uninterpretable date '{raw_value}' ({parse_status})"
-        if is_ambig:
-            return True, "Ambiguous date representation (DD/MM vs MM/DD)"
-
-    if ocr_confidence is not None and ocr_confidence < low_conf_threshold:
-        return True, f"OCR confidence ({ocr_confidence:.3f}) below threshold ({low_conf_threshold:.2f})"
-
-    return False, None
 
 
 def _clean_field_value(v: Optional[str]) -> Optional[str]:
@@ -134,12 +101,16 @@ class PageOCRData:
         raw_data: Dict[str, List[Any]],
         dpi: int = 200,
         rotation_applied: int = 0,
+        ocr_lang: Optional[str] = None,
+        ocr_error: Optional[str] = None,
         skew_angle: float = 0.0,
         orig_size: Optional[Tuple[int, int]] = None,
         rot_size: Optional[Tuple[int, int]] = None
     ):
         self.dpi = dpi
         self.rotation_applied = rotation_applied
+        self.ocr_lang = ocr_lang
+        self.ocr_error = ocr_error
         self.skew_angle = skew_angle
         self.orig_size = orig_size
         self.rot_size = rot_size
@@ -360,9 +331,10 @@ def extract_token_baseline_slope(data: dict, min_pairs: int = 3) -> Optional[flo
     return None
 
 
-def _ocr_page(page: pymupdf.Page, dpi: int = 200, preferred_lang: Optional[str] = None) -> PageOCRData:
+def _ocr_page(page: pymupdf.Page, dpi: int = 200, preferred_lang: Optional[str] = None, lang: Optional[str] = None) -> PageOCRData:
     """Renders page to image with direct buffer decoding, fast-path upright verification, deskew recovery, auto-orientation fallback, and timeouts."""
-    lang_to_use = preferred_lang or "eng"
+    effective_lang = lang or preferred_lang or "eng"
+    lang_to_use = normalize_ocr_langs(effective_lang)
     rect = page.rect
     # Security check: Page bomb protection against excessive dimensions
     if rect.width > MAX_PIXEL_DIMENSION or rect.height > MAX_PIXEL_DIMENSION:
@@ -379,96 +351,115 @@ def _ocr_page(page: pymupdf.Page, dpi: int = 200, preferred_lang: Optional[str] 
     finally:
         pix = None  # Free native C pixmap memory immediately
 
-    rot_applied = 0
-    orig_size = (img.width, img.height)
-    rot_size = (img.width, img.height)
-
-    # Step 1: Speculative token OCR on initial 0° image
     try:
-        data = pytesseract.image_to_data(img, lang=lang_to_use, output_type=pytesseract.Output.DICT, timeout=OCR_TIMEOUT_SECONDS)
-    except Exception:
-        data = {"text": [], "conf": [], "left": [], "top": [], "width": [], "height": []}
+        rot_applied = 0
+        orig_size = (img.width, img.height)
+        rot_size = (img.width, img.height)
 
-    # Step 2: Conservative Fast-Path check
-    # If the page is demonstrably upright with high token confidence and horizontal geometry, skip OSD and deskew!
-    if _is_demonstrably_upright(data):
-        return PageOCRData(data, dpi=dpi, rotation_applied=0)
-
-    # Step 3: Skew Analysis & Recovery for non-orthogonal rotations
-    try:
-        hint_angle = extract_token_baseline_slope(data)
-        corr_angle, skew_conf = estimate_skew_angle(img, max_angle=45.0, hint_angle=hint_angle)
-        if abs(corr_angle) >= 1.0 and skew_conf >= 5.0:
-            deskewed_img, o_sz, r_sz = deskew_image(img, corr_angle)
-            deskew_data = pytesseract.image_to_data(
-                deskewed_img,
-                lang=lang_to_use,
-                output_type=pytesseract.Output.DICT,
-                timeout=OCR_TIMEOUT_SECONDS
-            )
-            deskew_valid_count = sum(1 for w, c in zip(deskew_data.get("text", []), deskew_data.get("conf", [])) if str(w).strip() and float(c) >= 0)
-            initial_valid_count = sum(1 for w, c in zip(data.get("text", []), data.get("conf", [])) if str(w).strip() and float(c) >= 0)
-            if _is_demonstrably_upright(deskew_data) or deskew_valid_count > initial_valid_count:
-                return PageOCRData(
-                    deskew_data,
-                    dpi=dpi,
-                    rotation_applied=0,
-                    skew_angle=corr_angle,
-                    orig_size=o_sz,
-                    rot_size=r_sz
-                )
-    except Exception:
-        pass
-
-    # Step 4: If not deskewed, check if there are 0 valid tokens (e.g. blank scan), skip OSD to avoid 'Too few characters' error.
-    valid_token_count = sum(1 for w, c in zip(data.get("text", []), data.get("conf", [])) if str(w).strip() and float(c) >= 0)
-    if valid_token_count == 0:
-        return PageOCRData(data, dpi=dpi, rotation_applied=0)
-
-    # Step 5: Fallback to OSD for orthogonal orientation recovery on 90°, 180°, 270° pages
-    try:
-        rot = None
-        # Tier A: Fast downsampled OSD (0.60x) saves ~25-30% compute time on rotated scans
+        ocr_error: Optional[str] = None
+        # Step 1: Speculative token OCR on initial 0° image
         try:
-            target_size = (int(img.width * 0.60), int(img.height * 0.60))
-            small_img = img.resize(target_size, PIL.Image.Resampling.BILINEAR)
-            osd = pytesseract.image_to_osd(small_img, timeout=OSD_TIMEOUT_SECONDS)
-            rot_match = [line for line in osd.split("\n") if "Rotate:" in line]
-            if rot_match:
-                r = int(rot_match[0].split(":")[1].strip())
-                if r in [90, 180, 270]:
-                    rot = r
+            data = pytesseract.image_to_data(img, lang=lang_to_use, output_type=pytesseract.Output.DICT, timeout=OCR_TIMEOUT_SECONDS)
+        except Exception as exc:
+            data = {"text": [], "conf": [], "left": [], "top": [], "width": [], "height": []}
+            ocr_error = f"Local OCR execution failed for language '{lang_to_use}': {type(exc).__name__}"
+
+        # Step 2: Conservative Fast-Path check
+        # If the page is demonstrably upright with high token confidence and horizontal geometry, skip OSD and deskew!
+        if _is_demonstrably_upright(data):
+            return PageOCRData(data, dpi=dpi, rotation_applied=0, ocr_lang=lang_to_use, ocr_error=ocr_error)
+
+        # Step 3: Skew Analysis & Recovery for non-orthogonal rotations
+        try:
+            hint_angle = extract_token_baseline_slope(data)
+            corr_angle, skew_conf = estimate_skew_angle(img, max_angle=45.0, hint_angle=hint_angle)
+            if abs(corr_angle) >= 1.0 and skew_conf >= 5.0:
+                deskewed_img, o_sz, r_sz = deskew_image(img, corr_angle)
+                try:
+                    deskew_data = pytesseract.image_to_data(
+                        deskewed_img,
+                        lang=lang_to_use,
+                        output_type=pytesseract.Output.DICT,
+                        timeout=OCR_TIMEOUT_SECONDS
+                    )
+                finally:
+                    if deskewed_img is not img:
+                        deskewed_img.close()
+                deskew_valid_count = sum(1 for w, c in zip(deskew_data.get("text", []), deskew_data.get("conf", [])) if str(w).strip() and float(c) >= 0)
+                initial_valid_count = sum(1 for w, c in zip(data.get("text", []), data.get("conf", [])) if str(w).strip() and float(c) >= 0)
+                if _is_demonstrably_upright(deskew_data) or deskew_valid_count > initial_valid_count:
+                    return PageOCRData(
+                        deskew_data,
+                        dpi=dpi,
+                        rotation_applied=0,
+                        ocr_lang=lang_to_use,
+                        ocr_error=ocr_error,
+                        skew_angle=corr_angle,
+                        orig_size=o_sz,
+                        rot_size=r_sz
+                    )
         except Exception:
             pass
 
-        # Tier B: Full-resolution OSD fallback if Tier A did not detect an orthogonal rotation
-        if rot is None:
-            osd = pytesseract.image_to_osd(img, timeout=OSD_TIMEOUT_SECONDS)
-            rot_match = [line for line in osd.split("\n") if "Rotate:" in line]
-            if rot_match:
-                r = int(rot_match[0].split(":")[1].strip())
-                if r in [90, 180, 270]:
-                    rot = r
+        # Step 4: If not deskewed, check if there are 0 valid tokens (e.g. blank scan), skip OSD to avoid 'Too few characters' error.
+        valid_token_count = sum(1 for w, c in zip(data.get("text", []), data.get("conf", [])) if str(w).strip() and float(c) >= 0)
+        if valid_token_count == 0:
+            return PageOCRData(data, dpi=dpi, rotation_applied=0, ocr_lang=lang_to_use, ocr_error=ocr_error)
 
-        if rot in [90, 180, 270]:
-            rotated_img = img.rotate(360 - rot, expand=True, fillcolor=(255, 255, 255))
-            rot_applied = rot
-            orig_size = (img.width, img.height)
-            rot_size = (rotated_img.width, rotated_img.height)
-            # Re-run token OCR on the rotated upright image
+        # Step 5: Fallback to OSD for orthogonal orientation recovery on 90°, 180°, 270° pages
+        try:
+            rot = None
+            # Tier A: Fast downsampled OSD (0.60x) saves ~25-30% compute time on rotated scans
             try:
-                data = pytesseract.image_to_data(rotated_img, lang=lang_to_use, output_type=pytesseract.Output.DICT, timeout=OCR_TIMEOUT_SECONDS)
+                target_size = (int(img.width * 0.60), int(img.height * 0.60))
+                small_img = img.resize(target_size, PIL.Image.Resampling.BILINEAR)
+                try:
+                    osd = pytesseract.image_to_osd(small_img, timeout=OSD_TIMEOUT_SECONDS)
+                finally:
+                    small_img.close()
+                rot_match = [line for line in osd.split("\n") if "Rotate:" in line]
+                if rot_match:
+                    r = int(rot_match[0].split(":")[1].strip())
+                    if r in [90, 180, 270]:
+                        rot = r
             except Exception:
-                pass  # Keep initial data on secondary failure
-    except Exception:
-        pass  # Graceful fallback: retain initial token data if OSD fails or times out
+                pass
 
-    return PageOCRData(
-        data,
-        dpi=dpi,
-        rotation_applied=rot_applied,
-        skew_angle=0.0
-    )
+            # Tier B: Full-resolution OSD fallback if Tier A did not detect an orthogonal rotation
+            if rot is None:
+                osd = pytesseract.image_to_osd(img, timeout=OSD_TIMEOUT_SECONDS)
+                rot_match = [line for line in osd.split("\n") if "Rotate:" in line]
+                if rot_match:
+                    r = int(rot_match[0].split(":")[1].strip())
+                    if r in [90, 180, 270]:
+                        rot = r
+
+            if rot in [90, 180, 270]:
+                rotated_img = img.rotate(360 - rot, expand=True, fillcolor=(255, 255, 255))
+                try:
+                    rot_applied = rot
+                    orig_size = (img.width, img.height)
+                    rot_size = (rotated_img.width, rotated_img.height)
+                    # Re-run token OCR on the rotated upright image
+                    try:
+                        data = pytesseract.image_to_data(rotated_img, lang=lang_to_use, output_type=pytesseract.Output.DICT, timeout=OCR_TIMEOUT_SECONDS)
+                    except Exception:
+                        pass  # Keep initial data on secondary failure
+                finally:
+                    rotated_img.close()
+        except Exception:
+            pass  # Graceful fallback: retain initial token data if OSD fails or times out
+
+        return PageOCRData(
+            data,
+            dpi=dpi,
+            rotation_applied=rot_applied,
+            ocr_lang=lang_to_use,
+            ocr_error=ocr_error,
+            skew_angle=0.0
+        )
+    finally:
+        img.close()
 
 
 def _find_field_in_ocr_page(ocr_data: PageOCRData, patterns: List[str]) -> Tuple[Optional[str], Optional[List[float]], str, float, bool, float, int]:
@@ -517,7 +508,7 @@ def _find_field_in_ocr_page(ocr_data: PageOCRData, patterns: List[str]) -> Tuple
                 score = conf - (0.001 * label_dist_pt)
 
                 # Canonical representation for equivalence check
-                canon_val = re.sub(r'[\s\|\:\-\=/,.]', '', val.upper())
+                canon_val = re.sub(r'[\s\|\:\-\=/,.]', '', normalize_indic_digits(val).upper())
                 if canon_val:
                     seen_canonical_values.add(canon_val)
 
@@ -533,6 +524,21 @@ def _find_field_in_ocr_page(ocr_data: PageOCRData, patterns: List[str]) -> Tuple
     val, bbox, snippet, conf, lbl_det, lbl_dist = best_match
     return val, bbox, snippet, conf, lbl_det, lbl_dist, candidate_count
 
+
+def get_slot_ocr_langs(
+    pack: Any,
+    expected_type: Optional[DocumentType],
+) -> Optional[List[str]]:
+    """Resolve configured ocr_langs for a document type from a loaded PackManifest."""
+    if pack is None or expected_type is None or not getattr(pack, "doc_slots", None):
+        return None
+    from docuready.rules.primitives import resolve_doc_type
+
+    for slot_name, slot_def in pack.doc_slots.items():
+        if resolve_doc_type(slot_name) == expected_type:
+            langs = getattr(slot_def, "ocr_langs", None)
+            return list(langs) if langs else None
+    return None
 
 class DocumentExtractor:
     """Extracts typed fields and provenance from supported document formats using native text and local OCR."""
@@ -550,14 +556,18 @@ class DocumentExtractor:
         self.operating_mode = operating_mode
         self.calibrator = ConfidenceCalibrator(tau_high=low_conf_threshold, tau_abstain=tau_abstain)
 
-    def extract_document(self, file_path: str, expected_type: Optional[DocumentType] = None) -> ExtractedDocument:
+    def extract_document(
+        self,
+        file_path: str,
+        expected_type: Optional[DocumentType] = None,
+        ocr_langs: Optional[Union[str, List[str]]] = None,
+    ) -> ExtractedDocument:
         file_name = os.path.basename(file_path)
         if not os.path.exists(file_path):
             return ExtractedDocument(
                 doc_type=expected_type or DocumentType.APPLICATION_FORM,
                 file_path=file_path,
                 status="MISSING",
-                status_reason=f"File not found: {file_name}",
                 extraction_method=ExtractionMethod.UNEXTRACTED.value,
                 expected_slot=expected_type,
             )
@@ -571,16 +581,14 @@ class DocumentExtractor:
                         doc_type=expected_type or DocumentType.APPLICATION_FORM,
                         file_path=file_path,
                         status="CORRUPTED",
-                        status_reason="Corrupted PDF: missing %PDF- header signature",
                         extraction_method=ExtractionMethod.UNEXTRACTED.value,
                         expected_slot=expected_type,
                     )
-        except Exception as exc:
+        except Exception:
             return ExtractedDocument(
                 doc_type=expected_type or DocumentType.APPLICATION_FORM,
                 file_path=file_path,
                 status="CORRUPTED",
-                status_reason=f"Corrupted file: unable to read header ({exc})",
                 extraction_method=ExtractionMethod.UNEXTRACTED.value,
                 expected_slot=expected_type,
             )
@@ -596,28 +604,25 @@ class DocumentExtractor:
                         doc_type=expected_type or DocumentType.APPLICATION_FORM,
                         file_path=file_path,
                         status="UNREADABLE",
-                        status_reason="Unreadable PDF: document is encrypted or password-protected",
                         extraction_method=ExtractionMethod.UNEXTRACTED.value,
                         expected_slot=expected_type,
                     )
-            except Exception as exc:
+            except Exception:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="CORRUPTED",
-                    status_reason=f"Corrupted document: failed to open ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
 
             try:
                 page_count = len(doc)
-            except Exception as exc:
+            except Exception:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="CORRUPTED",
-                    status_reason=f"Corrupted document: unable to read page count ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -627,7 +632,6 @@ class DocumentExtractor:
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="UNREADABLE",
-                    status_reason=f"Unreadable document: invalid page count ({page_count})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -637,12 +641,11 @@ class DocumentExtractor:
             try:
                 for p in doc:
                     native_text += p.get_text() + "\n"
-            except Exception as exc:
+            except Exception:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="UNREADABLE",
-                    status_reason=f"Unreadable document: failed to extract native text ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -661,54 +664,81 @@ class DocumentExtractor:
             else:
                 # 2. Trigger Local OCR fallback
                 extraction_method = ExtractionMethod.LOCAL_OCR
+                if ocr_langs is not None:
+                    doc_ocr_lang = normalize_ocr_langs(ocr_langs)
+                elif native_text and len(native_text.strip()) >= 15:
+                    from docuready.ingest.script_router import detect_unicode_script
+                    doc_ocr_lang = detect_unicode_script(native_text)["detected_lang"]
+                else:
+                    doc_ocr_lang = "eng"
+
+                # Verify requested language pack availability when Tesseract binary is present
+                if ocr_langs is not None:
+                    avail = check_ocr_language_availability(doc_ocr_lang)
+                    if avail["binary_available"] and avail["missing_langs"]:
+                        return ExtractedDocument(
+                            doc_type=expected_type or self._fallback_type(file_name),
+                            file_path=file_path,
+                            status="UNREADABLE",
+                            raw_text="",
+                            page_count=page_count,
+                            extraction_method=extraction_method.value,
+                            mean_ocr_confidence=0.0,
+                            expected_slot=expected_type,
+                            ocr_lang=doc_ocr_lang,
+                            classification_details={
+                                "ocr_error": avail["error"],
+                                "missing_ocr_langs": avail["missing_langs"],
+                            },
+                        )
+
                 ocr_pages: List[PageOCRData] = []
                 ocr_text_accum = []
                 all_confs = []
 
-                optimal_lang = "eng"
-                if native_text and len(native_text.strip()) >= 15:
-                    from docuready.ingest.script_router import detect_unicode_script
-                    optimal_lang = detect_unicode_script(native_text)["detected_lang"]
-
                 for p in doc:
-                    p_ocr = _ocr_page(p, dpi=self.dpi, preferred_lang=optimal_lang)
+                    p_ocr = _ocr_page(p, dpi=self.dpi, preferred_lang=doc_ocr_lang)
                     ocr_pages.append(p_ocr)
                     for l in p_ocr.lines:
                         ocr_text_accum.append(l["text"])
                         all_confs.append(l["confidence"])
 
+                ocr_errors = [p_ocr.ocr_error for p_ocr in ocr_pages if p_ocr.ocr_error]
                 raw_text = "\n".join(ocr_text_accum)
                 mean_ocr_conf = round(sum(all_confs) / len(all_confs), 3) if all_confs else 0.0
 
                 classification = classify_document_content(raw_text)
                 detected_type = classification.candidate_type
 
-                if "ILLEGIBLE" in raw_text.upper() or "ILLEGIBLE" in native_text.upper() or len(raw_text.strip()) < 20 or not all_confs:
-                    # Blank scan, unextractable raster, or explicit illegible marker
+                if ocr_errors or "ILLEGIBLE" in raw_text.upper() or "ILLEGIBLE" in native_text.upper() or len(raw_text.strip()) < 20 or not all_confs:
+                    # Blank scan, unextractable raster, missing traineddata, or explicit illegible marker
+                    cls_details = {
+                        "is_confident": classification.is_confident,
+                        "is_uncertain": classification.is_uncertain,
+                        "uncertainty_reason": classification.uncertainty_reason,
+                        "primary_anchors": classification.primary_anchors,
+                        "corroborating_terms": classification.corroborating_terms,
+                        "conflicting_types": [dt.value for dt in classification.conflicting_types],
+                        "source_lines": classification.source_lines,
+                    }
+                    if ocr_errors:
+                        cls_details["ocr_error"] = ocr_errors[0]
                     return ExtractedDocument(
                         doc_type=detected_type or expected_type or self._fallback_type(file_name),
                         file_path=file_path,
                         status="UNREADABLE",
-                        status_reason="Unreadable document: blank scan, explicit ILLEGIBLE marker, or insufficient OCR text",
-                        raw_text=raw_text or native_text,
+                        raw_text=raw_text,
                         page_count=page_count,
                         extraction_method=extraction_method.value,
                         mean_ocr_confidence=mean_ocr_conf,
                         expected_slot=expected_type,
                         detected_type=detected_type,
-                        classification_details={
-                            "is_confident": classification.is_confident,
-                            "is_uncertain": classification.is_uncertain,
-                            "uncertainty_reason": classification.uncertainty_reason,
-                            "primary_anchors": classification.primary_anchors,
-                            "corroborating_terms": classification.corroborating_terms,
-                            "conflicting_types": [dt.value for dt in classification.conflicting_types],
-                            "source_lines": classification.source_lines,
-                        },
+                        ocr_lang=doc_ocr_lang,
+                        classification_details=cls_details,
                     )
 
                 doc_type = detected_type or expected_type or self._fallback_type(file_name)
-                fields = self._parse_fields_ocr(ocr_pages, doc_type, file_name)
+                fields = self._parse_fields_ocr(ocr_pages, doc_type, file_name, ocr_lang=doc_ocr_lang)
 
             return ExtractedDocument(
                 doc_type=doc_type,
@@ -721,6 +751,7 @@ class DocumentExtractor:
                 mean_ocr_confidence=mean_ocr_conf,
                 expected_slot=expected_type,
                 detected_type=detected_type,
+                ocr_lang=doc_ocr_lang if extraction_method == ExtractionMethod.LOCAL_OCR else None,
                 classification_details={
                     "is_confident": classification.is_confident,
                     "is_uncertain": classification.is_uncertain,
@@ -780,11 +811,8 @@ class DocumentExtractor:
             if val:
                 norm_val = norm_func(val) if norm_func else val
                 is_ambig = False
-                date_uninterpretable_reason = None
                 if "date" in field_name or field_name == "dob":
-                    dt, parse_status, is_ambig = parse_and_normalize_date(val)
-                    if dt is None:
-                        date_uninterpretable_reason = f"Uninterpretable date '{val}' ({parse_status})"
+                    _, _, is_ambig = parse_and_normalize_date(val)
 
                 cal_res = self.calibrator.calibrate(
                     field_name=field_name,
@@ -792,9 +820,6 @@ class DocumentExtractor:
                     extraction_method=ExtractionMethod.NATIVE_VECTOR,
                     page_has_date_ambiguity=is_ambig
                 )
-                is_uncertain = cal_res["is_uncertain"] or bool(date_uninterpretable_reason)
-                uncertainty_reason = date_uninterpretable_reason or cal_res["uncertainty_reason"]
-                ev_state = EvidenceState.LOW_CONFIDENCE if date_uninterpretable_reason else cal_res["evidence_state"]
 
                 prov = EvidenceProvenance(
                     document_type=doc_type.value,
@@ -812,23 +837,29 @@ class DocumentExtractor:
                     normalized_value=norm_val,
                     confidence=1.0,
                     extraction_method=ExtractionMethod.NATIVE_VECTOR.value,
-                    evidence_state=ev_state,
+                    evidence_state=cal_res["evidence_state"],
                     calibrated_confidence=cal_res["calibrated_confidence"],
                     raw_ocr_token_confidence=None,
                     supporting_tokens_count=len(val.split()),
                     label_detected=True,
                     label_distance_pt=0.0,
                     candidate_count=1,
-                    format_valid=cal_res["format_valid"] and not bool(date_uninterpretable_reason),
+                    format_valid=cal_res["format_valid"],
                     provenance=prov,
-                    is_uncertain=is_uncertain,
-                    uncertainty_reason=uncertainty_reason
+                    is_uncertain=cal_res["is_uncertain"],
+                    uncertainty_reason=cal_res["uncertainty_reason"]
                 )
 
         self._dispatch_type_patterns(doc_type, add_f)
         return fields
 
-    def _parse_fields_ocr(self, ocr_pages: List[PageOCRData], doc_type: DocumentType, file_name: str) -> Dict[str, ExtractedField]:
+    def _parse_fields_ocr(
+        self,
+        ocr_pages: List[PageOCRData],
+        doc_type: DocumentType,
+        file_name: str,
+        ocr_lang: str = "eng",
+    ) -> Dict[str, ExtractedField]:
         fields: Dict[str, ExtractedField] = {}
 
         def search_all_ocr_pages(patterns: List[str]):
@@ -877,7 +908,8 @@ class DocumentExtractor:
                     raw_snippet=snip,
                     extracted_field=field_name,
                     extraction_method=ExtractionMethod.LOCAL_OCR.value,
-                    ocr_confidence=conf
+                    ocr_confidence=conf,
+                    ocr_lang=ocr_lang,
                 )
                 fields[field_name] = ExtractedField(
                     field_name=field_name,
@@ -913,7 +945,13 @@ class DocumentExtractor:
             except Exception:
                 return None
 
-        # Shared Unicode-aware applicant-name label patterns (English, Hindi, Odia)
+        def norm_ident(v):
+            return normalize_indic_digits(v).strip() if v else None
+
+        def norm_ifsc(v):
+            return normalize_indic_digits(v).strip().upper() if v else None
+
+        cert_chars = r"A-Za-z0-9\u0B66-\u0B6F\u0966-\u096F/\-"
         indic_and_applicant_labels = [
             r"(?:आवेदक\s+का\s+नाम|प्रार्थी\s+का\s+नाम|ଆବେଦନକାରୀଙ୍କ\s+ନାମ|ପ୍ରାର୍ଥୀଙ୍କ\s+ନାମ)\s*[:\|\-]?\s*([^\n,;]+)",
             r"\bAPPLICANT\s*[:\|\-]\s*([^\n,;]+)",
@@ -925,7 +963,7 @@ class DocumentExtractor:
             add_field_func("father_name", [r"Son/Daughter\s+of\s+([^,]+),", r"(?:Son/Daughter|Son|Daughter)\s+of\s+([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"(?:S/o|D/o|W/o)\s*(?:of|/o)?\s*[:\|\-]?\s*([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"Father['\s]*s?\s*Name\s*[:\|\-]?(.*)"], normalize_name)
             add_field_func("annual_income", [r"(?:Annual\s+)?(?:Family\s+)?Income\s*\(in\s+figures\)\s*[:\-]?(.*)", r"Annual\s+Family\s+Income\s*\(in\s+figures\)\s*[:\-]?(.*)", r"(?:Total\s+Annual|Annual\s+Family|Total\s+Family|Total|Annual)\s+(?:Family\s+)?Income[^\n:|]*[:\|\-]\s*(.*)", r"Annual\s+Family\s+Income[^\n:]*[:\-]?(.*)", r"(?:Total|Annual)\s+Income\s*[:\|\-]\s*(.*)"], normalize_income)
             add_field_func("issue_date", [r"Issue\s+Date\s*[:\-]?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", r"Date\s+of\s+Issue\s*[:\-]?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", r"(?:Issue\s+Date|Date\s+of\s+Issue|Date)\s*[:\|\-]?\s*([0-9]{1,4}[/\.\-\s]+[A-Za-z0-9]{1,9}[/\.\-\s]+[0-9]{2,4})"], parse_dt)
-            add_field_func("certificate_no", [r"Certificate\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Cert\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
+            add_field_func("certificate_no", [rf"Certificate\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Cert\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
             add_field_func("state", [r"GOVERNMENT\s+OF\s+([^\n]+)", r"State\s+of\s+([^,\n]+)"], lambda s: s.strip().upper() if s else None)
 
         elif doc_type == DocumentType.CASTE_CERT:
@@ -933,7 +971,7 @@ class DocumentExtractor:
             add_field_func("father_name", [r"Son/Daughter\s+of\s+([^,]+),", r"(?:Son/Daughter|Son|Daughter)\s+of\s+([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"(?:S/o|D/o|W/o)\s*(?:of|/o)?\s*[:\|\-]?\s*([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"Father['\s]*s?\s*Name\s*[:\|\-]?(.*)"], normalize_name)
             add_field_func("caste_category", [r"Recognized\s+Category\s*[:\-]?(.*)", r"recognized\s+as\s+a\s+([A-Z/ ]+)\s+under"], lambda s: s.strip().upper() if s else None)
             add_field_func("sub_caste", [r"Sub-Caste[^\n:]*[:\-]?(.*)", r"belongs\s+to\s+the\s+([^\n]+)\s+community"], lambda s: s.strip().upper() if s else None)
-            add_field_func("certificate_no", [r"Certificate\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Cert\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
+            add_field_func("certificate_no", [rf"Certificate\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Cert\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
             add_field_func("issue_date", [r"Issue\s+Date\s*[:\-]?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", r"(?:Issue\s+Date|Date\s+of\s+Issue|Date)\s*[:\|\-]?\s*([0-9]{1,4}[/\.\-\s]+[A-Za-z0-9]{1,9}[/\.\-\s]+[0-9]{2,4})"], parse_dt)
             add_field_func("state", [r"GOVERNMENT\s+OF\s+([^\n]+)", r"State\s+of\s+([^,\n]+)"], lambda s: s.strip().upper() if s else None)
 
@@ -941,20 +979,20 @@ class DocumentExtractor:
             add_field_func("applicant_name", [r"Applicant\s*Full\s*Name\s*[:\|\-]?(.*)", r"certify\s+that\s+([^,]+),", r"Applicant\s*Name\s*[:\|\-]?(.*)", *indic_and_applicant_labels, r"Name\s*[:\|\-]?(.*)"], normalize_name)
             add_field_func("father_name", [r"Father['\s]*s?\s*/\s*Guardian['\s]*s?\s*Name\s*[:\|\-]?(.*)", r"Son/Daughter\s+of\s+([^,]+),", r"(?:Son/Daughter|Son|Daughter)\s+of\s+([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"(?:S/o|D/o|W/o)\s*(?:of|/o)?\s*[:\|\-]?\s*([A-Za-z\s]+?)(?:,|\s+resident|\s+residing|\s+R/o|$)", r"Father['\s]*s?\s*Name\s*[:\|\-]?(.*)"], normalize_name)
             add_field_func("state", [r"Domicile\s+State\s*[:\|\-]?(.*)", r"State\s+of\s+([A-Za-z]+)", r"State\s*[:\|\-]?(.*)"], lambda s: s.strip().upper() if s else None)
-            add_field_func("certificate_no", [r"Certificate\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Cert\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
+            add_field_func("certificate_no", [rf"Certificate\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Cert\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"Certificate\s+(?:No|Number)\s*[:\|\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
             add_field_func("issue_date", [r"Issue\s+Date\s*[:\-]?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", r"(?:Issue\s+Date|Date\s+of\s+Issue|Date)\s*[:\|\-]?\s*([0-9]{1,4}[/\.\-\s]+[A-Za-z0-9]{1,9}[/\.\-\s]+[0-9]{2,4})"], parse_dt)
 
         elif doc_type == DocumentType.MARKSHEET:
             add_field_func("applicant_name", [r"Candidate\s+Name\s*[:\-]?(.*)", r"Applicant\s*Name\s*[:\-]?(.*)", r"Name\s*[:\-]?(.*)"], normalize_name)
             add_field_func("father_name", [r"Father['\s]*s?\s*Name\s*[:\-]?(.*)", r"(?:S/o|D/o|W/o)\s*[:\-]?\s*([A-Za-z\s]+)"], normalize_name)
             add_field_func("dob", [r"Date\s+of\s+Birth\s*[:\-]?(.*)", r"DOB\s*[:\-]?(.*)", r"(?:Date\s+of\s+Birth|DOB)\s*[:\-]?\s*([0-9]{1,4}[/\.\-\s]+[A-Za-z0-9]{1,9}[/\.\-\s]+[0-9]{2,4})"], parse_dt)
-            add_field_func("roll_no", [r"Roll\s+No\s*[:\-]?(.*)"], lambda s: s.strip() if s else None)
+            add_field_func("roll_no", [r"Roll\s+No\s*[:\-]?(.*)"], norm_ident)
             add_field_func("percentage", [r"AGGREGATE\s+RESULT[^\(]*\(([\d.]+)%\)", r"([\d.]+)%"], parse_pct)
 
         elif doc_type == DocumentType.BANK_PASSBOOK:
             add_field_func("applicant_name", [r"Account\s+Holder\s+Name\s*[:\-]?(.*)", r"Holder\s+Name\s*[:\-]?(.*)", r"Applicant\s*Name\s*[:\-]?(.*)"], normalize_name)
-            add_field_func("account_no", [r"Account\s+Number\s*[:\-]?(.*)"], lambda s: s.strip() if s else None)
-            add_field_func("ifsc", [r"Bank\s+IFSC\s+Code\s*[:\-]?(.*)", r"IFSC\s*[:\-]?(.*)"], lambda s: s.strip().upper() if s else None)
+            add_field_func("account_no", [r"Account\s+Number\s*[:\-]?(.*)"], norm_ident)
+            add_field_func("ifsc", [r"Bank\s+IFSC\s+Code\s*[:\-]?(.*)", r"IFSC\s*[:\-]?(.*)"], norm_ifsc)
             add_field_func("dbt_seeded", [r"DBT\s*/\s*Aadhaar\s+Seeding\s*[:\-]?(.*)", r"DBT\s*[:\-]?(.*)"], lambda s: True if s and ("ACTIVE" in s.upper() or "SEEDED" in s.upper()) else False)
 
         elif doc_type == DocumentType.APPLICATION_FORM:
@@ -963,11 +1001,11 @@ class DocumentExtractor:
             add_field_func("dob", [r"Date\s+of\s+Birth\s*\(DOB\)\s*[:\-]?(.*)", r"Date\s+of\s+Birth\s*[:\-]?(.*)", r"DOB\s*[:\-]?(.*)"], parse_dt)
             add_field_func("caste_category", [r"Social\s+Category\s*[:\-]?(.*)"], lambda s: s.strip().upper() if s else None)
             add_field_func("annual_income", [r"Declared\s+Annual\s+Family\s+Income\s*[:\-]?(.*)", r"(?:Total\s+)?(?:Annual\s+)?(?:Family\s+)?Income\s*[:\|\-]\s*(.*)"], normalize_income)
-            add_field_func("income_cert_no", [r"Income\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)", r"(?:Income\s+)?Certificate\s+(?:Reference\s+)?(?:No|Number)\s*[:\|\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
-            add_field_func("caste_cert_no", [r"Caste\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
-            add_field_func("residence_cert_no", [r"Residence\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([A-Za-z0-9/\-]+)"], normalize_cert_number)
-            add_field_func("account_no", [r"Bank\s+Account\s+Number\s*[:\-]?(.*)", r"Account\s+Number\s*[:\-]?(.*)"], lambda s: s.strip() if s else None)
-            add_field_func("ifsc", [r"Bank\s+IFSC\s+Code\s*[:\-]?(.*)", r"IFSC\s*[:\-]?(.*)"], lambda s: s.strip().upper() if s else None)
+            add_field_func("income_cert_no", [rf"Income\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([{cert_chars}]+)", rf"(?:Income\s+)?Certificate\s+(?:Reference\s+)?(?:No|Number)\s*[:\|\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
+            add_field_func("caste_cert_no", [rf"Caste\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
+            add_field_func("residence_cert_no", [rf"Residence\s+Certificate\s+Reference\s+No\s*[:\-]?\s*([{cert_chars}]+)"], normalize_cert_number)
+            add_field_func("account_no", [r"Bank\s+Account\s+Number\s*[:\-]?(.*)", r"Account\s+Number\s*[:\-]?(.*)"], norm_ident)
+            add_field_func("ifsc", [r"Bank\s+IFSC\s+Code\s*[:\-]?(.*)", r"IFSC\s*[:\-]?(.*)"], norm_ifsc)
 
         elif doc_type == DocumentType.AADHAAR:
             add_field_func("applicant_name", [r"Government\s+of\s+India[^\n]*\n\s*([A-Za-z\s]+)", r"Name\s*[:\-]?\s*([A-Za-z\s]+)", r"To\s*[:\-]?\s*([A-Za-z\s]+)", r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)"], normalize_name)

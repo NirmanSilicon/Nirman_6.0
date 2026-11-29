@@ -364,7 +364,7 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
 
         scheme_id_param = params.get("scheme_id")
         if check_mode == "welfare_scheme":
-            scheme_config = _resolve_scheme_config(scheme_id_param)
+            scheme_config = _resolve_scheme_config(scheme_id_param) if scheme_id_param is not None else None
         else:
             from docuready.rules.validator import SchemeConfig
             scheme_config = SchemeConfig(
@@ -629,6 +629,18 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             "result": {
                 "perspective": perspective,
                 "markdown": markdown,
+            },
+        }
+
+    if method == "list_schemes":
+        from docuready.workflow import list_available_schemes
+
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {
+                "schemes": [s.model_dump(mode="json") for s in list_available_schemes()],
             },
         }
 

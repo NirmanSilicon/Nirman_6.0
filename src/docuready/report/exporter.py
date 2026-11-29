@@ -19,7 +19,13 @@ from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field
 
 from docuready.domain.enums import Status
-from docuready.domain.models import AuditResult, DOC_TYPE_LABELS, DocumentType
+from docuready.domain.models import (
+    AuditResult,
+    DEMO_SNAPSHOT_DISCLAIMER_BODY,
+    DEMO_SNAPSHOT_DISCLAIMER_TITLE,
+    DOC_TYPE_LABELS,
+    DocumentType,
+)
 from docuready.report.redact import redact_audit_result_dict, redact_text_pii
 
 _sanitize_message = redact_text_pii
@@ -311,6 +317,9 @@ def generate_readiness_summary_markdown(
 
     md = []
     md.append("# DOCUREADY PRE-SUBMISSION READINESS REPORT")
+    if result.pack_status == "demo_snapshot":
+        md.append(f"**{DEMO_SNAPSHOT_DISCLAIMER_TITLE}**\n")
+        md.append(f"{DEMO_SNAPSHOT_DISCLAIMER_BODY}\n")
     if redact:
         md.append("> *Privacy Notice: This report has been redacted to mask extracted personal snippets and citizen identifiers.*  \n")
     md.append(f"**Packet ID:** `{result.packet_id}`  ")

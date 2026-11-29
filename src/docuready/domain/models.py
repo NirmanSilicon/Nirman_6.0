@@ -38,6 +38,13 @@ DOC_TYPE_LABELS = {
     DocumentType.AADHAAR: "Aadhaar Card"
 }
 
+DEMO_SNAPSHOT_DISCLAIMER_TITLE = "DEMO SNAPSHOT — FY 2024–25 REFERENCE MATERIALS"
+DEMO_SNAPSHOT_DISCLAIMER_BODY = (
+    "This is a historical demonstration based on FY 2024–25 scheme materials. "
+    "It does not represent live application-intake status or determine current eligibility. "
+    "Application dates, availability and current requirements must be confirmed through the latest official Government notifications."
+)
+
 
 class FindingStatus(str, Enum):
     PASS = "PASS"        # Deterministic check passed
@@ -188,6 +195,7 @@ class AuditResult(BaseModel):
     execution_time_ms: float
     timestamp: str
     as_of: Optional[str] = Field(default=None, exclude=True)
+    pack_status: Optional[str] = Field(default=None, exclude=True)
     slot_statuses: List["SlotStatusSummary"] = Field(default_factory=list, exclude=True)
 
     # Excluded from normal V2 models, emitted only by the serializer so the
@@ -260,6 +268,11 @@ class AuditResult(BaseModel):
         data["readiness"] = readiness.value
         data["readiness_score"] = self.readiness_score
         data["summary_counts"] = self.v2_summary_counts
+        if self.pack_status == "demo_snapshot":
+            data["demo_snapshot_disclaimer"] = {
+                "title": DEMO_SNAPSHOT_DISCLAIMER_TITLE,
+                "body": DEMO_SNAPSHOT_DISCLAIMER_BODY,
+            }
         if self.slot_statuses:
             data["slot_statuses"] = [s.model_dump(mode="json") for s in self.slot_statuses]
         if self.as_of is not None:

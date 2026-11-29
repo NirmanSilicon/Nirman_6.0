@@ -5,6 +5,7 @@ Connects file ingestion, field extraction, validation, and document replacement.
 
 from __future__ import annotations
 import os
+import sys
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -13,6 +14,8 @@ from docuready.domain.models import (
     DocumentType, ExtractedDocument, AuditResult, FindingStatus
 )
 from docuready.ingest.extractor import DocumentExtractor, detect_document_type
+from docuready.rules.engine import PackExecutionEngine
+from docuready.rules.loader import PackLoadError
 from docuready.rules.validator import DocuReadyValidator, SchemeConfig
 from docuready.report.redact import get_safe_logger
 from docuready.evidence.duplicate_detector import (
@@ -24,6 +27,17 @@ from docuready.evidence.graph import EvidenceGraph, build_evidence_graph
 
 Tuple_Audit = Tuple[AuditResult, Dict[DocumentType, ExtractedDocument]]
 logger = get_safe_logger("docuready.pipeline")
+
+
+def _resolve_default_pack_dir() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_pack = Path(sys._MEIPASS) / "packs" / "generic.demo"
+        if meipass_pack.is_dir():
+            return meipass_pack
+    return Path(__file__).resolve().parents[2] / "packs" / "generic.demo"
+
+
+_DEFAULT_PACK_DIR = _resolve_default_pack_dir()
 
 
 class AuditPipeline:
@@ -45,6 +59,10 @@ class AuditPipeline:
             raise ValueError(
                 "Conflicting execution modes: cannot combine use_legacy_validator=True with pack or pack_dir"
             )
+        if scheme_config is not None and (pack is not None or pack_dir is not None):
+            raise ValueError(
+                "Conflicting execution modes: cannot combine scheme_config with pack or pack_dir"
+            )
         if pack is not None and pack_dir is not None:
             raise ValueError(
                 "Conflicting pack inputs: provide either pack or pack_dir, not both"
@@ -59,26 +77,33 @@ class AuditPipeline:
 
         self.as_of = effective_as_of
         self.audit_date = effective_as_of
-        self.pack = pack
         self.pack_dir = pack_dir
         self.allow_draft = allow_draft
-        self.use_legacy_validator = bool(use_legacy_validator) if use_legacy_validator is not None else (pack is None and pack_dir is None)
+        use_legacy = (use_legacy_validator is True) or (scheme_config is not None)
+        self.use_legacy_validator = use_legacy
         self.extractor = DocumentExtractor()
-        if not self.use_legacy_validator and (pack is not None or pack_dir is not None):
-            from docuready.rules.engine import PackExecutionEngine
-
-            self.engine: Optional[Any] = PackExecutionEngine(
-                pack if pack is not None else pack_dir,
-                allow_draft=allow_draft,
-            )
-            self.pack = self.engine.pack
-            self.validator: Any = self.engine
-        else:
-            self.engine = None
-            self.validator = DocuReadyValidator(
+        if use_legacy:
+            self.execution_mode = "legacy"
+            self.pack = None
+            self.engine: Optional[PackExecutionEngine] = None
+            self.validator: Any = DocuReadyValidator(
                 scheme_config=scheme_config,
                 as_of=self.as_of,
             )
+        else:
+            self.execution_mode = "pack"
+            if pack is not None:
+                self.engine = PackExecutionEngine(pack, allow_draft=allow_draft)
+            elif pack_dir is not None:
+                self.engine = PackExecutionEngine(pack_dir, allow_draft=allow_draft)
+            else:
+                if not _DEFAULT_PACK_DIR.is_dir():
+                    raise PackLoadError(
+                        f"Default scheme pack directory not found: {_DEFAULT_PACK_DIR}"
+                    )
+                self.engine = PackExecutionEngine(_DEFAULT_PACK_DIR, allow_draft=True)
+            self.pack = self.engine.pack
+            self.validator = self.engine
         self.last_duplicate_report: Optional[DuplicateReport] = None
         self.last_evidence_graph: Optional[EvidenceGraph] = None
 
@@ -120,6 +145,7 @@ class AuditPipeline:
         extracted_docs: Dict[DocumentType, ExtractedDocument] = {}
         all_ingested_docs: List[ExtractedDocument] = []
         slot_collisions: List[Tuple[DocumentType, str, str]] = []
+        slot_files: Dict[DocumentType, List[str]] = {}
 
         def _emit(payload: Dict[str, Any]) -> None:
             if progress_callback is not None:
@@ -146,6 +172,7 @@ class AuditPipeline:
                 })
                 extracted = self.extractor.extract_document(file_path, expected_type=expected_type)
                 target_slot = expected_type or extracted.doc_type
+                slot_files.setdefault(target_slot, []).append(file_name)
                 if target_slot in extracted_docs:
                     prev_name = os.path.basename(extracted_docs[target_slot].file_path)
                     slot_collisions.append((target_slot, prev_name, file_name))
@@ -188,9 +215,19 @@ class AuditPipeline:
         })
         logger.info("Extracted %d documents for packet %s", len(extracted_docs), pid)
         generation_ts = datetime.now().isoformat()
-        audit_result = self.validator.validate_packet(
-            pid, extracted_docs, as_of=effective_as_of, timestamp=generation_ts
-        )
+        duplicate_slots = {k: v for k, v in slot_files.items() if len(v) > 1}
+        if self.execution_mode == "pack" and self.engine is not None:
+            audit_result = self.engine.validate_packet(
+                pid,
+                extracted_docs,
+                as_of=effective_as_of,
+                timestamp=generation_ts,
+                duplicate_slots=duplicate_slots,
+            )
+        else:
+            audit_result = self.validator.validate_packet(
+                pid, extracted_docs, as_of=effective_as_of, timestamp=generation_ts
+            )
         unsupported_requested_type = (
             check_mode == "single_document"
             and isinstance(requested_document_type, str)
