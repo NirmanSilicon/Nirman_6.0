@@ -21,9 +21,6 @@ class EmbryoImageController extends Controller
         $this->storageService = $storageService;
     }
 
-    /**
-     * Handle individual or bulk image upload for a case and day
-     */
     public function upload(Request $request, $caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->firstOrFail();
@@ -88,9 +85,6 @@ class EmbryoImageController extends Controller
             ->with('status', count($uploadedImages) . ' embryo images uploaded successfully.');
     }
 
-    /**
-     * Authenticated and authorized private image stream (supports active and 24h trashed images)
-     */
     public function serve(Request $request, $id)
     {
         $image = EmbryoImage::withTrashed()->with('embryoCase')->findOrFail($id);
@@ -119,9 +113,6 @@ class EmbryoImageController extends Controller
         ]);
     }
 
-    /**
-     * Dedicated Scientific Image Viewer
-     */
     public function view($id)
     {
         $image = EmbryoImage::with(['embryoCase.user', 'annotation', 'annotationVersions.user'])
@@ -135,9 +126,6 @@ class EmbryoImageController extends Controller
         return view('images.view', compact('image'));
     }
 
-    /**
-     * Scientific Image Annotation Editor (Fabric.js workspace)
-     */
     public function editor($id)
     {
         $image = EmbryoImage::with(['embryoCase', 'annotation', 'annotationVersions'])
@@ -151,9 +139,6 @@ class EmbryoImageController extends Controller
         return view('images.editor', compact('image'));
     }
 
-    /**
-     * Save non-destructive annotations (JSON + Flattened preview)
-     */
     public function saveAnnotation(Request $request, $id)
     {
         $image = EmbryoImage::with('embryoCase')->findOrFail($id);
@@ -170,14 +155,12 @@ class EmbryoImageController extends Controller
             'flattened_image' => ['nullable', 'string'], // base64 PNG data
         ]);
 
-        // Save files
         $result = $this->storageService->saveAnnotation(
             $image,
             $request->canvas_json,
             $request->flattened_image
         );
 
-        // Update or create image_annotations
         $annotation = ImageAnnotation::where('image_id', $image->id)->first();
         $nextVersion = $annotation ? ($annotation->version + 1) : 1;
 
@@ -200,7 +183,6 @@ class EmbryoImageController extends Controller
             ]);
         }
 
-        // Add version history record
         AnnotationVersion::create([
             'annotation_id' => $annotation->id,
             'image_id' => $image->id,
@@ -212,7 +194,6 @@ class EmbryoImageController extends Controller
             'created_at' => now(),
         ]);
 
-        // Update image record
         $image->update([
             'has_edit' => true,
             'edited_filename' => $result['edited_filename'],
@@ -234,9 +215,6 @@ class EmbryoImageController extends Controller
         ]);
     }
 
-    /**
-     * Move an embryo image to the 24-hour Trash Bin (non-destructive soft delete)
-     */
     public function destroy($id)
     {
         $image = EmbryoImage::with('embryoCase')->findOrFail($id);
@@ -264,9 +242,6 @@ class EmbryoImageController extends Controller
             ->with('status', "Embryo image {$filename} moved to Trash. It is retained for 24 hours and can be restored.");
     }
 
-    /**
-     * Restore an embryo image from the 24-hour Trash Bin
-     */
     public function restore($id)
     {
         $this->purgeExpiredTrash();
@@ -295,9 +270,6 @@ class EmbryoImageController extends Controller
             ->with('status', "Embryo image {$image->filename} successfully restored from Trash.");
     }
 
-    /**
-     * Permanently delete an embryo image from the Trash Bin
-     */
     public function forceDelete($id)
     {
         $image = EmbryoImage::onlyTrashed()->with(['embryoCase', 'annotation'])->findOrFail($id);
@@ -322,9 +294,6 @@ class EmbryoImageController extends Controller
             ->with('status', "Embryo image {$filename} permanently deleted from laboratory storage.");
     }
 
-    /**
-     * Delete only the edited version (_E) of an embryo image, preserving the raw original
-     */
     public function destroyEdit($id)
     {
         $image = EmbryoImage::with(['embryoCase', 'annotation'])->findOrFail($id);
@@ -368,9 +337,6 @@ class EmbryoImageController extends Controller
             ->with('status', "Edited version for {$image->filename} removed. Original acquisition preserved.");
     }
 
-    /**
-     * Clean up physical files and force delete an EmbryoImage record
-     */
     protected function permanentlyDeleteImage(EmbryoImage $image): void
     {
         $disk = $this->storageService->getPrivateDisk();
@@ -391,9 +357,6 @@ class EmbryoImageController extends Controller
         $image->forceDelete();
     }
 
-    /**
-     * Purge all trashed images older than 24 hours
-     */
     public function purgeExpiredTrash(): void
     {
         $expired = EmbryoImage::onlyTrashed()

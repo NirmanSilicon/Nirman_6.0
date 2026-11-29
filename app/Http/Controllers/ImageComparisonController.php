@@ -30,8 +30,6 @@ class ImageComparisonController extends Controller
         $imageA = $allImages->firstWhere('id', $imageAId);
 
         if (!$imageBId && $imageA) {
-            // Default: if Image A has an edit, compare Original vs Edited!
-            // Else choose second image in the case if available
             $imageB = $allImages->where('id', '!=', $imageA->id)->first() ?? $imageA;
             $imageBId = $imageB?->id;
         } else {

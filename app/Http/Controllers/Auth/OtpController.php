@@ -37,16 +37,21 @@ class OtpController extends Controller
         }
 
         $secret = $this->google2FAService->getOrCreateSecret($user);
-        $otpauthUri = $this->google2FAService->getQrCodeUri($user->email, $secret);
-        $qrCode = $this->google2FAService->getQrCodeDataUri($otpauthUri);
-
         $isFirstSetup = !$user->google2fa_enabled;
+
+        // Only reveal the QR code and key while the account is still being enrolled.
+        $qrCode = null;
+        if ($isFirstSetup) {
+            $otpauthUri = $this->google2FAService->getQrCodeUri($user->email, $secret);
+            $qrCode = $this->google2FAService->getQrCodeDataUri($otpauthUri);
+        }
+
         $debugOtp = config('app.debug') ? $this->google2FAService->getCurrentOtp($secret) : null;
 
         return view('auth.otp_verify', [
             'email' => $user->email,
             'role' => $user->role,
-            'secret' => $secret,
+            'secret' => $isFirstSetup ? $secret : null,
             'qrCode' => $qrCode,
             'isFirstSetup' => $isFirstSetup,
             'debugOtp' => $debugOtp,
@@ -96,7 +101,6 @@ class OtpController extends Controller
             $user->save();
         }
 
-        // Complete authentication
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->forget('pending_auth');
@@ -128,11 +132,24 @@ class OtpController extends Controller
         }
 
         $user = User::find($pending['user_id']);
-        if ($user) {
-            $user->google2fa_secret = $this->google2FAService->generateSecretKey(16);
-            $user->google2fa_enabled = false;
-            $user->save();
+        if (!$user) {
+            return redirect()->route('login');
         }
+
+        // An enrolled key can only be reset by an administrator.
+        if ($user->google2fa_enabled) {
+            ActivityLog::record($user->id, 'google2fa_reset_blocked', null, [
+                'ip' => $request->ip(),
+                'role' => $user->role,
+            ]);
+
+            return redirect()->route('auth.otp.show')->withErrors([
+                'otp' => 'Your authenticator is already set up. Ask the administrator to reset it.',
+            ]);
+        }
+
+        $user->google2fa_secret = $this->google2FAService->generateSecretKey(16);
+        $user->save();
 
         return redirect()->route('auth.otp.show')->with('status', 'A new Google Authenticator key and QR code have been generated.');
     }

@@ -47,7 +47,6 @@ class EmbryologistManagementController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        // Generate unique cryptographically random Special Key
         $plainSpecialKey = 'EMB-' . strtoupper(Str::random(4)) . '-' . strtoupper(Str::random(4));
 
         $embryologist = User::create([
@@ -126,7 +125,6 @@ class EmbryologistManagementController extends Controller
     {
         $embryologist = User::where('role', 'embryologist')->findOrFail($id);
 
-        // Mark existing key revoked in history if present
         if ($embryologist->special_key_hash) {
             SpecialKeyHistory::where('user_id', $embryologist->id)
                 ->whereNull('revoked_at')

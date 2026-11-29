@@ -16,7 +16,6 @@ class BackupController extends Controller
     {
         $backupLogs = BackupLog::latest('id')->paginate(15);
 
-        // Storage statistics
         $privatePath = storage_path('app/private/embryos');
         $totalStorageBytes = 0;
         $totalFiles = 0;
@@ -68,16 +67,14 @@ class BackupController extends Controller
             return back()->with('error', 'Backup initiation failed.');
         }
 
-        // 1. Include Database
         if ($backupType === 'database' || $backupType === 'full') {
             $dbConnection = config('database.default');
             if ($dbConnection === 'sqlite') {
-                $sqlitePath = database_path('database.sqlite');
+                $sqlitePath = config('database.connections.sqlite.database');
                 if (file_exists($sqlitePath)) {
                     $zip->addFile($sqlitePath, 'database/database.sqlite');
                 }
             } else {
-                // MySQL Export
                 $sqlDump = "-- EmbryoCase MySQL Backup\n-- Generated at: " . now()->toIso8601String() . "\n\n";
                 $tables = DB::select('SHOW TABLES');
                 $key = "Tables_in_" . config('database.connections.mysql.database');
@@ -105,10 +102,10 @@ class BackupController extends Controller
             }
         }
 
-        // 2. Include Private Image Repository
         if ($backupType === 'images' || $backupType === 'full') {
-            $embryosPath = storage_path('app/private/embryos');
-            if (file_exists($embryosPath)) {
+            // Images live on the local disk under private/embryos (see ImageStorageService).
+            $embryosPath = realpath(Storage::disk('local')->path('private/embryos'));
+            if ($embryosPath && file_exists($embryosPath)) {
                 $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($embryosPath, \FilesystemIterator::SKIP_DOTS));
                 foreach ($files as $file) {
                     if ($file->isFile()) {
@@ -121,7 +118,6 @@ class BackupController extends Controller
             }
         }
 
-        // 3. Manifest
         $manifest = [
             'application' => 'EmbryoCase',
             'version' => '1.0.0',

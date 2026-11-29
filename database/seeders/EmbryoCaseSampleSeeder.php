@@ -22,7 +22,6 @@ class EmbryoCaseSampleSeeder extends Seeder
     {
         $storageService = app(ImageStorageService::class);
 
-        // 1. Admin: Demo Admin
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [
@@ -35,7 +34,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             ]
         );
 
-        // Update if already exists to ensure exact match
         $admin->update([
             'name' => 'Demo Admin',
             'password' => Hash::make('ChangeMe@123'),
@@ -52,7 +50,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             'created_at' => now(),
         ]);
 
-        // 2. User (Embryologist): Demo Embryologist
         $user = User::firstOrCreate(
             ['email' => 'embryologist@example.com'],
             [
@@ -66,7 +63,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             ]
         );
 
-        // Update if already exists
         $user->update([
             'name' => 'Demo Embryologist',
             'password' => Hash::make('ChangeMe@123'),
@@ -84,7 +80,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             'created_at' => now(),
         ]);
 
-        // 3. User (Embryologist): Second Embryologist
         $secondUser = User::firstOrCreate(
             ['email' => 'embryologist2@example.com'],
             [
@@ -115,10 +110,8 @@ class EmbryoCaseSampleSeeder extends Seeder
             'created_at' => now(),
         ]);
 
-        // Keep strictly ONLY these 3 users
         User::whereNotIn('id', [$admin->id, $user->id, $secondUser->id])->delete();
 
-        // 4. Clinical Cases under the demo embryologist's management
         $case1 = EmbryoCase::firstOrCreate(
             ['case_id' => 'EMB-2026-0001'],
             [
@@ -136,7 +129,6 @@ class EmbryoCaseSampleSeeder extends Seeder
         );
         $case1->update(['user_id' => $user->id]);
 
-        // Generate microscopy sample images for Case 1 across Days 1 to 5
         for ($d = 1; $d <= 5; $d++) {
             $storageService->ensureDayDirectory($case1->case_id, $d);
 
@@ -224,7 +216,6 @@ class EmbryoCaseSampleSeeder extends Seeder
                 );
                 $imageModel->update(['user_id' => $user->id]);
 
-                // Day 3 sample annotation
                 if ($d === 3 && $t === '09-00-00' && !$imageModel->has_edit) {
                     $editedFilename = '09-00-00_E.png';
                     $editedRelPath = "private/embryos/{$case1->case_id}/Day_3/{$editedFilename}";
@@ -309,7 +300,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             }
         }
 
-        // Sample observations
         Observation::firstOrCreate(
             ['case_id' => $case1->id, 'title' => 'Day 1 Cleavage Assessment'],
             [
@@ -328,7 +318,6 @@ class EmbryoCaseSampleSeeder extends Seeder
             ]
         );
 
-        // 4. Sample Case 2: EMB-2026-0002
         $case2 = EmbryoCase::firstOrCreate(
             ['case_id' => 'EMB-2026-0002'],
             [

@@ -76,7 +76,6 @@ class AdminAuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        // Store pending credentials in session for Google Authenticator verification
         $request->session()->put('pending_auth', [
             'user_id' => $admin->id,
             'email' => $admin->email,

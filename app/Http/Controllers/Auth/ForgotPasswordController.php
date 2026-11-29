@@ -40,7 +40,6 @@ class ForgotPasswordController extends Controller
         if ($user) {
             $result = $this->otpService->generateAndSend($email, 'password_reset', $user);
 
-            // Store email in session for the reset workflow
             $request->session()->put('password_reset_email', $email);
 
             return redirect()->route('password.verify.show')
@@ -80,7 +79,6 @@ class ForgotPasswordController extends Controller
             return back()->withErrors(['otp' => $result['message']]);
         }
 
-        // OTP verified successfully; allow setting new password
         $request->session()->put('password_reset_verified_email', $email);
 
         return redirect()->route('password.reset.new.show');

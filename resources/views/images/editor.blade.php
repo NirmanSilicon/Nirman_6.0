@@ -281,18 +281,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const canvasZoomOutBtn = document.getElementById('canvasZoomOutBtn');
     const canvasZoomResetBtn = document.getElementById('canvasZoomResetBtn');
 
-    // History stacks for Undo / Redo
     let historyStack = [];
     let redoStack = [];
     let isHistoryLocked = false;
 
-    // Initialize Fabric Canvas
     const canvas = new fabric.Canvas('fabricCanvas', {
         selection: true,
         preserveObjectStacking: true,
     });
 
-    // Load Background Image
     fabric.Image.fromURL(originalImageUrl, function(img) {
         // Set canvas dimensions equal to original image dimensions for 1:1 scientific accuracy
         const origWidth = img.width;
@@ -301,7 +298,6 @@ document.addEventListener('DOMContentLoaded', function() {
         canvas.setWidth(origWidth);
         canvas.setHeight(origHeight);
 
-        // Make background image fixed, unselectable and non-interactive
         img.set({
             originX: 'left',
             originY: 'top',
@@ -311,7 +307,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
 
-        // Restore previous annotations if available
         if (existingJson && existingJson.objects) {
             canvas.loadFromDatalessJSON(existingJson, function() {
                 canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
@@ -351,7 +346,6 @@ document.addEventListener('DOMContentLoaded', function() {
     canvasZoomOutBtn.addEventListener('click', () => setZoom(canvasScale - 0.15));
     canvasZoomResetBtn.addEventListener('click', () => setZoom(1.0));
 
-    // Color Swatches
     swatches.forEach(swatch => {
         swatch.addEventListener('click', function() {
             swatches.forEach(s => s.classList.remove('active'));
@@ -408,7 +402,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Tools Switching
     const toolButtons = [
         { el: toolSelect, name: 'select' },
         { el: toolPen, name: 'pen' },
@@ -442,7 +435,6 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (name === 'brush') {
             canvas.isDrawingMode = true;
             canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
-            // Semi-transparent clinical highlighter
             canvas.freeDrawingBrush.color = currentColor;
             canvas.freeDrawingBrush.width = currentStrokeWidth * 3;
         }
@@ -454,7 +446,6 @@ document.addEventListener('DOMContentLoaded', function() {
         b.el.addEventListener('click', () => setTool(b.name));
     });
 
-    // Drawing shapes interaction
     let isDrawingShape = false;
     let shapeOriginX = 0;
     let shapeOriginY = 0;
@@ -563,7 +554,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     canvas.on('mouse:up', function(o) {
         if (isDrawingShape && activeShape) {
-            // If Arrow, add arrowhead
             if (currentTool === 'arrow') {
                 const pointer = canvas.getPointer(o.e);
                 const x1 = shapeOriginX;
@@ -571,7 +561,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 const x2 = pointer.x;
                 const y2 = pointer.y;
 
-                // Calculate angle for arrow head
                 const angle = Math.atan2(y2 - y1, x2 - x1);
                 const headLen = Math.max(12, currentStrokeWidth * 4);
 
@@ -588,7 +577,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     selectable: false,
                 });
 
-                // Group the line and arrowhead together
                 canvas.remove(activeShape);
                 const arrowLine = new fabric.Line([x1, y1, x2, y2], {
                     stroke: currentColor,
@@ -610,7 +598,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // History Save / Undo / Redo
     function saveState() {
         if (isHistoryLocked) return;
         const json = JSON.stringify(canvas.toJSON(['selectable']));
@@ -668,7 +655,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Keyboard Shortcuts
     window.addEventListener('keydown', function(e) {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
@@ -692,15 +678,12 @@ document.addEventListener('DOMContentLoaded', function() {
         else if (e.key === 't') setTool('text');
     });
 
-    // Save Annotations to Backend
     saveBtn.addEventListener('click', function() {
         saveBtn.disabled = true;
         saveBtn.innerText = 'SAVING & FLATTENING...';
 
-        // 1. Vector JSON representing full Fabric.js state
         const vectorJson = JSON.stringify(canvas.toJSON());
 
-        // 2. Export full resolution flattened PNG preview
         // Temporarily reset canvas zoom to 1.0 to export at full original image resolution
         const origZoom = canvas.getZoom();
         canvas.setZoom(1.0);
@@ -715,7 +698,6 @@ document.addEventListener('DOMContentLoaded', function() {
             multiplier: 1.0,
         });
 
-        // Restore viewer zoom
         canvas.setZoom(origZoom);
         canvas.setDimensions({
             width: canvas.getWidth() * origZoom,

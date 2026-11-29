@@ -18,20 +18,15 @@ class EmbryoCaseController extends Controller
         $this->storageService = $storageService;
     }
 
-    /**
-     * Case repository listing
-     */
     public function index(Request $request)
     {
         $user = Auth::user();
         $query = EmbryoCase::with(['user', 'images']);
 
-        // Embryologists can only access their authorized cases
         if ($user->isEmbryologist()) {
             $query->where('user_id', $user->id);
         }
 
-        // Filters
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {
@@ -61,18 +56,12 @@ class EmbryoCaseController extends Controller
         return view($viewName, compact('cases', 'embryologists'));
     }
 
-    /**
-     * Form to create a new embryo case
-     */
     public function create()
     {
         $caseId = EmbryoCase::generateCaseId();
         return view('cases.create', compact('caseId'));
     }
 
-    /**
-     * Store new embryo case in database and initialize storage
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -107,7 +96,6 @@ class EmbryoCaseController extends Controller
             'user_id' => auth()->id(),
         ]);
 
-        // Automatically initialize private directories Day 1 to Day 6
         for ($d = 1; $d <= 6; $d++) {
             $this->storageService->ensureDayDirectory($case->case_id, $d);
         }
@@ -120,9 +108,6 @@ class EmbryoCaseController extends Controller
         return redirect()->route('cases.show', $case->case_id)->with('status', "Embryo Case {$case->case_id} successfully created.");
     }
 
-    /**
-     * View detailed case record (Folder View / Timeline View)
-     */
     public function show($caseId, Request $request)
     {
         $case = EmbryoCase::where('case_id', $caseId)
@@ -131,7 +116,6 @@ class EmbryoCaseController extends Controller
             }, 'observations.user'])
             ->firstOrFail();
 
-        // Check authorization
         $user = Auth::user();
         if ($user->isEmbryologist() && $case->user_id !== $user->id) {
             abort(403, 'Unauthorized access to this embryo case.');
@@ -154,9 +138,6 @@ class EmbryoCaseController extends Controller
         return view('cases.show', compact('case', 'viewMode', 'activeDay', 'dayImages', 'trashedImages', 'isTodayMissing', 'todayDay'));
     }
 
-    /**
-     * Edit case metadata form
-     */
     public function edit($caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->firstOrFail();
@@ -169,9 +150,6 @@ class EmbryoCaseController extends Controller
         return view('cases.edit', compact('case'));
     }
 
-    /**
-     * Update case metadata
-     */
     public function update(Request $request, $caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->firstOrFail();
@@ -210,9 +188,6 @@ class EmbryoCaseController extends Controller
         return redirect()->route('cases.show', $case->case_id)->with('status', "Case {$case->case_id} metadata updated successfully.");
     }
 
-    /**
-     * Dynamically add another day (e.g. Day 7+)
-     */
     public function addDay($caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->firstOrFail();
@@ -233,9 +208,6 @@ class EmbryoCaseController extends Controller
             ->with('status', "Day {$newDay} section added to {$case->case_id}.");
     }
 
-    /**
-     * Delete a development day and all associated embryo microscopy images
-     */
     public function deleteDay(Request $request, $caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->firstOrFail();
@@ -253,8 +225,7 @@ class EmbryoCaseController extends Controller
             $targetDay = $case->total_days;
         }
 
-        // 1. Delete all images belonging to this case for $targetDay
-        $imagesToDelete = $case->images()->where('day_number', $targetDay)->get();
+        $imagesToDelete = $case->images()->withTrashed()->where('day_number', $targetDay)->get();
         $disk = $this->storageService->getPrivateDisk();
 
         foreach ($imagesToDelete as $img) {
@@ -271,30 +242,38 @@ class EmbryoCaseController extends Controller
                 $img->annotation->versions()->delete();
                 $img->annotation->delete();
             }
-            $img->delete();
+            // The files are gone, so the row must not linger in trash.
+            $img->forceDelete();
         }
 
-        // 2. Delete storage day directory
         $dayDir = "private/embryos/{$case->case_id}/Day_{$targetDay}";
         if ($disk->exists($dayDir)) {
             $disk->deleteDirectory($dayDir);
         }
 
-        // 3. If targetDay < total_days, shift subsequent days down by 1
         if ($targetDay < $case->total_days) {
             for ($d = $targetDay + 1; $d <= $case->total_days; $d++) {
                 $newD = $d - 1;
-                $case->images()->where('day_number', $d)->update(['day_number' => $newD]);
-
                 $oldDir = "private/embryos/{$case->case_id}/Day_{$d}";
                 $newDir = "private/embryos/{$case->case_id}/Day_{$newD}";
+
+                // Move each image (trashed ones too) and point its stored paths at the new folder.
+                foreach ($case->images()->withTrashed()->where('day_number', $d)->get() as $img) {
+                    $img->day_number = $newD;
+                    foreach (['storage_path', 'edited_storage_path', 'annotation_json_path'] as $field) {
+                        if ($img->{$field} && str_starts_with($img->{$field}, $oldDir . '/')) {
+                            $img->{$field} = $newDir . substr($img->{$field}, strlen($oldDir));
+                        }
+                    }
+                    $img->save();
+                }
+
                 if ($disk->exists($oldDir)) {
                     @rename($disk->path($oldDir), $disk->path($newDir));
                 }
             }
         }
 
-        // 4. Decrement total_days
         $newTotalDays = $case->total_days - 1;
         $case->update(['total_days' => $newTotalDays]);
 
@@ -310,9 +289,6 @@ class EmbryoCaseController extends Controller
             ->with('status', "Day {$targetDay} and all associated embryo images have been successfully deleted.");
     }
 
-    /**
-     * Export embryo case to ZIP archive
-     */
     public function export($caseId)
     {
         $case = EmbryoCase::where('case_id', $caseId)->with(['images', 'observations.user'])->firstOrFail();

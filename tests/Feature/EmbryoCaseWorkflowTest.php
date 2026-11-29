@@ -583,7 +583,237 @@ class EmbryoCaseWorkflowTest extends TestCase
 
         $response->assertStatus(302);
         $this->assertEquals(5, $case->fresh()->total_days);
-        $this->assertSoftDeleted('embryo_images', ['id' => $img->id]);
+        $this->assertDatabaseMissing('embryo_images', ['id' => $img->id]);
+    }
+
+    public function test_enrolled_user_does_not_see_qr_code_or_secret(): void
+    {
+        $user = User::create([
+            'name' => 'Demo Embryologist',
+            'email' => 'embryologist@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'special_key_hash' => Hash::make('DEMO-KEY-0001'),
+            'google2fa_secret' => 'JBSWY3DPEHPK3PXP',
+            'google2fa_enabled' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->withSession([
+            'pending_auth' => ['user_id' => $user->id, 'email' => $user->email, 'role' => $user->role],
+        ])->get(route('auth.otp.show'));
+
+        $response->assertStatus(200);
+        $response->assertDontSee('data:image/svg+xml');
+        $response->assertDontSee('JBSW Y3DP');
+        $response->assertDontSee('Reset &amp; New QR Code', false);
+    }
+
+    public function test_enrolled_user_cannot_reset_2fa_secret_from_login(): void
+    {
+        $user = User::create([
+            'name' => 'Demo Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'admin',
+            'status' => 'active',
+            'google2fa_secret' => 'JBSWY3DPEHPK3PXP',
+            'google2fa_enabled' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->withSession([
+            'pending_auth' => ['user_id' => $user->id, 'email' => $user->email, 'role' => $user->role],
+        ])->post(route('auth.otp.resend'));
+
+        $response->assertRedirect(route('auth.otp.show'));
+        $response->assertSessionHasErrors('otp');
+
+        $user->refresh();
+        $this->assertSame('JBSWY3DPEHPK3PXP', $user->google2fa_secret);
+        $this->assertTrue((bool) $user->google2fa_enabled);
+    }
+
+    public function test_deleting_middle_day_updates_paths_of_later_images(): void
+    {
+        $admin = User::create([
+            'name' => 'System Admin',
+            'email' => 'admin.test@embryocase.lab',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($admin);
+
+        $case = EmbryoCase::create([
+            'case_id' => 'EMB-2026-0007',
+            'embryo_number' => 'E-007',
+            'father_name' => 'Father',
+            'mother_name' => 'Mother',
+            'collection_date' => '2026-11-01',
+            'collection_time' => '09:00:00',
+            'total_days' => 3,
+            'status' => 'in_progress',
+            'user_id' => $admin->id,
+        ]);
+
+        $dir = "private/embryos/{$case->case_id}/Day_3";
+        Storage::disk('local')->putFileAs($dir, UploadedFile::fake()->image('12-00-00.png', 100, 100), '12-00-00.png');
+        Storage::disk('local')->put("{$dir}/12-00-00_E.png", 'edited');
+        Storage::disk('local')->put("{$dir}/12-00-00.json", '{}');
+
+        $img = EmbryoImage::create([
+            'case_id' => $case->id,
+            'user_id' => $admin->id,
+            'day_number' => 3,
+            'filename' => '12-00-00.png',
+            'original_name' => '12-00-00.png',
+            'storage_path' => "{$dir}/12-00-00.png",
+            'edited_storage_path' => "{$dir}/12-00-00_E.png",
+            'annotation_json_path' => "{$dir}/12-00-00.json",
+            'capture_time' => '12:00:00',
+            'file_size' => 512,
+            'mime_type' => 'image/png',
+            'has_edit' => true,
+        ]);
+
+        $this->delete(route('cases.delete-day', $case->case_id), ['day_number' => 2])->assertStatus(302);
+
+        $img->refresh();
+        $newDir = "private/embryos/{$case->case_id}/Day_2";
+        $this->assertEquals(2, $img->day_number);
+        $this->assertEquals("{$newDir}/12-00-00.png", $img->storage_path);
+        $this->assertEquals("{$newDir}/12-00-00_E.png", $img->edited_storage_path);
+        $this->assertEquals("{$newDir}/12-00-00.json", $img->annotation_json_path);
+        Storage::disk('local')->assertExists($img->storage_path);
+    }
+
+    public function test_images_backup_includes_stored_embryo_images(): void
+    {
+        $admin = User::create([
+            'name' => 'System Admin',
+            'email' => 'admin.test@embryocase.lab',
+            'password' => Hash::make('AdminPass123!'),
+            'role' => 'admin',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        Storage::disk('local')->put('private/embryos/EMB-2026-0009/Day_1/09-00-00.png', 'png-bytes');
+
+        $this->actingAs($admin)
+            ->post(route('admin.backups.create'), ['backup_type' => 'images'])
+            ->assertSessionHas('status');
+
+        $log = \App\Models\BackupLog::latest('id')->firstOrFail();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open(storage_path('app/backups/' . $log->filename)) === true);
+        $this->assertNotFalse($zip->locateName('embryos/EMB-2026-0009/Day_1/09-00-00.png'));
+        $zip->close();
+        @unlink(storage_path('app/backups/' . $log->filename));
+    }
+
+    public function test_missing_pages_use_branded_error_view(): void
+    {
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get('/cases/EMB-9999-9999')
+            ->assertStatus(404)
+            ->assertSee('EMBRYOCASE')
+            ->assertSee('Not Found');
+
+        $this->get('/admin/dashboard')
+            ->assertStatus(403)
+            ->assertSee('Access Denied');
+    }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get(route('login'))
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'same-origin');
+
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $cacheControl = $this->actingAs($user)->get(route('embryologist.dashboard'))
+            ->assertStatus(200)
+            ->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+    }
+
+    public function test_authenticator_code_attempts_are_rate_limited(): void
+    {
+        $user = User::create([
+            'name' => 'Demo Admin',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'admin',
+            'status' => 'active',
+            'google2fa_secret' => 'JBSWY3DPEHPK3PXP',
+            'google2fa_enabled' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $session = ['pending_auth' => ['user_id' => $user->id, 'email' => $user->email, 'role' => $user->role]];
+
+        for ($i = 0; $i < 6; $i++) {
+            $this->withSession($session)->post(route('auth.otp.verify'), ['otp' => '000000'])
+                ->assertSessionHasErrors('otp');
+        }
+
+        $this->withSession($session)->post(route('auth.otp.verify'), ['otp' => '000000'])
+            ->assertStatus(429);
+        $this->assertGuest();
+    }
+
+    public function test_validation_errors_are_shown_on_case_page(): void
+    {
+        $user = User::create([
+            'name' => 'Second Embryologist',
+            'email' => 'embryologist2@example.com',
+            'password' => Hash::make('ChangeMe@123'),
+            'role' => 'embryologist',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $case = EmbryoCase::create([
+            'case_id' => 'EMB-2026-0010',
+            'embryo_number' => 'E-010',
+            'father_name' => 'Father',
+            'mother_name' => 'Mother',
+            'collection_date' => '2026-11-01',
+            'collection_time' => '09:00:00',
+            'total_days' => 1,
+            'status' => 'in_progress',
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('cases.show', $case->case_id))
+            ->post(route('cases.observations.store', $case->case_id), [])
+            ->assertRedirect(route('cases.show', $case->case_id));
+
+        $this->get(route('cases.show', $case->case_id))
+            ->assertSee('The title field is required.');
     }
 }
 

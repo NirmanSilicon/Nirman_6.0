@@ -77,9 +77,6 @@ class EmbryologistAuthController extends Controller
         return redirect()->route('login.reset');
     }
 
-    /**
-     * Step 1: Validate Name matches active embryologist records.
-     */
     protected function handleStepOne(Request $request)
     {
         $request->validate([
@@ -128,9 +125,6 @@ class EmbryologistAuthController extends Controller
         return redirect()->route('login');
     }
 
-    /**
-     * Step 2: Validate Secret Key matches for the authenticated name.
-     */
     protected function handleStepTwo(Request $request)
     {
         $request->validate([
@@ -187,9 +181,6 @@ class EmbryologistAuthController extends Controller
         return redirect()->route('login');
     }
 
-    /**
-     * Step 3: Validate Email matches the account, then dispatch OTP.
-     */
     protected function handleStepThree(Request $request)
     {
         $request->validate([
@@ -237,7 +228,6 @@ class EmbryologistAuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        // Clean up step session
         $request->session()->forget([
             'embryo_auth_step',
             'embryo_auth_name',
@@ -245,7 +235,6 @@ class EmbryologistAuthController extends Controller
             'embryo_auth_candidates',
         ]);
 
-        // Store pending auth for Google Authenticator verification
         $request->session()->put('pending_auth', [
             'user_id' => $user->id,
             'email' => $user->email,
@@ -255,9 +244,6 @@ class EmbryologistAuthController extends Controller
         return redirect()->route('auth.otp.show');
     }
 
-    /**
-     * Fallback for direct all-in-one submissions (e.g. legacy/automated calls).
-     */
     protected function handleAllInOneSubmission(Request $request)
     {
         $request->validate([
