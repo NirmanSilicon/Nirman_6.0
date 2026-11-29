@@ -23,3 +23,18 @@
   - `apps/desktop` `tsc --noEmit`: `0` errors; `npm test`: `38 passed, 0 failed`.
 - **Push Destination:** `https://github.com/Smarak-padhi/Nirman_6.0.git` -> `Smarak`.
 - **Remaining Blockers:** `C-LIC-01` (PyMuPDF AGPLv3), CI verification, Windows packaging & clean-machine qualification, and Akriti/Susmita independent review.
+
+## Loop 3 — 2026-11-29T05:40–05:56 IST (End-to-End Cohesion, Parallel Enhancements & Release Qualification)
+- **Objective:** Build and integrate Real Evidence Explorer navigation, Multi-Applicant Batch Workspace, Scheme Governance & Rule Versioning, 3-Perspective Readiness Reporting (+ sidecar RPC `export_perspective_report`), and Indic OCR Evaluation Harness.
+- **Files / Areas Changed:**
+  - `apps/desktop/src/renderer/components/EvidenceExplorerPanel.tsx`, `apps/desktop/src/renderer/components/ResultsExperience.tsx`, `apps/desktop/tests/evidenceExplorer.test.ts`
+  - `src/docuready/ingest/packet_workspace.py`, `tests/test_packet_workspace.py`
+  - `src/docuready/rules/governance.py`, `tests/test_scheme_governance.py`
+  - `src/docuready/report/readiness_report.py`, `sidecar/docuready_sidecar.py`, `tests/test_readiness_report.py`
+  - `src/docuready/evidence/indic_eval.py`, `tests/test_indic_eval.py`
+  - Loop 3 reports: `DOCUREADY_LOOP3_{BASELINE_AUDIT,PARALLEL_SPRINT_REPORT,IMPLEMENTED_FEATURES,ARCHITECTURE_UPDATE,AGENT_OWNERSHIP,TEST_REPORT,SECURITY_AND_PRIVACY_REPORT,KNOWN_ISSUES_AND_BLOCKERS,RELEASE_READINESS}.md`
+- **Tests & Results:**
+  - `python -m pytest -q --tb=short`: `1,098 passed, 16 skipped, 3 failed` (only the 3 unbuilt-packaging checks in `test_loop09_release_integrity.py` and `test_loop10_demo_reliability.py`; 0 source/logic failures).
+  - `apps/desktop` `npx tsc --noEmit`: `0` errors; `npm test`: `52 passed, 0 failed, 0 skipped`.
+- **Push Destination:** `https://github.com/Smarak-padhi/Nirman_6.0.git` -> `Smarak`.
+- **Remaining Blockers:** `C-LIC-01` (`pymupdf==2.1` AGPLv3), Windows packaging in `Nirman_6.0`, and clean-machine Windows VM qualification.

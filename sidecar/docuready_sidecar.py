@@ -569,6 +569,45 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             },
         }
 
+    if method == "export_perspective_report":
+        from docuready.report.readiness_report import (
+            render_applicant_report,
+            render_reviewer_report,
+            render_technical_report,
+        )
+
+        perspective = str(params.get("perspective") or "applicant").strip().lower()
+        summary = params.get("summary")
+        if not isinstance(summary, dict):
+            raise ValueError("summary dict is required for export_perspective_report.")
+        if perspective == "applicant":
+            markdown = render_applicant_report(summary)
+        elif perspective == "reviewer":
+            public_audit = params.get("public_audit")
+            if not isinstance(public_audit, dict):
+                raise ValueError("public_audit dict is required for reviewer perspective.")
+            corrections = params.get("corrections")
+            if corrections is not None and not isinstance(corrections, list):
+                raise ValueError("corrections must be a list when provided.")
+            markdown = render_reviewer_report(summary, public_audit, corrections=corrections)
+        elif perspective == "technical":
+            diagnostics = params.get("diagnostics")
+            if diagnostics is not None and not isinstance(diagnostics, dict):
+                raise ValueError("diagnostics must be a dict when provided.")
+            markdown = render_technical_report(summary, diagnostics=diagnostics)
+        else:
+            raise ValueError(f"Unsupported report perspective: {perspective}")
+
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {
+                "perspective": perspective,
+                "markdown": markdown,
+            },
+        }
+
     raise ValueError("Unsupported sidecar method.")
 
 

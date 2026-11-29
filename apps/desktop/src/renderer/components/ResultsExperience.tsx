@@ -676,6 +676,16 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
           <EvidenceExplorerPanel
             finding={auditResult.findings.find((f) => f.rule_id === exploredRuleId) || auditResult.findings[0] || null}
             corrections={humanCorrections}
+            findingIndex={Math.max(0, auditResult.findings.findIndex((f) => f.rule_id === (exploredRuleId || auditResult.findings[0]?.rule_id)))}
+            totalFindings={auditResult.findings.length}
+            onPrevFinding={() => {
+              const idx = Math.max(0, auditResult.findings.findIndex((f) => f.rule_id === (exploredRuleId || auditResult.findings[0]?.rule_id)));
+              if (idx > 0) setExploredRuleId(auditResult.findings[idx - 1].rule_id);
+            }}
+            onNextFinding={() => {
+              const idx = Math.max(0, auditResult.findings.findIndex((f) => f.rule_id === (exploredRuleId || auditResult.findings[0]?.rule_id)));
+              if (idx < auditResult.findings.length - 1) setExploredRuleId(auditResult.findings[idx + 1].rule_id);
+            }}
             onInspectEvidence={(ruleId, ev: EvidenceProvenanceDTO) => {
               const matched = evidenceItems.find(
                 (item) => item.ruleId === ruleId && item.documentType === ev.document_type
