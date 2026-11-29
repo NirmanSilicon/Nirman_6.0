@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 const destinations = [
   { name: "Playground", href: "/playground", detail: "Upload a document and compare the same task with protection off and on." },
   { name: "Web scraper", href: "/web-scraper", detail: "Inspect sample sites and follow scraper sessions in the token tracker." },
-  { name: "Sandbox", href: "/sandbox", detail: "Explore the environment where agent tools act on local demonstration data." },
   { name: "Audit", href: "/dashboard", detail: "Inspect the evidence behind the agent’s decisions." },
 ];
 

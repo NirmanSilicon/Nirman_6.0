@@ -18,7 +18,6 @@ from sentinel_sandbox.api import create_sandbox_router
 
 BASE_DIR = Path(__file__).resolve().parent
 PLAYGROUND_HTML = BASE_DIR / "ui" / "playground.html"
-SANDBOX_HTML = BASE_DIR / "ui" / "sandbox.html"
 DASHBOARD_HTML = BASE_DIR / "ui" / "dashboard.html"
 
 
@@ -59,10 +58,6 @@ def create_app(*, profile: str = "sandbox", db_path: str = ":memory:") -> FastAP
         @app.get("/", response_class=HTMLResponse)
         def home_playground() -> HTMLResponse:
             return HTMLResponse(content=PLAYGROUND_HTML.read_text(encoding="utf-8"))
-
-        @app.get("/sandbox", response_class=HTMLResponse)
-        def sandbox_legacy_page() -> HTMLResponse:
-            return HTMLResponse(content=SANDBOX_HTML.read_text(encoding="utf-8"))
     else:
         @app.get("/", response_class=HTMLResponse)
         def prod_root() -> HTMLResponse:
