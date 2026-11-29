@@ -1,47 +1,34 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import { VitePWA } from "vite-plugin-pwa";
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+const api = { '/api': 'http://localhost:8080' }
 
 export default defineConfig({
+  server: { proxy: api },
+  preview: { proxy: api },
   plugins: [
     react(),
-    tailwindcss(),
     VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: ["icon.svg"],
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: "Ouroboros — PCB value & recovery",
-        short_name: "Ouroboros",
-        description: "One phone photo in → value and next step out.",
-        theme_color: "#0e0d0c",
-        background_color: "#fff7f0",
-        display: "standalone",
-        start_url: "/",
+        name: 'OuroBoros – Scan. Value. Reuse.',
+        short_name: 'OuroBoros',
+        description: 'Scan an old circuit board and see what is on it, what it is worth and what to do with it.',
+        theme_color: '#0d0b0a',
+        background_color: '#0d0b0a',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: '/',
+        scope: '/',
         icons: [
-          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/v1/, /^\/docs/, /^\/openapi/, /^\/healthz/],
-        runtimeCaching: [
-          { urlPattern: /\/v1\/(prices|recyclers)/, handler: "NetworkFirst", options: { cacheName: "ref-data", networkTimeoutSeconds: 4 } },
-        ],
-      },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], navigateFallbackDenylist: [/^\/api/] },
     }),
   ],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id: string) {
-          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "react";
-          if (/node_modules\/(i18next|react-i18next)\//.test(id)) return "i18n";
-        },
-      },
-    },
-  },
-  server: { proxy: { "/v1": "http://localhost:8000", "/healthz": "http://localhost:8000" } },
-});
+})

@@ -35,7 +35,7 @@ def predict(jpeg: bytes, s: Settings) -> dict:
             mapped[cls] = max(mapped.get(cls, 0.0), float(pr["confidence"]))
     # one count-unknown pseudo-detection per mapped class: the model says "present", not "how many/where"
     dets += [{"class": c, "confidence": v, "bbox": [0.0, 0.0, 0.0, 0.0], "ocr_text": None, "count_unknown": True} for c, v in mapped.items()]
-    return {"board": data["board"], "detections": dets, "presence": presence, "model": data.get("model", {})}
+    return {"board": data["board"], "detections": dets, "presence": presence, "regions": data.get("regions") or [], "model": data.get("model", {})}
 
 
 def healthy(s: Settings) -> bool:

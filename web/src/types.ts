@@ -1,32 +1,104 @@
-export type Preset = "default" | "max_profit" | "greenest";
-export interface Breakdown { reuse: [number, number]; metals: [number, number]; processing_cost: [number, number] }
-export interface Route {
-  route: "Reuse" | "Desolder" | "Hydromet" | "Pyromet"; eligible: boolean; ineligible_reason: string | null;
-  score: number; value: number; cost: number; energy: number; co2: number;
-  value_range: { low: number; high: number }; breakdown: Breakdown; authorised_only: boolean;
-  reason: { en: string; hi: string };
+// Shared domain types for OuroBoros
+
+export type L10n = { en: string; hi: string }
+export type Text = string | L10n
+export type Range = [number, number]
+
+export type Condition = 'good' | 'fair' | 'poor'
+export type Action = 'resell' | 'test' | 'recycle'
+export type ScanStatus = 'scanned' | 'sold' | 'recycled'
+export type PlaceType = 'recycler' | 'reseller' | 'repair'
+
+export interface Region { class: string; confidence: number; boxes: [number, number, number, number][] }
+export interface Box { x: number; y: number; w: number; h: number }
+
+export interface Metals { massG: number; auMg: number; agMg: number; pdMg: number; cuG: number }
+
+/** Minimal shape needed to price a part */
+export interface PriceablePart { qty: number; newUsd: Range; condition: Condition }
+
+export interface Part extends PriceablePart {
+  id: string
+  kind: string
+  name: Text
+  model: string
+  maker?: string
+  src?: 'distributor' | 'estimate'
+  confidence: number
+  notes: Text[]
+  box: Box
+  corrected?: boolean
 }
-export interface Component { class: string; count: number; count_range?: [number, number]; count_unknown?: boolean; avg_conf: number; reusable: boolean; reusable_confident: number }
-export interface Detection { class: string; confidence: number; bbox: [number, number, number, number]; ocr_text: string | null }
-export interface ScanResult {
-  scan_id: string; created_at: string; warning: "unseen_board" | null;
-  board: { type: string | null; confidence: number };
-  image: { width: number; height: number; stored: boolean };
-  quality: { sharpness: number; brightness: number; ok: boolean; issues: string[] };
-  model: { name?: string; version?: string; mode?: string; kind?: string };
-  presence?: { class: string; probability: number; threshold: number; confidence: number }[];
-  components: Component[]; detections: Detection[];
-  value: { currency: string; low: number; high: number; breakdown: Breakdown; route: string } | null;
-  preset: Preset; routes: Route[]; routes_by_preset: Record<Preset, Route[]>;
-  recommendation: string; recommendation_i18n: { en: string; hi: string };
-  trace: null | {
-    reuse: { class: string; count: number; count_range?: number[]; price: number[]; unit: string; reuse_prob: number[]; subtotal: number[]; source: string }[];
-    metals: { metal: string; grams: number[]; price: number[]; unit: string; recovery: number; subtotal: number[]; source: string }[];
-  };
-  prices_as_of: string | null; disclaimer: string;
+
+export interface Analysis {
+  scanId: string
+  scannedAt: string
+  boardId: string
+  boardType: Text
+  confidence: number
+  parts: Part[]
+  metals: Metals
+  demo: boolean
+  regions?: Region[]
 }
-export interface Recycler {
-  id: number; name: string; cpcb_reg_no: string; address: string; city: string; state: string;
-  lat: number; lng: number; phone: string | null; accepts: string[]; verified: boolean; distance_km: number;
-  capacity_mta: number | null; geocode_level: string | null; list_date: string | null; source_url: string | null; validity_note: string | null;
+
+export interface ScanPart extends PriceablePart {
+  id: string
+  kind: string
+  name: Text
+  model: string
+  corrected?: boolean
 }
+
+export interface Scan {
+  id: string
+  at: string
+  boardId: string
+  boardType: Text
+  confidence: number
+  thumb: string
+  status: ScanStatus
+  demo: boolean
+  parts: ScanPart[]
+  metals: Metals
+  valueAtScan: Range
+  soldPrice?: number
+  soldAt?: string
+  soldAtMarket?: boolean
+  recycledAt?: string
+}
+
+export interface PointEvent { id: string; type: string; pts: number; at: string; scanId: string }
+export interface UserData { scans: Scan[]; events: PointEvent[] }
+
+export interface User { id: string; name: string; email: string; createdAt?: string }
+
+export interface LiveFlags { fx: boolean; gold: boolean; silver: boolean; pd: boolean }
+export interface RawMarket { fx: number; xauUsd: number; xagUsd: number; pdUsd: number; cuUsdKg: number }
+export interface Market extends RawMarket {
+  live: LiveFlags
+  updatedAt: number | null
+  goldInrPerG: number
+  silverInrPerG: number
+  pdInrPerG: number
+  cuInrPerG: number
+}
+
+export interface Loc { label: string; state: string; city: string; lat: number; lng: number }
+
+export interface Place {
+  id: string
+  name: string
+  type: PlaceType
+  lat: number
+  lng: number
+  address: string
+  phone: string
+  hours: string
+  website: string
+  km: number
+}
+
+export interface LevelInfo { level: number; inLevel: number; toNext: number; done: boolean; title: L10n; points: number }
+
+export type Page = 'home' | 'map' | 'impact' | 'about'
