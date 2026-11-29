@@ -16,7 +16,7 @@ ClearView learns one business through a short conversation and its own Excel/CSV
 You need Docker Desktop (Windows/macOS) or Docker Engine + Compose (Linux).
 
 ```bash
-git clone <repo-url> clearview
+git clone https://github.com/sreyans20/Nirman_6.0/tree/tatvix clearview
 cd clearview
 docker compose up --build
 ```
