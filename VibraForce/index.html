@@ -101,9 +101,10 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
  <div><small>Right LDR</small><strong id="r">–</strong><em>ADC reading · V1</em></div>
  <div><small>Control mode</small><strong style="font-size:26px;padding-top:6px">Automatic</strong><em>ESP32 logic · V4</em></div>
 </div>
-<div class="reads extra" style="grid-template-columns:repeat(2,1fr);margin-top:16px">
+<div class="reads extra" style="margin-top:16px">
  <div><small>Solar current</small><strong id="i">–</strong><em>mA · V6</em></div>
  <div><small>Solar power</small><strong id="p">–</strong><em>mW · V7</em></div>
+ <div><small>Panel temperature</small><strong id="t">–</strong><em>°C · V8</em></div>
 </div>
 <p class="note">LDR values are raw ADC readings (0–4095), not lux. Higher means more light on that side.</p>
 
@@ -115,7 +116,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   <div class="chart"><h3>Left vs right light</h3><p>ADC reading</p><svg id="c2" viewBox="0 0 400 170" preserveAspectRatio="none"></svg>
    <div class="key"><span><i style="background:var(--sun)"></i>Left</span><span><i style="background:var(--panel)"></i>Right</span></div></div>
   <div class="chart"><h3>Servo angle</h3><p>Degrees</p><svg id="c3" viewBox="0 0 400 170" preserveAspectRatio="none"></svg></div>
-  <div class="chart"><h3>Solar power <span class="tag">needs INA219</span></h3><p>Milliwatts</p><svg id="c4" viewBox="0 0 400 170" preserveAspectRatio="none"></svg></div>
+  <div class="chart"><h3>Solar power</h3><p>Milliwatts</p><svg id="c4" viewBox="0 0 400 170" preserveAspectRatio="none"></svg></div>
  </div>
 
  <p class="note">Current and power are measured at the panel output under a test load. They do not include the servo’s own energy use, so this page makes no net-energy or efficiency claims.</p>
@@ -130,8 +131,9 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   <tr><td>Right light</td><td>LDR + 10 kΩ</td><td>GPIO35</td><td>V1</td><td class="ok">Fitted</td></tr>
   <tr><td>Servo angle</td><td>SG90 servo</td><td>GPIO18</td><td>V2</td><td class="ok">Fitted</td></tr>
   <tr><td>Panel voltage</td><td>Voltage sensor module</td><td>GPIO32</td><td>V3</td><td class="ok">Fitted</td></tr>
-  <tr><td>Panel current</td><td>INA219 (I²C)</td><td>GPIO21 / 22</td><td>V6</td><td class="off">To add</td></tr>
-  <tr><td>Solar power</td><td>Voltage × current</td><td>–</td><td>V7</td><td class="off">To add</td></tr>
+  <tr><td>Panel current</td><td>INA219 (I²C)</td><td>GPIO21 / 22</td><td>V6</td><td class="ok">Fitted</td></tr>
+  <tr><td>Solar power</td><td>Voltage × current</td><td>–</td><td>V7</td><td class="ok">Fitted</td></tr>
+  <tr><td>Panel temperature</td><td>DS18B20 probe + 4.7 kΩ</td><td>GPIO4</td><td>V8</td><td class="ok">Fitted</td></tr>
   <tr><td>Tracking status</td><td>ESP32 logic</td><td>–</td><td>V4</td><td class="ok">Fitted</td></tr>
   <tr><td>Local display</td><td>SSD1306 OLED (I²C)</td><td>GPIO21 / 22</td><td>–</td><td class="ok">Fitted</td></tr>
  </table></div>
@@ -155,6 +157,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   <tr><td>Voltage sensor module</td><td>1</td><td>Panel voltage</td></tr>
   <tr><td>INA219 module</td><td>1</td><td>Panel current</td></tr>
   <tr><td>33 Ω, 5 W resistor</td><td>1</td><td>Test load</td></tr>
+  <tr><td>DS18B20 probe and 4.7 kΩ resistor</td><td>1 each</td><td>Panel temperature</td></tr>
   <tr><td>SSD1306 OLED, 128×64</td><td>1</td><td>On-device display</td></tr>
  </table></div>
  <p class="note">The ESP32 runs on USB and the servo on the ESP32’s 5 V pin. If the board resets or the servo jitters during the full demo, add a separate regulated 5 V supply with a common ground.</p>
@@ -165,7 +168,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 
 <script>
 // Paste your Blynk auth token to show live data. Leave empty for demo data.
-const BLYNK_TOKEN = "YOUR_AUTH_TOKEN";
+const BLYNK_TOKEN = "9ToY_blEJEKZ3P7TUg6XqM6VnfXXKqtD";
 const $ = id => document.getElementById(id);
 const N = 60, H = {v:[],l:[],r:[],a:[],p:[]};
 let sun = 40, servo = 90, dir = 1, t0 = 0;
@@ -186,9 +189,9 @@ function sim(){
 function rnd(x){ return (Math.random() - .5) * 2 * x }
 
 async function live(){
-  const q = "https://blynk.cloud/external/api/get?token=" + BLYNK_TOKEN + "&v0&v1&v2&v3&v4&v6&v7";
+  const q = "https://blynk.cloud/external/api/get?token=" + BLYNK_TOKEN + "&v0&v1&v2&v3&v4&v6&v7&v8";
   const j = await (await fetch(q)).json();
-  return {l:+j.v0, r:+j.v1, a:+j.v2, v:+j.v3, st:j.v4 || "–", i:parseFloat(j.v6), p:parseFloat(j.v7)};
+  return {l:+j.v0, r:+j.v1, a:+j.v2, v:+j.v3, st:j.v4 || "–", i:parseFloat(j.v6), p:parseFloat(j.v7), t:parseFloat(j.v8)};
 }
 
 function push(k, x){ H[k].push(x); if (H[k].length > N) H[k].shift() }
@@ -210,6 +213,7 @@ function draw(d){
   $("status").textContent = d.st;
   $("i").textContent = isNaN(d.i) ? "–" : d.i.toFixed(0);
   $("p").textContent = isNaN(d.p) ? "–" : d.p.toFixed(0);
+  $("t").textContent = isNaN(d.t) ? "–" : d.t.toFixed(1);
   $("upd").textContent = new Date().toLocaleTimeString();
   $("pan").setAttribute("transform", `translate(240 215) rotate(${d.a - 90})`);
   const sa = (BLYNK_TOKEN ? d.a : sun) * Math.PI / 180, sx = 240 - 200 * Math.cos(sa), sy = 235 - 200 * Math.sin(sa);
