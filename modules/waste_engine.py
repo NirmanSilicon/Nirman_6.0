@@ -1,6 +1,10 @@
 
 import pandas as pd
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DB_PATH = BASE_DIR / "wattwise.db"
 # Phase 4 imports
 from modules.energy_analysis import (
     load_energy_data,

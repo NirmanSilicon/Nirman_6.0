@@ -3,7 +3,11 @@
 # WATTWISE - PHASE 4
 # INDUSTRIAL ENERGY ANALYSIS ENGINE
 # ==========================================
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DB_PATH = BASE_DIR / "wattwise.db"
 import sqlite3
 from pathlib import Path
 
