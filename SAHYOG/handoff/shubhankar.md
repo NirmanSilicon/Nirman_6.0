@@ -110,8 +110,17 @@ Last updated: 2026-11-27
 - Result: Passed, 12 tests.
 
 ## Commits
-- Commit ID: None; workspace is not currently a Git checkout.
-- Summary: Changes are uncommitted in the shared workspace.
+- Audit update: moved synchronous timeout-worker database operations (including
+  `read_session` creation and closure via `_find_expired_incidents`) off the
+  `asyncio` event loop for non-SQLite dialects, while preserving same-thread
+  SQLite test execution.
+- Verification: Ruff check and format check passed on `timeout.py` and
+  `test_worker_contract.py`; focused worker/lifecycle/E2E tests passed
+  (`10 passed in 0.54s`, including mocked `postgresql` dialect offload test
+  `test_non_sqlite_offloads_session_lifecycle_to_worker_threads`); full
+  non-integration backend suite passed (`256 passed, 1 skipped, 41 deselected,
+  3 warnings in 3.73s`). Live PostgreSQL integration tests were not run on this
+  PR (`SAHYOG_TEST_DATABASE_URL` not configured).
 
 ## Blockers
 - Issue: Local database credentials are process-local and intentionally not committed.
