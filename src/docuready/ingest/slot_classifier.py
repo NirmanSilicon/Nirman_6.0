@@ -26,31 +26,61 @@ class SlotClassification:
     corroborating_terms: List[str] = field(default_factory=list)
     conflicting_types: List[DocumentType] = field(default_factory=list)
     source_lines: List[str] = field(default_factory=list)
+    detected_document_label: Optional[str] = None
 
 
 # Primary title anchors per document slot
 PRIMARY_ANCHOR_PATTERNS: Dict[DocumentType, List[str]] = {
     DocumentType.INCOME_CERT: [
-        r"\bINCOME\s+CERTIFICATE\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"\b(?:ANNUAL\s+)?INCOME\s+CERTIFICATE\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"(?:आय\s+प्रमाण\s*पत्र|ଆୟ\s+ପ୍ରମାଣ\s*ପତ୍ର)",
     ],
     DocumentType.CASTE_CERT: [
-        r"\b(?:CASTE\s+CERTIFICATE|COMMUNITY\s+CERTIFICATE|COMMUNITY\s*/\s*CASTE)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"\b(?:CASTE\s+CERTIFICATE|COMMUNITY\s+CERTIFICATE|COMMUNITY\s*/\s*CASTE|(?:SC|ST|OBC|SEBC|SC/ST)\s+CERTIFICATE|SCHEDULED\s+(?:CASTE|TRIBE)\s+CERTIFICATE)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"(?:जाति\s+प्रमाण\s*पत्र|ଜାତି\s+ପ୍ରମାଣ\s*ପତ୍ର)",
     ],
     DocumentType.RESIDENCE_CERT: [
-        r"\b(?:RESIDENCE\s+CERTIFICATE|DOMICILE\s+CERTIFICATE|RESIDENT\s*/\s*DOMICILE)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"\b(?:RESIDENCE\s+CERTIFICATE|RESIDENTIAL\s+CERTIFICATE|DOMICILE\s+CERTIFICATE|NATIVITY\s+CERTIFICATE|RESIDENT\s*/\s*DOMICILE|LOCAL\s+RESIDENT\s+CERTIFICATE)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+        r"(?:निवास\s+प्रमाण\s*पत्र|ବାସିନ୍ଦା\s+ପ୍ରମାଣ\s*ପତ୍ର)",
     ],
     DocumentType.MARKSHEET: [
-        r"\b(?:MARKSHEET|MARKS\s+STATEMENT|HIGH\s+SCHOOL\s+CERTIFICATE|BOARD\s+OF\s+SECONDARY)\b",
+        r"\b(?:MARKSHEET|MARK\s+SHEET|MARKS\s+STATEMENT|STATEMENT\s+OF\s+MARKS|GRADE\s+SHEET|ACADEMIC\s+TRANSCRIPT|HIGH\s+SCHOOL\s+CERTIFICATE|BOARD\s+OF\s+(?:SECONDARY|HIGHER\s+SECONDARY)|COUNCIL\s+OF\s+HIGHER\s+SECONDARY)\b",
     ],
     DocumentType.BANK_PASSBOOK: [
-        r"\bPASSBOOK\b",
+        r"\b(?:PASSBOOK|PASS\s+BOOK)\b",
         r"\bSAVINGS\s+BANK\b",
     ],
     DocumentType.APPLICATION_FORM: [
         r"\b(?:SCHOLARSHIP\s+APPLICATION|COMMON\s+SCHOLARSHIP\s+PORTAL|APPLICATION\s+ACKNOWLEDGEMENT|APPLICATION\s+ACKNOWLEDGMENT)\b",
     ],
     DocumentType.AADHAAR: [
-        r"\b(?:UNIQUE\s+IDENTIFICATION\s+AUTHORITY\s+OF\s+INDIA|UNIQUE\s+IDENTIFICATION\s+AUTHORITY|AADHAAR\s+CARD|MERA\s+AADHAAR|UIDAI)\b",
+        r"\b(?:UNIQUE\s+IDENTIFICATION\s+AUTHORITY\s+OF\s+INDIA|UNIQUE\s+IDENTIFICATION\s+AUTHORITY|AADHAAR\s+CARD|E-?AADHAAR|MERA\s+AADHAAR|UIDAI)\b",
+        r"(?:आधार|ଆଧାର)",
+    ],
+}
+
+# Non-slot recognized identity documents (not members of DocumentType enum)
+NON_SLOT_PRIMARY_PATTERNS: Dict[str, List[str]] = {
+    "PAN": [
+        r"\b(?:INCOME\s+TAX\s+DEPARTMENT|PERMANENT\s+ACCOUNT\s+NUMBER(?:\s+CARD)?|PAN\s+CARD)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+    ],
+    "VOTER_ID": [
+        r"\b(?:ELECTION\s+COMMISSION\s+OF\s+INDIA|ELECTORS?\s+PHOTO\s+IDENTITY\s+CARD|VOTER\s+ID(?:\s+CARD)?)\b(?!\s*(?:REFERENCE|REF\b|NO\b|NUMBER))",
+    ],
+}
+
+NON_SLOT_CORROBORATING_PATTERNS: Dict[str, List[str]] = {
+    "PAN": [
+        r"\b[A-Z]{5}\d{4}[A-Z]\b",
+        r"\bINCOME\s+TAX\b",
+        r"\bGOVT\.?\s+OF\s+INDIA\b",
+        r"\bFATHER['’]?S\s+NAME\b",
+    ],
+    "VOTER_ID": [
+        r"\b[A-Z]{3}\d{7}\b",
+        r"\bEPIC\b",
+        r"\bELECTORAL\s+REGISTRATION\s+OFFICER\b",
+        r"\bASSEMBLY\s+CONSTITUENCY\b",
     ],
 }
 
@@ -382,20 +412,59 @@ def classify_document_content(text: str) -> SlotClassification:
         if found_corr:
             matched_corroborating[doc_type] = found_corr
 
-    # Conflicting anchors: multiple different document types matched
-    if len(matched_primary) > 1:
+    # Collect non-slot identity document anchors (e.g., PAN, VOTER_ID)
+    matched_non_slot: Dict[str, List[str]] = {}
+    matched_non_slot_lines: Dict[str, List[str]] = {}
+    for label, patterns in NON_SLOT_PRIMARY_PATTERNS.items():
+        found_p: List[str] = []
+        found_l: List[str] = []
+        for pat in patterns:
+            for line in lines:
+                if not is_authoritative_title_line(line, DocumentType.AADHAAR):
+                    continue
+                matches = re.findall(pat, line)
+                if matches:
+                    found_p.extend(matches)
+                    for m in matches:
+                        if m not in found_l:
+                            found_l.append(m)
+        if found_p:
+            matched_non_slot[label] = found_p
+            matched_non_slot_lines[label] = found_l
+
+    # Conflicting anchors: multiple different document types matched (or slot + non-slot)
+    if len(matched_primary) > 1 or (len(matched_primary) >= 1 and len(matched_non_slot) >= 1) or len(matched_non_slot) > 1:
         conflicting = list(matched_primary.keys())
-        all_anchors = [a for sub in matched_primary.values() for a in sub]
-        all_source_lines = [l for sub in matched_source_lines.values() for l in sub]
+        all_anchors = [a for sub in matched_primary.values() for a in sub] + [a for sub in matched_non_slot.values() for a in sub]
+        all_source_lines = [l for sub in matched_source_lines.values() for l in sub] + [l for sub in matched_non_slot_lines.values() for l in sub]
+        conflict_names = [dt.value for dt in conflicting] + list(matched_non_slot.keys())
         return SlotClassification(
             candidate_type=None,
             is_confident=False,
             is_uncertain=True,
-            uncertainty_reason=f"Conflicting primary anchors detected from multiple types: {', '.join(dt.value for dt in conflicting)}",
+            uncertainty_reason=f"Conflicting primary anchors detected from multiple types: {', '.join(conflict_names)}",
             primary_anchors=all_anchors,
             corroborating_terms=[],
             conflicting_types=conflicting,
             source_lines=all_source_lines,
+        )
+
+    # Exactly one non-slot identity document matched (PAN or VOTER_ID)
+    if len(matched_non_slot) == 1:
+        label = next(iter(matched_non_slot.keys()))
+        corrob = []
+        for pat in NON_SLOT_CORROBORATING_PATTERNS.get(label, []):
+            corrob.extend(re.findall(pat, t))
+        return SlotClassification(
+            candidate_type=None,
+            is_confident=False,
+            is_uncertain=True,
+            uncertainty_reason=f"Document identifies as {label}, which is not a supported DocumentType slot",
+            primary_anchors=matched_non_slot[label],
+            corroborating_terms=corrob,
+            conflicting_types=[],
+            source_lines=matched_non_slot_lines[label],
+            detected_document_label=label,
         )
 
     # Exactly one document type matched
@@ -413,6 +482,7 @@ def classify_document_content(text: str) -> SlotClassification:
             corroborating_terms=corrob,
             conflicting_types=[],
             source_lines=source_lines,
+            detected_document_label=cand_type.value,
         )
 
     # Zero primary anchors matched

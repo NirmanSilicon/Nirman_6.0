@@ -37,6 +37,43 @@ def detect_document_type(text: str) -> Optional[DocumentType]:
     return classification.candidate_type
 
 
+def compute_field_ocr_confidence(word_confs: List[float]) -> float:
+    """Computes normalized 0.0-1.0 field-level OCR confidence from token confidences."""
+    valid = [float(c) for c in word_confs if c is not None and float(c) >= 0.0]
+    if not valid:
+        return 0.0
+    # Normalize 0-100 Tesseract scale if any confidence exceeds 1.0
+    if any(c > 1.0 for c in valid):
+        mean_c = sum(valid) / (len(valid) * 100.0)
+    else:
+        mean_c = sum(valid) / len(valid)
+    return round(max(0.0, min(1.0, mean_c)), 3)
+
+
+def assess_field_uncertainty(
+    field_name: str,
+    raw_value: str,
+    ocr_confidence: Optional[float] = None,
+    low_conf_threshold: float = 0.70,
+    calibrated_result: Optional[Dict[str, Any]] = None,
+) -> Tuple[bool, Optional[str]]:
+    """Evaluates whether an extracted field is uncertain due to date ambiguity, parse failure, or low OCR confidence."""
+    if calibrated_result and calibrated_result.get("is_uncertain"):
+        return True, calibrated_result.get("uncertainty_reason")
+
+    if "date" in field_name or field_name == "dob":
+        dt, parse_status, is_ambig = parse_and_normalize_date(raw_value)
+        if dt is None:
+            return True, f"Uninterpretable date '{raw_value}' ({parse_status})"
+        if is_ambig:
+            return True, "Ambiguous date representation (DD/MM vs MM/DD)"
+
+    if ocr_confidence is not None and ocr_confidence < low_conf_threshold:
+        return True, f"OCR confidence ({ocr_confidence:.3f}) below threshold ({low_conf_threshold:.2f})"
+
+    return False, None
+
+
 def _clean_field_value(v: Optional[str]) -> Optional[str]:
     """Strips table borders (|) and extraneous outer whitespace from captured field values."""
     if not v:
@@ -520,6 +557,7 @@ class DocumentExtractor:
                 doc_type=expected_type or DocumentType.APPLICATION_FORM,
                 file_path=file_path,
                 status="MISSING",
+                status_reason=f"File not found: {file_name}",
                 extraction_method=ExtractionMethod.UNEXTRACTED.value,
                 expected_slot=expected_type,
             )
@@ -533,14 +571,16 @@ class DocumentExtractor:
                         doc_type=expected_type or DocumentType.APPLICATION_FORM,
                         file_path=file_path,
                         status="CORRUPTED",
+                        status_reason="Corrupted PDF: missing %PDF- header signature",
                         extraction_method=ExtractionMethod.UNEXTRACTED.value,
                         expected_slot=expected_type,
                     )
-        except Exception:
+        except Exception as exc:
             return ExtractedDocument(
                 doc_type=expected_type or DocumentType.APPLICATION_FORM,
                 file_path=file_path,
                 status="CORRUPTED",
+                status_reason=f"Corrupted file: unable to read header ({exc})",
                 extraction_method=ExtractionMethod.UNEXTRACTED.value,
                 expected_slot=expected_type,
             )
@@ -556,25 +596,28 @@ class DocumentExtractor:
                         doc_type=expected_type or DocumentType.APPLICATION_FORM,
                         file_path=file_path,
                         status="UNREADABLE",
+                        status_reason="Unreadable PDF: document is encrypted or password-protected",
                         extraction_method=ExtractionMethod.UNEXTRACTED.value,
                         expected_slot=expected_type,
                     )
-            except Exception:
+            except Exception as exc:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="CORRUPTED",
+                    status_reason=f"Corrupted document: failed to open ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
 
             try:
                 page_count = len(doc)
-            except Exception:
+            except Exception as exc:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="CORRUPTED",
+                    status_reason=f"Corrupted document: unable to read page count ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -584,6 +627,7 @@ class DocumentExtractor:
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="UNREADABLE",
+                    status_reason=f"Unreadable document: invalid page count ({page_count})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -593,11 +637,12 @@ class DocumentExtractor:
             try:
                 for p in doc:
                     native_text += p.get_text() + "\n"
-            except Exception:
+            except Exception as exc:
                 return ExtractedDocument(
                     doc_type=expected_type or DocumentType.APPLICATION_FORM,
                     file_path=file_path,
                     status="UNREADABLE",
+                    status_reason=f"Unreadable document: failed to extract native text ({exc})",
                     extraction_method=ExtractionMethod.UNEXTRACTED.value,
                     expected_slot=expected_type,
                 )
@@ -644,7 +689,8 @@ class DocumentExtractor:
                         doc_type=detected_type or expected_type or self._fallback_type(file_name),
                         file_path=file_path,
                         status="UNREADABLE",
-                        raw_text=raw_text,
+                        status_reason="Unreadable document: blank scan, explicit ILLEGIBLE marker, or insufficient OCR text",
+                        raw_text=raw_text or native_text,
                         page_count=page_count,
                         extraction_method=extraction_method.value,
                         mean_ocr_confidence=mean_ocr_conf,
@@ -734,8 +780,11 @@ class DocumentExtractor:
             if val:
                 norm_val = norm_func(val) if norm_func else val
                 is_ambig = False
+                date_uninterpretable_reason = None
                 if "date" in field_name or field_name == "dob":
-                    _, _, is_ambig = parse_and_normalize_date(val)
+                    dt, parse_status, is_ambig = parse_and_normalize_date(val)
+                    if dt is None:
+                        date_uninterpretable_reason = f"Uninterpretable date '{val}' ({parse_status})"
 
                 cal_res = self.calibrator.calibrate(
                     field_name=field_name,
@@ -743,6 +792,9 @@ class DocumentExtractor:
                     extraction_method=ExtractionMethod.NATIVE_VECTOR,
                     page_has_date_ambiguity=is_ambig
                 )
+                is_uncertain = cal_res["is_uncertain"] or bool(date_uninterpretable_reason)
+                uncertainty_reason = date_uninterpretable_reason or cal_res["uncertainty_reason"]
+                ev_state = EvidenceState.LOW_CONFIDENCE if date_uninterpretable_reason else cal_res["evidence_state"]
 
                 prov = EvidenceProvenance(
                     document_type=doc_type.value,
@@ -760,17 +812,17 @@ class DocumentExtractor:
                     normalized_value=norm_val,
                     confidence=1.0,
                     extraction_method=ExtractionMethod.NATIVE_VECTOR.value,
-                    evidence_state=cal_res["evidence_state"],
+                    evidence_state=ev_state,
                     calibrated_confidence=cal_res["calibrated_confidence"],
                     raw_ocr_token_confidence=None,
                     supporting_tokens_count=len(val.split()),
                     label_detected=True,
                     label_distance_pt=0.0,
                     candidate_count=1,
-                    format_valid=cal_res["format_valid"],
+                    format_valid=cal_res["format_valid"] and not bool(date_uninterpretable_reason),
                     provenance=prov,
-                    is_uncertain=cal_res["is_uncertain"],
-                    uncertainty_reason=cal_res["uncertainty_reason"]
+                    is_uncertain=is_uncertain,
+                    uncertainty_reason=uncertainty_reason
                 )
 
         self._dispatch_type_patterns(doc_type, add_f)

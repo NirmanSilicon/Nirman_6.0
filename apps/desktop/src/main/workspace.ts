@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import type {
   DocumentDescriptor,
   PacketDescriptor,
@@ -10,9 +11,17 @@ import type {
   SupportedMimeType
 } from "../shared/types.ts";
 import {
+  ALLOWED_INTAKE_EXTENSIONS,
+  MAX_FILE_SIZE_BYTES,
   MAX_PACKET_SIZE_BYTES,
+  MAX_ZIP_COMPRESSION_RATIO,
+  MAX_ZIP_ENTRIES,
+  MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES,
+  validateBufferSignature,
   validateFileSize,
-  validateFileSignature
+  validateFileSignature,
+  validatePdfMagicAndHeader,
+  validateZipEntryPath
 } from "./security.ts";
 
 function getElectronApp(): { getPath(name: string): string } | null {
@@ -55,10 +64,319 @@ export interface StoredPacket {
   groupId?: string;
 }
 
+export interface ZipExtractOptions {
+  maxEntries?: number;
+  maxTotalUncompressedBytes?: number;
+  maxFileSizeBytes?: number;
+  maxCompressionRatio?: number;
+}
+
+export interface ZipSkippedEntry {
+  name: string;
+  reason: string;
+}
+
+export interface ZipExtractResult {
+  extractedPaths: string[];
+  skipped: ZipSkippedEntry[];
+  totalUncompressedBytes: number;
+}
+
+function findZipEndOfCentralDirectory(buf: Buffer): number {
+  const minOffset = Math.max(0, buf.length - 65557);
+  for (let i = buf.length - 22; i >= minOffset; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      const commentLen = buf.readUInt16LE(i + 20);
+      if (i + 22 + commentLen === buf.length) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function disambiguateFilename(sanitizedName: string, usedNames: Set<string>): string {
+  const lower = sanitizedName.toLowerCase();
+  if (!usedNames.has(lower)) {
+    usedNames.add(lower);
+    return sanitizedName;
+  }
+
+  const ext = path.extname(sanitizedName);
+  const stem = path.basename(sanitizedName, ext);
+  let counter = 1;
+  while (true) {
+    const candidate = `${stem}_${counter}${ext}`;
+    const candidateLower = candidate.toLowerCase();
+    if (!usedNames.has(candidateLower)) {
+      usedNames.add(candidateLower);
+      return candidate;
+    }
+    counter++;
+  }
+}
+
+export async function extractZipSafely(
+  zipPath: string,
+  destDir: string,
+  options: ZipExtractOptions = {}
+): Promise<ZipExtractResult> {
+  const maxEntries = options.maxEntries ?? MAX_ZIP_ENTRIES;
+  const maxTotalUncompressedBytes =
+    options.maxTotalUncompressedBytes ?? MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES;
+  const maxFileSizeBytes = options.maxFileSizeBytes ?? MAX_FILE_SIZE_BYTES;
+  const maxCompressionRatio = options.maxCompressionRatio ?? MAX_ZIP_COMPRESSION_RATIO;
+
+  const resolvedZipPath = path.resolve(zipPath);
+  const resolvedDestDir = path.resolve(destDir);
+
+  let createdDestDir = false;
+  try {
+    await fs.access(resolvedDestDir);
+  } catch {
+    await fs.mkdir(resolvedDestDir, { recursive: true });
+    createdDestDir = true;
+  }
+
+  const writtenFiles: string[] = [];
+  const skipped: ZipSkippedEntry[] = [];
+  const usedNames = new Set<string>();
+
+  try {
+    const stat = await fs.stat(resolvedZipPath);
+    if (stat.size === 0 || stat.size > maxTotalUncompressedBytes) {
+      throw new Error(
+        `ZIP archive '${path.basename(resolvedZipPath)}' is empty or exceeds size limit.`
+      );
+    }
+
+    const zipBuf = await fs.readFile(resolvedZipPath);
+    const eocdOffset = findZipEndOfCentralDirectory(zipBuf);
+    if (eocdOffset < 0) {
+      throw new Error("Invalid ZIP archive: End of Central Directory record not found.");
+    }
+
+    const totalEntries = zipBuf.readUInt16LE(eocdOffset + 10);
+    const cdSize = zipBuf.readUInt32LE(eocdOffset + 12);
+    const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
+
+    if (totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+      throw new Error("ZIP64 archives are not supported for intake.");
+    }
+
+    if (totalEntries > maxEntries) {
+      throw new Error(
+        `ZIP archive contains ${totalEntries} entries, exceeding the limit of ${maxEntries}.`
+      );
+    }
+
+    if (cdOffset + cdSize > eocdOffset) {
+      throw new Error("Corrupted ZIP archive: Central Directory extends past EOCD.");
+    }
+
+    let cursor = cdOffset;
+    let totalDeclaredUncompressed = 0;
+    let totalActualUncompressed = 0;
+
+    for (let idx = 0; idx < totalEntries; idx++) {
+      if (cursor + 46 > eocdOffset || zipBuf.readUInt32LE(cursor) !== 0x02014b50) {
+        throw new Error("Corrupted ZIP archive: Invalid Central Directory header.");
+      }
+
+      const flags = zipBuf.readUInt16LE(cursor + 8);
+      const compressionMethod = zipBuf.readUInt16LE(cursor + 10);
+      const compressedSize = zipBuf.readUInt32LE(cursor + 20);
+      const uncompressedSize = zipBuf.readUInt32LE(cursor + 24);
+      const fileNameLen = zipBuf.readUInt16LE(cursor + 28);
+      const extraLen = zipBuf.readUInt16LE(cursor + 30);
+      const commentLen = zipBuf.readUInt16LE(cursor + 32);
+      const externalAttrs = zipBuf.readUInt32LE(cursor + 38);
+      const localHeaderOffset = zipBuf.readUInt32LE(cursor + 42);
+
+      const entryName = zipBuf
+        .subarray(cursor + 46, cursor + 46 + fileNameLen)
+        .toString("utf8");
+      cursor += 46 + fileNameLen + extraLen + commentLen;
+
+      // Reject encrypted entries
+      if ((flags & 0x01) !== 0) {
+        throw new Error(`Encrypted ZIP entry '${entryName}' is not supported.`);
+      }
+
+      // Reject Unix symlinks
+      const unixMode = (externalAttrs >>> 16) & 0o170000;
+      if (unixMode === 0o120000) {
+        throw new Error(`Symbolic link '${entryName}' is not allowed in ZIP archives.`);
+      }
+
+      const pathCheck = validateZipEntryPath(entryName);
+      if (!pathCheck.valid) {
+        throw new Error(pathCheck.reason || `Unsafe ZIP entry path '${entryName}'.`);
+      }
+
+      if (pathCheck.isDirectory || !pathCheck.sanitizedName) {
+        continue;
+      }
+
+      const normalizedSlash = entryName.replace(/\\/g, "/");
+      if (
+        normalizedSlash.startsWith("__MACOSX/") ||
+        pathCheck.sanitizedName.startsWith("._")
+      ) {
+        skipped.push({ name: entryName, reason: "System metadata entry skipped" });
+        continue;
+      }
+
+      const ext = path.extname(pathCheck.sanitizedName).toLowerCase();
+      if (!ALLOWED_INTAKE_EXTENSIONS.has(ext)) {
+        skipped.push({
+          name: entryName,
+          reason: `Unsupported file type '${ext || "(none)"}'`
+        });
+        continue;
+      }
+
+      if (uncompressedSize > maxFileSizeBytes) {
+        throw new Error(
+          `ZIP entry '${entryName}' (${uncompressedSize} bytes) exceeds max file size (${maxFileSizeBytes} bytes).`
+        );
+      }
+
+      totalDeclaredUncompressed += uncompressedSize;
+      if (totalDeclaredUncompressed > maxTotalUncompressedBytes) {
+        throw new Error(
+          `ZIP archive exceeds maximum total uncompressed size (${maxTotalUncompressedBytes} bytes).`
+        );
+      }
+
+      if (compressionMethod === 8) {
+        if (compressedSize === 0 && uncompressedSize > 0) {
+          throw new Error(`Suspicious compression ratio in ZIP entry '${entryName}'.`);
+        }
+        if (compressedSize > 0 && uncompressedSize / compressedSize > maxCompressionRatio) {
+          throw new Error(
+            `ZIP entry '${entryName}' exceeds maximum compression ratio (${maxCompressionRatio}x).`
+          );
+        }
+      }
+
+      if (
+        localHeaderOffset + 30 > zipBuf.length ||
+        zipBuf.readUInt32LE(localHeaderOffset) !== 0x04034b50
+      ) {
+        throw new Error(`Corrupted ZIP archive: Invalid Local File Header for '${entryName}'.`);
+      }
+
+      const lfNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
+      const lfExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + lfNameLen + lfExtraLen;
+      const dataEnd = dataStart + compressedSize;
+
+      if (dataEnd > zipBuf.length) {
+        throw new Error(`Corrupted ZIP archive: Compressed data truncated for '${entryName}'.`);
+      }
+
+      const compressedSlice = zipBuf.subarray(dataStart, dataEnd);
+      let decompressed: Buffer;
+
+      if (compressionMethod === 0) {
+        decompressed = compressedSlice;
+      } else if (compressionMethod === 8) {
+        try {
+          decompressed = zlib.inflateRawSync(compressedSlice, {
+            maxOutputLength: maxFileSizeBytes
+          });
+        } catch (err: any) {
+          if (err?.code === "ERR_BUFFER_TOO_LARGE") {
+            throw new Error(
+              `ZIP bomb detected: '${entryName}' inflated beyond ${maxFileSizeBytes} bytes.`
+            );
+          }
+          throw new Error(`Failed to decompress ZIP entry '${entryName}': ${err?.message || err}`);
+        }
+      } else {
+        throw new Error(
+          `Unsupported ZIP compression method (${compressionMethod}) for '${entryName}'.`
+        );
+      }
+
+      if (decompressed.length === 0) {
+        skipped.push({ name: entryName, reason: "Empty file" });
+        continue;
+      }
+
+      if (decompressed.length > maxFileSizeBytes) {
+        throw new Error(
+          `ZIP entry '${entryName}' actual size (${decompressed.length} bytes) exceeds limit.`
+        );
+      }
+
+      totalActualUncompressed += decompressed.length;
+      if (totalActualUncompressed > maxTotalUncompressedBytes) {
+        throw new Error(
+          `ZIP archive actual uncompressed size exceeds ${maxTotalUncompressedBytes} bytes.`
+        );
+      }
+
+      if (
+        compressionMethod === 8 &&
+        compressedSize > 0 &&
+        decompressed.length / compressedSize > maxCompressionRatio
+      ) {
+        throw new Error(
+          `ZIP entry '${entryName}' actual compression ratio exceeds ${maxCompressionRatio}x.`
+        );
+      }
+
+      const sig = validateBufferSignature(decompressed);
+      if (!sig.valid) {
+        skipped.push({ name: entryName, reason: "Invalid or unsupported file magic bytes" });
+        continue;
+      }
+
+      if (sig.fileType === "pdf") {
+        const pdfCheck = await validatePdfMagicAndHeader(decompressed);
+        if (!pdfCheck.valid) {
+          skipped.push({
+            name: entryName,
+            reason: pdfCheck.reason || "Malformed PDF header"
+          });
+          continue;
+        }
+      }
+
+      const finalName = disambiguateFilename(pathCheck.sanitizedName, usedNames);
+      const targetPath = path.resolve(resolvedDestDir, finalName);
+      if (!targetPath.startsWith(resolvedDestDir + path.sep)) {
+        throw new Error(`Directory traversal detected for output path '${finalName}'.`);
+      }
+
+      await fs.writeFile(targetPath, decompressed);
+      writtenFiles.push(targetPath);
+    }
+
+    return {
+      extractedPaths: writtenFiles,
+      skipped,
+      totalUncompressedBytes: totalActualUncompressed
+    };
+  } catch (err) {
+    // Guaranteed cleanup of partial extraction on failure
+    for (const filePath of writtenFiles) {
+      await fs.rm(filePath, { force: true }).catch(() => {});
+    }
+    if (createdDestDir) {
+      await fs.rm(resolvedDestDir, { recursive: true, force: true }).catch(() => {});
+    }
+    throw err;
+  }
+}
+
 export class WorkspaceManager {
   private workspaceRoot: string;
   private documents: Map<string, StoredDocument> = new Map();
   private packets: Map<string, StoredPacket> = new Map();
+  private tempExtractDirs: Set<string> = new Set();
 
   constructor(customRoot?: string) {
     const app = getElectronApp();
@@ -110,6 +428,15 @@ export class WorkspaceManager {
       throw new Error(
         `File '${path.basename(resolvedPath)}' has an invalid signature or unsupported format.`
       );
+    }
+
+    if (sigCheck.fileType === "pdf") {
+      const pdfCheck = await validatePdfMagicAndHeader(resolvedPath);
+      if (!pdfCheck.valid) {
+        throw new Error(
+          `File '${path.basename(resolvedPath)}' has a malformed PDF header: ${pdfCheck.reason}`
+        );
+      }
     }
 
     const id = `doc-${crypto.randomUUID()}`;
@@ -295,11 +622,38 @@ export class WorkspaceManager {
     return true;
   }
 
+  public async extractAndRegisterZip(
+    zipPath: string,
+    options: ZipExtractOptions = {}
+  ): Promise<{ documents: DocumentDescriptor[]; skipped: ZipSkippedEntry[] }> {
+    const extractDir = path.join(this.workspaceRoot, `zip-${crypto.randomUUID().slice(0, 8)}`);
+    this.tempExtractDirs.add(extractDir);
+    try {
+      const result = await extractZipSafely(zipPath, extractDir, options);
+      const documents: DocumentDescriptor[] = [];
+      for (const extractedPath of result.extractedPaths) {
+        const doc = await this.registerDocument(extractedPath);
+        if (doc) {
+          documents.push(doc);
+        }
+      }
+      return { documents, skipped: result.skipped };
+    } catch (err) {
+      this.tempExtractDirs.delete(extractDir);
+      await fs.rm(extractDir, { recursive: true, force: true }).catch(() => {});
+      throw err;
+    }
+  }
+
   public async clearAll(): Promise<number> {
     let count = 0;
     for (const packetId of Array.from(this.packets.keys())) {
       await this.cleanPacket(packetId);
       count++;
+    }
+    for (const extractDir of Array.from(this.tempExtractDirs)) {
+      await fs.rm(extractDir, { recursive: true, force: true }).catch(() => {});
+      this.tempExtractDirs.delete(extractDir);
     }
     this.documents.clear();
     await this.recoverStaleWorkspaces();

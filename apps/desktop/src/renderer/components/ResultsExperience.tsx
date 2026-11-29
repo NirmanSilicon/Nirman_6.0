@@ -16,6 +16,87 @@ import type {
 import { toPlainFinding } from "../utils/plainLanguage.ts";
 import { EvidenceExplorerPanel } from "./EvidenceExplorerPanel.tsx";
 
+type ExpiryBadgeStatus = "VALID" | "EXPIRING_SOON" | "EXPIRED" | "UNCERTAIN";
+
+interface ExpiryTrackerItem {
+  ruleId: string;
+  label: string;
+  documentName: string;
+  status: ExpiryBadgeStatus;
+  detail: string;
+}
+
+function parseIsoDateStrict(raw: string): Date | null {
+  const m = raw.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+function classifyExpiryFromFinding(
+  finding: RedactedFinding,
+  ruleEv: NormalizedEvidenceItem[],
+  asOfDate: Date
+): ExpiryTrackerItem | null {
+  const haystack = `${finding.rule_id} ${finding.rule_name} ${finding.field}`.toUpperCase();
+  const isExpiryRelated =
+    haystack.includes("EXPIR") ||
+    haystack.includes("VALID") ||
+    haystack.includes("VALIDITY");
+  if (!isExpiryRelated) return null;
+
+  const docName =
+    ruleEv[0]?.fileName || finding.documents_involved?.[0] || "Uploaded document";
+  const snippet = ruleEv.map((e) => e.rawSnippet).find((s) => Boolean(s)) || "";
+  const parsedExpiry = parseIsoDateStrict(snippet);
+
+  let status: ExpiryBadgeStatus = "UNCERTAIN";
+  let detail = "Expiry date could not be reliably interpreted; human verification required.";
+
+  if (parsedExpiry) {
+    const diffDays = Math.floor(
+      (parsedExpiry.getTime() - asOfDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    if (diffDays < 0) {
+      status = "EXPIRED";
+      detail = `Expired ${Math.abs(diffDays)} day(s) before ${asOfDate.toISOString().slice(0, 10)}.`;
+    } else if (diffDays <= 30) {
+      status = "EXPIRING_SOON";
+      detail = `Expires in ${diffDays} day(s) (${parsedExpiry.toISOString().slice(0, 10)}).`;
+    } else {
+      status = "VALID";
+      detail = `Valid for ${diffDays} day(s) until ${parsedExpiry.toISOString().slice(0, 10)}.`;
+    }
+  } else if (finding.status === "PASS") {
+    status = "VALID";
+    detail = "Validity check passed.";
+  } else if (finding.status === "FAIL") {
+    status = "EXPIRED";
+    detail = finding.message || "Document validity check failed.";
+  } else if (finding.status === "WARN") {
+    status = "EXPIRING_SOON";
+    detail = finding.message || "Document may be expiring soon.";
+  }
+
+  return {
+    ruleId: finding.rule_id,
+    label: finding.rule_name || finding.field,
+    documentName: docName,
+    status,
+    detail
+  };
+}
+
 export interface ResultsExperienceProps {
   auditResult: RedactedAuditResult;
   documents: DocumentDescriptor[];
@@ -79,6 +160,92 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
     return { attention, missing, possible, okay };
   }, [auditResult.findings, evidenceItems]);
 
+  const readinessBreakdown = useMemo(() => {
+    const missingCount = auditResult.findings.filter((f) => f.status === "MISSING").length;
+    const totalDocs = Math.max(documents.length, 1);
+    const documentCompleteness =
+      documents.length === 0
+        ? 0
+        : Math.max(0, Math.round(((totalDocs - Math.min(missingCount, totalDocs)) / totalDocs) * 100));
+
+    const docConfs = (auditResult.documents || [])
+      .map((d) => d.mean_ocr_confidence)
+      .filter((c): c is number => typeof c === "number" && Number.isFinite(c));
+    const evConfs = evidenceItems
+      .map((e) => e.ocrConfidence)
+      .filter((c): c is number => typeof c === "number" && Number.isFinite(c));
+    const allConfs = docConfs.length > 0 ? docConfs : evConfs;
+    const ocrQuality =
+      allConfs.length > 0
+        ? Math.round((allConfs.reduce((sum, v) => sum + (v > 1 ? v / 100 : v), 0) / allConfs.length) * 100)
+        : documents.length > 0
+        ? 100
+        : 0;
+
+    const totalRules = auditResult.findings.length;
+    const ruleScoreSum = auditResult.findings.reduce((acc, f) => {
+      if (f.status === "PASS") return acc + 1;
+      if (f.status === "WARN" || f.status === "MANUAL_REVIEW") return acc + 0.5;
+      return acc;
+    }, 0);
+    const rulePassRate = totalRules > 0 ? Math.round((ruleScoreSum / totalRules) * 100) : 100;
+
+    const crossFindings = auditResult.findings.filter(
+      (f) =>
+        (f.documents_involved?.length || 0) >= 2 ||
+        f.field.includes("CONSISTENCY") ||
+        f.field.includes("NAME") ||
+        f.field.includes("DOB")
+    );
+    const crossScoreSum = crossFindings.reduce((acc, f) => {
+      if (f.status === "PASS") return acc + 1;
+      if (f.status === "WARN" || f.status === "MANUAL_REVIEW") return acc + 0.5;
+      return acc;
+    }, 0);
+    const crossDocConsistency =
+      crossFindings.length > 0 ? Math.round((crossScoreSum / crossFindings.length) * 100) : 100;
+
+    const score = auditResult.readiness_score;
+    const band =
+      documentCompleteness < 60 || score < 50
+        ? "INCOMPLETE"
+        : score >= 80 && documentCompleteness >= 80 && crossDocConsistency >= 60
+        ? "READY_FOR_REVIEW"
+        : "NEEDS_ATTENTION";
+
+    return {
+      score,
+      band,
+      components: [
+        { key: "document_completeness", label: "Document Completeness", value: documentCompleteness },
+        { key: "ocr_quality", label: "OCR / Legibility Quality", value: ocrQuality },
+        { key: "rule_pass_rate", label: "Rule Pass Rate", value: rulePassRate },
+        { key: "cross_doc_consistency", label: "Cross-Doc Consistency", value: crossDocConsistency }
+      ]
+    };
+  }, [auditResult, documents.length, evidenceItems]);
+
+  const expiryItems = useMemo(() => {
+    const asOfDate =
+      (auditResult.as_of && parseIsoDateStrict(auditResult.as_of)) ||
+      new Date();
+    const items: ExpiryTrackerItem[] = [];
+    for (const finding of auditResult.findings) {
+      const ruleEv = evidenceItems.filter((ev) => ev.ruleId === finding.rule_id);
+      const item = classifyExpiryFromFinding(finding, ruleEv, asOfDate);
+      if (item) items.push(item);
+    }
+    return items;
+  }, [auditResult.as_of, auditResult.findings, evidenceItems]);
+
+  const expiryByRuleId = useMemo(() => {
+    const map = new Map<string, ExpiryTrackerItem>();
+    for (const item of expiryItems) {
+      map.set(item.ruleId, item);
+    }
+    return map;
+  }, [expiryItems]);
+
   const verdict = useMemo(() => {
     const issueCount = grouped.attention.length + grouped.missing.length + grouped.possible.length;
     if (auditResult.overall_status === "NO_ISSUES_FOUND" && issueCount === 0) {
@@ -123,9 +290,24 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
         ? "possible"
         : "okay";
 
+    const expiryInfo = expiryByRuleId.get(finding.rule_id);
+    const expiryTone =
+      expiryInfo?.status === "VALID"
+        ? "pass"
+        : expiryInfo?.status === "EXPIRED"
+        ? "fail"
+        : "warn";
+
     return (
       <article key={finding.rule_id} className="finding-article" id={`finding-${finding.rule_id}`}>
-        <span className={`classification-label ${classCss}`}>{plain.classification}</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+          <span className={`classification-label ${classCss}`}>{plain.classification}</span>
+          {expiryInfo && (
+            <span className={`status-tag-rect ${expiryTone}`} title={expiryInfo.detail}>
+              Validity: {expiryInfo.status.replace(/_/g, " ")}
+            </span>
+          )}
+        </div>
         <h3 className="finding-article-title">{plain.title}</h3>
 
         <div className="finding-detail-grid">
@@ -285,6 +467,144 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
             </span>
           )}
         </div>
+
+        {/* Application Readiness Score Breakdown */}
+        <section
+          aria-label="Application Readiness Score Breakdown"
+          style={{
+            marginTop: "20px",
+            padding: "16px 18px",
+            backgroundColor: "var(--bg-surface)",
+            border: "1px solid var(--rule-subtle)",
+            borderRadius: "var(--radius-md, 6px)"
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+            <div>
+              <div className="finding-block-label" style={{ marginBottom: "2px" }}>
+                Application Readiness Score
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
+                <strong style={{ fontSize: "1.5rem", fontFamily: "var(--font-serif-primary)", fontVariantNumeric: "tabular-nums" }}>
+                  {readinessBreakdown.score}/100
+                </strong>
+                <span
+                  className={`status-tag-rect ${
+                    readinessBreakdown.band === "READY_FOR_REVIEW"
+                      ? "pass"
+                      : readinessBreakdown.band === "INCOMPLETE"
+                      ? "fail"
+                      : "warn"
+                  }`}
+                >
+                  {readinessBreakdown.band.replace(/_/g, " ")}
+                </span>
+              </div>
+            </div>
+            <span className="support-copy" style={{ fontSize: "0.8125rem", maxWidth: "440px" }}>
+              Packet readiness for human review only — <strong>NOT</strong> an official approval probability or legal eligibility determination.
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+              gap: "12px",
+              marginTop: "14px"
+            }}
+          >
+            {readinessBreakdown.components.map((comp) => (
+              <div
+                key={comp.key}
+                style={{
+                  padding: "10px 12px",
+                  backgroundColor: "var(--bg-surface-soft)",
+                  border: "1px solid var(--rule-subtle)",
+                  borderRadius: "var(--radius-sm, 4px)"
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+                  <span>{comp.label}</span>
+                  <strong style={{ fontVariantNumeric: "tabular-nums", color: "var(--text-main)" }}>
+                    {comp.value}%
+                  </strong>
+                </div>
+                <div
+                  style={{
+                    marginTop: "6px",
+                    height: "4px",
+                    backgroundColor: "var(--bg-inset)",
+                    borderRadius: "2px",
+                    overflow: "hidden"
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${Math.max(0, Math.min(100, comp.value))}%`,
+                      height: "100%",
+                      backgroundColor:
+                        comp.value >= 80
+                          ? "var(--forest, #394B3E)"
+                          : comp.value >= 60
+                          ? "var(--brass, #B08A55)"
+                          : "var(--oxblood, #704C43)"
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Expiry & Validity Tracker */}
+        {expiryItems.length > 0 && (
+          <section
+            aria-label="Document Expiry and Validity Tracker"
+            style={{
+              marginTop: "14px",
+              padding: "14px 18px",
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--rule-subtle)",
+              borderRadius: "var(--radius-md, 6px)"
+            }}
+          >
+            <div className="finding-block-label" style={{ marginBottom: "8px" }}>
+              Expiry &amp; Validity Tracker
+            </div>
+            <div style={{ display: "grid", gap: "8px" }}>
+              {expiryItems.map((item) => (
+                <div
+                  key={item.ruleId}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                    padding: "8px 10px",
+                    backgroundColor: "var(--bg-surface-soft)",
+                    border: "1px solid var(--rule-subtle)",
+                    borderRadius: "var(--radius-sm, 4px)",
+                    fontSize: "0.875rem"
+                  }}
+                >
+                  <div>
+                    <strong>{item.documentName}</strong> &middot; {item.label}
+                    <div className="support-copy" style={{ fontSize: "0.8125rem" }}>{item.detail}</div>
+                  </div>
+                  <span
+                    className={`status-tag-rect ${
+                      item.status === "VALID" ? "pass" : item.status === "EXPIRED" ? "fail" : "warn"
+                    }`}
+                  >
+                    {item.status.replace(/_/g, " ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </header>
 
       {/* Group 1: Needs your attention */}

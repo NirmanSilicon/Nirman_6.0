@@ -31,6 +31,7 @@ class AuditPipeline:
         scheme_config: Optional[SchemeConfig] = None,
         audit_date: Optional[date] = None,
         as_of: Optional[date] = None,
+        use_legacy_validator: Optional[bool] = None,
     ):
         if as_of is not None and audit_date is not None and as_of != audit_date:
             raise ValueError(
@@ -46,6 +47,7 @@ class AuditPipeline:
 
         self.as_of = effective_as_of
         self.audit_date = effective_as_of
+        self.use_legacy_validator = bool(use_legacy_validator) if use_legacy_validator is not None else True
         self.extractor = DocumentExtractor()
         self.validator = DocuReadyValidator(
             scheme_config=scheme_config,
