@@ -46,3 +46,11 @@
 - **Verification (`e56a1bf`):** PyInstaller sidecar + `npm run package` exited `0`; `tsc --noEmit` `0` errors; `npm test` `59 passed, 0 failed, 0 skipped`; `test_backend_intelligence_b1_b7.py` `7 passed`; full `pytest` cancelled at user request (`NOT RUN` post-`e56a1bf`).
 - **Upstream Target:** `NirmanSilicon/Nirman_6.0:algoryxz` (`06c65b4ad83a4aa250711d3e85d842264c29bb1e`, verified direct ancestor).
 - **Open Gates:** `C-LIC-01` (`pymupdf==2.1` AGPLv3), clean-machine Windows VM qualification, full post-edit `pytest`, and Deeptiman A7 completion.
+
+## Loop 4 — 2026-11-29T07:30–07:36 IST (Release Candidate Qualification, Corpus Provenance Audit & PR #115 Hygiene)
+- **Objective:** Audit full PR #115 diff/scope, corpus provenance/privacy, remote CI, Windows qualification harness, PyMuPDF licensing, Deeptiman handoff, and fix PR #115 Markdown formatting.
+- **Scope Audit (`06c65b4...HEAD`):** `3,295` changed files (`3,294` added, `1` modified), `+486,672 / -2` lines, `1,528` binary files (`77.97 MB`), `84` SHA-256 duplicate groups (`160` extra copies).
+- **Corpus & Security:** Zero real citizen PII or secrets (`git grep` exit 1 / 0 matches); `DOC_EXT_01_MOSPI_NADA_GUIDE.pdf` (5×) and `screenshots/` (21 PNGs, 0 manifests) marked `UNVERIFIED` for third-party redistribution.
+- **Remote CI:** `gh workflow run` returned `HTTP 422: Actions has been disabled for this repository` on `Smarak-padhi/Nirman_6.0`.
+- **Local Verification:** `1,184` Python tests collected; `191 passed` in focused 11-suite Python regression; `59/59` Desktop tests + `tsc --noEmit` (0 errors) + `npm run package` passed at `e56a1bf`; full `pytest` and clean-VM Windows install/upgrade remain `NOT RUN`.
+- **PR #115:** Rewrote description cleanly via `--body-file`, kept `DRAFT` targeting `NirmanSilicon/Nirman_6.0:algoryxz`.
