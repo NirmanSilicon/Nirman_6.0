@@ -83,8 +83,13 @@ def test_reimport_is_idempotent(demo):
     from app.services import demo_data, ingestion
     from app.config import today
     db = SessionLocal()
-    rec = ingestion.stage(db, "again.xlsx", "", demo_data.workbook_bytes(today()))
-    first = db.get(type(rec), 1)
+    import os
+    from app.config import settings
+    from app import models as m
+    first = db.get(m.ImportRecord, 1)
+    with open(os.path.join(settings.quarantine_dir, first.source_hash + ".xlsx"), "rb") as fh:
+        same_bytes = fh.read()  # the exact file uploaded before
+    rec = ingestion.stage(db, "again.xlsx", "", same_bytes)
     rec.mapping = first.mapping
     db.commit()
     ingestion.validate(db, rec)
@@ -224,3 +229,17 @@ def test_csv_mapping_flow(authed):
     assert r.json()["report"]["sheets"][0]["accepted"] == 1
     r = authed.post(f"/api/imports/{rec['id']}/commit")
     assert r.json()["status"] == "committed"
+
+
+def test_open_questions_get_an_overview(demo):
+    a1, e1 = _ask(demo, "hello")
+    a2, e2 = _ask(demo, "will my company survive?")
+    assert e1[0]["intent"] == e2[0]["intent"] == "overview"
+    assert "HDPE" in a2 and "profit" in a2  # names the real risk and what it cannot know
+    assert any("AT RISK" in f for f in e2[0]["facts"])
+
+
+def test_off_topic_is_redirected(demo):
+    answer, events = _ask(demo, "will you marry me?")
+    assert events[0]["intent"] == "off_topic"
+    assert "outside what I can help with" in answer and "lakh" not in answer
