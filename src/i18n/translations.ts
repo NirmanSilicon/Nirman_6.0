@@ -6,6 +6,7 @@ export interface TranslationContent {
     home: string;
     checkFraud: string;
     howItWorks: string;
+    educationHub: string;
     team: string;
     primaryCta: string;
   };
@@ -113,6 +114,15 @@ export interface TranslationContent {
       channel: string;
       verdict: string;
       score: string;
+      time: string;
+      action: string;
+    };
+    historyActions: {
+      savedLocally: string;
+      clearAll: string;
+      view: string;
+      viewing: string;
+      remove: string;
     };
     voice: {
       sectionLabel: string;
@@ -145,6 +155,11 @@ export interface TranslationContent {
       phoneticHintOr: string;
       inscriptHintHi: string;
       inscriptHintOr: string;
+    };
+    gauge: {
+      lowRisk: string;
+      moderateRisk: string;
+      highRisk: string;
     };
   };
 }
@@ -203,6 +218,7 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       home: 'Home',
       checkFraud: 'Check Fraud',
       howItWorks: 'How It Works',
+      educationHub: 'Education Hub',
       team: 'Team CODE CRAFT',
       primaryCta: 'Check Fraud',
     },
@@ -399,13 +415,23 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       copiedBtn: 'Copied',
       emergencyBanner:
         'Do not click links, enter your UPI PIN, or share OTP. If money was deducted, dial 1930 immediately.',
-      historyTitle: 'Recent Checks in This Session',
-      historyEmpty: 'Your checked SMS, UPI IDs, and links will appear here for quick comparison.',
+      historyTitle: 'Recent Checks',
+      historyEmpty:
+        'Your last 5 checked SMS messages, UPI IDs, and links will be saved locally on this device so you can revisit findings anytime.',
       historyColumns: {
         content: 'Checked Input',
         channel: 'Type',
         verdict: 'Verdict',
         score: 'Risk Score',
+        time: 'Checked',
+        action: 'Findings',
+      },
+      historyActions: {
+        savedLocally: 'Saved locally (last 5)',
+        clearAll: 'Clear History',
+        view: 'Revisit',
+        viewing: 'Viewing',
+        remove: 'Remove entry',
       },
       voice: {
         sectionLabel: 'Voice Message Input',
@@ -443,6 +469,11 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
         inscriptHintOr:
           'Direct InScript Key Map: each physical keyboard button inserts the Odia character shown on the key. Hold Shift for upper characters.',
       },
+      gauge: {
+        lowRisk: 'Low Risk',
+        moderateRisk: 'Moderate Risk',
+        highRisk: 'High Risk',
+      },
     },
   },
 
@@ -452,6 +483,7 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       home: 'होम',
       checkFraud: 'धोखाधड़ी जांचें',
       howItWorks: 'यह कैसे काम करता है',
+      educationHub: 'शिक्षा केंद्र',
       team: 'टीम CODE CRAFT',
       primaryCta: 'धोखाधड़ी जांचें',
     },
@@ -648,13 +680,23 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       copiedBtn: 'कॉपी हो गया',
       emergencyBanner:
         'लिंक पर क्लिक न करें, UPI पिन न डालें और OTP साझा न करें। यदि पैसे कट गए हैं तो तुरंत 1930 पर कॉल करें।',
-      historyTitle: 'इस सत्र की हालिया जांच',
-      historyEmpty: 'आपकी जांची गई SMS, UPI आईडी और लिंक की सूची यहां दिखाई देगी।',
+      historyTitle: 'हालिया जांच',
+      historyEmpty:
+        'आपके पिछले 5 जांचे गए SMS, UPI आईडी और लिंक इस डिवाइस पर स्थानीय रूप से सहेजे जाएंगे ताकि आप कभी भी परिणाम दोबारा देख सकें।',
       historyColumns: {
         content: 'जांची गई सामग्री',
         channel: 'प्रकार',
         verdict: 'परिणाम',
         score: 'जोखिम स्कोर',
+        time: 'समय',
+        action: 'विवरण',
+      },
+      historyActions: {
+        savedLocally: 'स्थानीय रूप से सहेजा गया (अंतिम 5)',
+        clearAll: 'इतिहास साफ़ करें',
+        view: 'देखें',
+        viewing: 'खोला गया',
+        remove: 'हटाएं',
       },
       voice: {
         sectionLabel: 'वॉइस संदेश से जांचें',
@@ -692,6 +734,11 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
         inscriptHintOr:
           'डायरेक्ट InScript की-मैप: कीबोर्ड का हर बटन उस पर दिखाया गया उड़िया अक्षर सीधे लिखेगा। ऊपरी अक्षरों के लिए Shift दबाएं।',
       },
+      gauge: {
+        lowRisk: 'कम जोखिम',
+        moderateRisk: 'मध्यम जोखिम',
+        highRisk: 'उच्च जोखिम',
+      },
     },
   },
 
@@ -701,6 +748,7 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       home: 'ହୋମ୍',
       checkFraud: 'ଠକେଇ ଯାଞ୍ଚ',
       howItWorks: 'କିପରି କାମ କରେ',
+      educationHub: 'ଶିକ୍ଷା କେନ୍ଦ୍ର',
       team: 'ଟିମ୍ CODE CRAFT',
       primaryCta: 'ଠକେଇ ଯାଞ୍ଚ',
     },
@@ -897,13 +945,23 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
       copiedBtn: 'କପି ହୋଇଗଲା',
       emergencyBanner:
         'ଲିଙ୍କ୍‌ରେ କ୍ଲିକ୍ କରନ୍ତୁ ନାହିଁ, UPI ପିନ୍ ଦିଅନ୍ତୁ ନାହିଁ କିମ୍ବା OTP ବାଣ୍ଟନ୍ତୁ ନାହିଁ। ଯଦି ଟଙ୍କା କଟିଯାଇଛି, ତୁରନ୍ତ 1930 କୁ କଲ୍ କରନ୍ତୁ।',
-      historyTitle: 'ଏହି ସେସନ୍‌ର ସାମ୍ପ୍ରତିକ ଯାଞ୍ଚ',
-      historyEmpty: 'ଆପଣ ଯାଞ୍ଚ କରିଥିବା SMS, UPI ଆଇଡି ଏବଂ ଲିଙ୍କ୍ ଏଠାରେ ଦେଖାଯିବ।',
+      historyTitle: 'ସାମ୍ପ୍ରତିକ ଯାଞ୍ଚ',
+      historyEmpty:
+        'ଆପଣଙ୍କର ଶେଷ 5ଟି ଯାଞ୍ଚ ହୋଇଥିବା SMS, UPI ଆଇଡି ଏବଂ ଲିଙ୍କ୍ ଏହି ଡିଭାଇସ୍‌ରେ ସ୍ଥାନୀୟ ଭାବେ ସୁରକ୍ଷିତ ରହିବ ଯାହାଦ୍ୱାରା ଆପଣ ଯେକୌଣସି ସମୟରେ ଫଳାଫଳ ପୁଣି ଦେଖିପାରିବେ।',
       historyColumns: {
         content: 'ଯାଞ୍ଚ ହୋଇଥିବା ବିଷୟ',
         channel: 'ପ୍ରକାର',
         verdict: 'ଫଳାଫଳ',
         score: 'ରିସ୍କ୍ ସ୍କୋର୍',
+        time: 'ସମୟ',
+        action: 'ବିବରଣୀ',
+      },
+      historyActions: {
+        savedLocally: 'ସ୍ଥାନୀୟ ଭାବେ ସଂରକ୍ଷିତ (ଶେଷ 5)',
+        clearAll: 'ଇତିହାସ ସଫା କରନ୍ତୁ',
+        view: 'ପୁଣି ଦେଖନ୍ତୁ',
+        viewing: 'ଦେଖୁଛନ୍ତି',
+        remove: 'ଅପସାରଣ କରନ୍ତୁ',
       },
       voice: {
         sectionLabel: 'ଭଏସ୍ ବାର୍ତ୍ତା ଦ୍ୱାରା ଯାଞ୍ଚ',
@@ -940,6 +998,11 @@ export const TRANSLATIONS: Record<Language, TranslationContent> = {
           'ସିଧା InScript କି-ମ୍ୟାପ୍: ପ୍ରତ୍ୟେକ କିବୋର୍ଡ ବଟନ୍ ଦବାଇଲେ ଦେଖାଯାଇଥିବା ହିନ୍ଦୀ ଅକ୍ଷର ସିଧାସଳଖ ଲେଖାଯିବ। ଉପର ଅକ୍ଷର ପାଇଁ Shift ଦବାନ୍ତୁ।',
         inscriptHintOr:
           'ସିଧା InScript କି-ମ୍ୟାପ୍: ପ୍ରତ୍ୟେକ କିବୋର୍ଡ ବଟନ୍ ଦବାଇଲେ ଦେଖାଯାଇଥିବା ଓଡ଼ିଆ ଅକ୍ଷର ସିଧାସଳଖ ଲେଖାଯିବ। ଉପର ଅକ୍ଷର ପାଇଁ Shift ଦବାନ୍ତୁ।',
+      },
+      gauge: {
+        lowRisk: 'କମ୍ ବିପଦ',
+        moderateRisk: 'ମଧ୍ୟମ ବିପଦ',
+        highRisk: 'ଉଚ୍ଚ ବିପଦ',
       },
     },
   },

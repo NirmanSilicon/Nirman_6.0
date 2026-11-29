@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck, PhoneCall } from 'lucide-react';
 import type { TranslationContent } from '../i18n/translations.ts';
 import type { ChannelType, Language, PageId } from '../types/fraud.ts';
 import { LanguageBar } from './LanguageBar.tsx';
+import { EducationHubSection } from './EducationHubSection.tsx';
 import { SolutionVideoCard } from './SolutionVideoCard.tsx';
 
 interface HomePageProps {
@@ -267,6 +268,14 @@ export function HomePage({
           </div>
         </div>
       </section>
+
+      {/* Dynamic Localized Education Hub */}
+      <EducationHubSection
+        language={language}
+        languageLabel={t.languageLabel}
+        onChangeLanguage={onChangeLanguage}
+        onJumpToChecker={onJumpToChecker}
+      />
 
       {/* Team CODE CRAFT Section */}
       <section id="team-code-craft" className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 scroll-mt-20">

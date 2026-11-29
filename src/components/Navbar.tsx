@@ -63,6 +63,13 @@ export function Navbar({
           >
             {t.nav.howItWorks}
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigatePage('home', 'education-hub')}
+            className="py-1 whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-[#0F2547] hover:border-slate-300 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E40AF]"
+          >
+            {t.nav.educationHub}
+          </button>
         </nav>
 
         {/* Zone 3: 1 primary action */}

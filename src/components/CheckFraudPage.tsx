@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   AlertTriangle,
   Check,
+  Clock,
   Copy,
   Keyboard,
   Loader2,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { SAMPLE_CASES, type TranslationContent } from '../i18n/translations.ts';
 import type { ChannelType, FraudCheckResult, Language } from '../types/fraud.ts';
@@ -18,8 +21,16 @@ import {
   type KeyboardLayoutMode,
   type VirtualKeyDef,
 } from '../utils/indicInput.ts';
+import {
+  addRecentCheck,
+  clearRecentChecks,
+  loadRecentChecks,
+  MAX_RECENT_CHECKS,
+  removeRecentCheck,
+} from '../utils/recentChecksStorage.ts';
 import { LanguageBar } from './LanguageBar.tsx';
 import { MultilingualKeyboard } from './MultilingualKeyboard.tsx';
+import { RiskScoreGauge } from './RiskScoreGauge.tsx';
 import { SolutionVideoCard } from './SolutionVideoCard.tsx';
 
 interface CheckFraudPageProps {
@@ -48,7 +59,7 @@ export function CheckFraudPage({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<FraudCheckResult | null>(null);
-  const [history, setHistory] = useState<FraudCheckResult[]>([]);
+  const [history, setHistory] = useState<FraudCheckResult[]>(() => loadRecentChecks());
   const [copied, setCopied] = useState(false);
 
   // Multilingual keyboard state
@@ -61,6 +72,7 @@ export function CheckFraudPage({
   const [activeWord, setActiveWord] = useState<ActivePhoneticWord | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const verdictRef = useRef<HTMLElement | null>(null);
   const inputTextRef = useRef(inputText);
   const activeWordRef = useRef<ActivePhoneticWord | null>(activeWord);
   const keyHighlightTimerRef = useRef<number | null>(null);
@@ -420,12 +432,67 @@ export function CheckFraudPage({
 
       const checked = data as FraudCheckResult;
       setResult(checked);
-      setHistory((prev) => [checked, ...prev.slice(0, 7)]);
+      setHistory((prev) => addRecentCheck(prev, checked));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unable to complete verification.';
       setErrorMsg(msg);
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  function handleRevisitCheck(item: FraudCheckResult) {
+    setActiveWord(null);
+    activeWordRef.current = null;
+    setErrorMsg(null);
+    setCopied(false);
+    setResult(item);
+    setInputText(item.input);
+    inputTextRef.current = item.input;
+    const channelMap: Record<FraudCheckResult['detectedChannel'], ChannelType> = {
+      SMS: 'sms',
+      UPI: 'upi',
+      LINK: 'link',
+    };
+    setSelectedChannel(channelMap[item.detectedChannel] ?? 'auto');
+    requestAnimationFrame(() => {
+      const el = verdictRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < 72 || rect.top > window.innerHeight * 0.6) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  }
+
+  function handleRemoveCheck(id: string) {
+    setHistory((prev) => removeRecentCheck(prev, id));
+  }
+
+  function handleClearHistory() {
+    clearRecentChecks();
+    setHistory([]);
+  }
+
+  function formatCheckedTime(iso: string): string {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return '';
+    const locale = language === 'hi' ? 'hi-IN' : language === 'or' ? 'or-IN' : 'en-IN';
+    const now = new Date();
+    const sameDay =
+      parsed.getFullYear() === now.getFullYear() &&
+      parsed.getMonth() === now.getMonth() &&
+      parsed.getDate() === now.getDate();
+
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(parsed);
+    } catch {
+      return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
   }
 
@@ -468,13 +535,6 @@ export function CheckFraudPage({
   }
 
   const isFraud = result?.verdict === 'FRAUD';
-  const scoreColorClass =
-    result && result.riskScore >= 65
-      ? 'bg-[#DC2626]'
-      : result && result.riskScore >= 36
-        ? 'bg-[#D97706]'
-        : 'bg-[#16A34A]';
-
   const kb = t.checker.keyboard;
 
   return (
@@ -789,7 +849,7 @@ export function CheckFraudPage({
         </section>
 
         {/* Right Column: Verdict Output + Solution Video */}
-        <section aria-live="polite" className="lg:col-span-6 space-y-6">
+        <section ref={verdictRef} aria-live="polite" className="lg:col-span-6 space-y-6 scroll-mt-24">
           {errorMsg && (
             <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-6 mb-6">
               <div className="flex items-start gap-3">
@@ -833,61 +893,41 @@ export function CheckFraudPage({
               }`}
             >
               {/* Verdict Header + Risk Score */}
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-900/10">
-                <div>
-                  <div className="inline-flex items-center gap-2.5">
-                    {isFraud ? (
-                      <ShieldAlert className="w-7 h-7 text-[#B91C1C] shrink-0" aria-hidden="true" />
-                    ) : (
-                      <ShieldCheck className="w-7 h-7 text-[#15803D] shrink-0" aria-hidden="true" />
-                    )}
-                    <span
-                      className={`font-display text-2xl sm:text-3xl font-bold tracking-tight ${
-                        isFraud ? 'text-[#B91C1C]' : 'text-[#15803D]'
-                      }`}
-                    >
-                      {isFraud ? t.checker.verdictFraud : t.checker.verdictSafe}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium text-slate-600 mt-1.5">
-                    {t.checker.detectedChannelLabel}: {result.detectedChannel}
-                  </p>
-                </div>
-
-                <div className="text-left sm:text-right">
-                  <p className="text-xs font-semibold text-slate-600">
-                    {t.checker.riskScoreLabel}
-                  </p>
-                  <p
-                    className={`font-mono text-3xl sm:text-4xl font-bold tabular-nums leading-none mt-1 ${
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-900/10">
+                <div className="inline-flex items-center gap-2.5">
+                  {isFraud ? (
+                    <ShieldAlert className="w-7 h-7 text-[#B91C1C] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="w-7 h-7 text-[#15803D] shrink-0" aria-hidden="true" />
+                  )}
+                  <span
+                    className={`font-display text-2xl sm:text-3xl font-bold tracking-tight ${
                       isFraud ? 'text-[#B91C1C]' : 'text-[#15803D]'
                     }`}
                   >
-                    {result.riskScore}
-                    <span className="text-base font-medium text-slate-500">/100</span>
-                  </p>
+                    {isFraud ? t.checker.verdictFraud : t.checker.verdictSafe}
+                  </span>
                 </div>
+
+                <p className="text-xs font-medium text-slate-600 font-mono">
+                  {t.checker.detectedChannelLabel}: {result.detectedChannel}
+                </p>
               </div>
 
-              {/* Risk Meter Bar */}
-              <div className="py-4">
-                <div
-                  className="h-2.5 w-full rounded-full bg-white/80 overflow-hidden border border-slate-900/10"
-                  role="progressbar"
-                  aria-valuenow={result.riskScore}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={t.checker.riskScoreLabel}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${scoreColorClass}`}
-                    style={{ width: `${Math.max(4, result.riskScore)}%` }}
-                  />
-                </div>
-              </div>
+              {/* D3.js Risk Score Gauge Chart */}
+              <RiskScoreGauge
+                key={result.id}
+                score={result.riskScore}
+                labels={{
+                  riskScoreLabel: t.checker.riskScoreLabel,
+                  lowRisk: t.checker.gauge.lowRisk,
+                  moderateRisk: t.checker.gauge.moderateRisk,
+                  highRisk: t.checker.gauge.highRisk,
+                }}
+              />
 
               {/* Summary & Headline */}
-              <div className="space-y-2 pb-5">
+              <div className="space-y-2 pt-4 pb-5">
                 <h2 className="font-display text-lg font-bold text-[#0F2547]">
                   {result.headline}
                 </h2>
@@ -979,15 +1019,34 @@ export function CheckFraudPage({
         </section>
       </div>
 
-      {/* Session Scan History Table */}
+      {/* Locally Persisted Recent Checks (Last 5) */}
       <section className="mt-12">
-        <h2 className="font-display text-lg font-bold text-[#0F2547] mb-4">
-          {t.checker.historyTitle}
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 className="font-display text-lg font-bold text-[#0F2547]">
+              {t.checker.historyTitle}
+            </h2>
+            <span className="text-xs font-medium text-slate-500 tabular-nums">
+              {t.checker.historyActions.savedLocally} · {history.length}/{MAX_RECENT_CHECKS}
+            </span>
+          </div>
+
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearHistory}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:text-[#B91C1C] hover:border-[#FECACA] hover:bg-[#FEF2F2] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E40AF]"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.checker.historyActions.clearAll}</span>
+            </button>
+          )}
+        </div>
 
         {history.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl px-5 py-6 text-sm text-slate-500">
-            {t.checker.historyEmpty}
+          <div className="bg-white border border-slate-200 rounded-xl px-5 py-6 text-sm text-slate-500 flex items-center gap-3">
+            <Clock className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+            <span>{t.checker.historyEmpty}</span>
           </div>
         ) : (
           <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
@@ -1000,25 +1059,31 @@ export function CheckFraudPage({
                   <th className="py-3 px-4 text-right whitespace-nowrap">
                     {t.checker.historyColumns.score}
                   </th>
+                  <th className="py-3 px-4 whitespace-nowrap hidden sm:table-cell">
+                    {t.checker.historyColumns.time}
+                  </th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">
+                    {t.checker.historyColumns.action}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {history.map((item) => {
                   const rowFraud = item.verdict === 'FRAUD';
+                  const isActiveRow = result?.id === item.id;
+                  const timeLabel = formatCheckedTime(item.checkedAt);
+
                   return (
                     <tr
                       key={item.id}
-                      onClick={() => {
-                        setActiveWord(null);
-                        activeWordRef.current = null;
-                        setResult(item);
-                        setInputText(item.input);
-                        inputTextRef.current = item.input;
-                      }}
-                      className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors cursor-pointer"
+                      onClick={() => handleRevisitCheck(item)}
+                      className={`border-b border-slate-100 last:border-b-0 transition-colors cursor-pointer ${
+                        isActiveRow ? 'bg-[#EEF4FC]' : 'hover:bg-slate-50'
+                      }`}
                     >
-                      <td className="py-3 px-4 max-w-md truncate text-slate-800 font-medium">
-                        {item.input}
+                      <td className="py-3 px-4 max-w-xs sm:max-w-md">
+                        <p className="truncate text-slate-800 font-medium">{item.input}</p>
+                        <p className="truncate text-xs text-slate-500 mt-0.5">{item.headline}</p>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap text-xs font-mono text-slate-600">
                         {item.detectedChannel}
@@ -1039,6 +1104,42 @@ export function CheckFraudPage({
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-[#0F2547] whitespace-nowrap">
                         {item.riskScore}/100
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-xs font-mono text-slate-500 tabular-nums hidden sm:table-cell">
+                        {timeLabel}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRevisitCheck(item);
+                            }}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E40AF] ${
+                              isActiveRow
+                                ? 'bg-[#0F2547] text-white border-[#0F2547]'
+                                : 'bg-white text-[#1E40AF] border-[#C7D8F2] hover:bg-[#EEF4FC]'
+                            }`}
+                          >
+                            {isActiveRow
+                              ? t.checker.historyActions.viewing
+                              : t.checker.historyActions.view}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveCheck(item.id);
+                            }}
+                            aria-label={t.checker.historyActions.remove}
+                            title={t.checker.historyActions.remove}
+                            className="p-1.5 text-slate-400 hover:text-[#B91C1C] rounded-md hover:bg-[#FEF2F2] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E40AF]"
+                          >
+                            <X className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
