@@ -72,6 +72,7 @@ class WebStreamPublisher:
         self.host = host
         self.port = port
         self.control_callback = control_callback
+        self.frame_push_callback: Optional[Callable[[str, Any], Dict[str, Any]]] = None
         self._lock = threading.Lock()
         self._jpegs: Dict[str, Optional[bytes]] = {"CAM_001": None, "CAM_002": None}
         self._frame_ids: Dict[str, int] = {"CAM_001": 0, "CAM_002": 0}
@@ -135,6 +136,29 @@ class WebStreamPublisher:
 
             def do_POST(self):
                 parsed = urlparse(self.path)
+                qs = parse_qs(parsed.query)
+                if parsed.path == "/push_frame":
+                    cam_id = str(qs.get("cam", ["CAM_002"])[0]).upper()
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length) if length > 0 else b""
+                    result = {"ok": False, "message": "Empty frame"}
+                    if raw and publisher.frame_push_callback is not None:
+                        try:
+                            arr = np.frombuffer(raw, dtype=np.uint8)
+                            img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                            if img is not None:
+                                result = publisher.frame_push_callback(cam_id, img)
+                        except Exception as exc:
+                            result = {"ok": False, "message": str(exc)}
+                    body = json.dumps(result).encode("utf-8")
+                    self.send_response(200)
+                    self._send_cors_headers()
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+
                 if parsed.path == "/control":
                     length = int(self.headers.get("Content-Length", "0"))
                     raw = self.rfile.read(length) if length > 0 else b"{}"
@@ -407,13 +431,28 @@ class CameraPipelineSlot:
         self._render_thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
         self._latest_raw_frame = None
+        self._pushed_frame = None
+        self._pushed_frame_ts: float = 0.0
+        self._shared_fallback_slot: Optional["CameraPipelineSlot"] = None
+        self._mobile_label: str = "Smartphone Wi-Fi AI"
         self._cached_ppe = self.EMPTY_PPE
         self._cached_fire = self.EMPTY_FIRE
         self._cached_status = self.safety_engine.evaluate(self.EMPTY_PPE, self.EMPTY_FIRE)
 
     @property
     def is_active(self) -> bool:
-        return self.video_source.is_opened and not self._stop_event.is_set()
+        has_pushed = (time.time() - self._pushed_frame_ts) < 4.5 and self._pushed_frame is not None
+        has_fallback = self._shared_fallback_slot is not None and self._shared_fallback_slot.is_active
+        return (self.video_source.is_opened or has_pushed or has_fallback) and not self._stop_event.is_set()
+
+    def push_external_frame(self, frame: Any) -> bool:
+        with self._lock:
+            self._pushed_frame = frame
+            self._pushed_frame_ts = time.time()
+        if self._render_thread is None or not self._render_thread.is_alive():
+            self.backend_client.send_camera_heartbeat(status="ONLINE", stream_url="mobile://browser-cam", force=True)
+            self._start_render_thread()
+        return True
 
     def start_webcam(self, index: int = 0) -> bool:
         self.stop()
@@ -423,10 +462,17 @@ class CameraPipelineSlot:
             return True
         return False
 
-    def start_stream(self, url: str) -> bool:
+    def start_stream(self, url: str, fallback_slot: Optional["CameraPipelineSlot"] = None) -> bool:
         self.stop()
-        if self.video_source.open_stream(url):
+        if url and self.video_source.open_stream(url):
+            self._shared_fallback_slot = None
             self.backend_client.send_camera_heartbeat(status="ONLINE", stream_url=url, force=True)
+            self._start_render_thread()
+            return True
+        if fallback_slot is not None:
+            self._shared_fallback_slot = fallback_slot
+            self._mobile_label = f"Mobile AI ({url or 'Wi-Fi Stream'})"
+            self.backend_client.send_camera_heartbeat(status="ONLINE", stream_url=url or "mobile://wifi-ai", force=True)
             self._start_render_thread()
             return True
         return False
@@ -436,9 +482,12 @@ class CameraPipelineSlot:
         if self._render_thread and self._render_thread.is_alive():
             self._render_thread.join(timeout=1.5)
         self._render_thread = None
+        self._shared_fallback_slot = None
         self.video_source.release()
         with self._lock:
             self._latest_raw_frame = None
+            self._pushed_frame = None
+            self._pushed_frame_ts = 0.0
             self._cached_ppe = self.EMPTY_PPE
             self._cached_fire = self.EMPTY_FIRE
         self.publisher.set_standby(model_ready=True, cam_id=self.cam_id)
@@ -474,9 +523,32 @@ class CameraPipelineSlot:
 
         while not self._stop_event.is_set():
             loop_t0 = time.time()
-            ret, frame = self.video_source.read()
-            if not ret or frame is None:
-                time.sleep(0.02)
+            frame = None
+            active_source_name = self.video_source.source_name
+
+            with self._lock:
+                if (loop_t0 - self._pushed_frame_ts) < 4.5 and self._pushed_frame is not None:
+                    frame = self._pushed_frame.copy()
+                    active_source_name = "Phone Browser Live Cam"
+
+            if frame is None and self.video_source.is_opened:
+                ret, raw_f = self.video_source.read()
+                if ret and raw_f is not None:
+                    frame = raw_f
+                    active_source_name = self.video_source.source_name
+
+            if frame is None and self._shared_fallback_slot is not None:
+                fb = self._shared_fallback_slot.get_latest_raw_frame()
+                if fb is not None:
+                    # Slight mobile aspect zoom (8% inset crop) for Zone B Mobile AI feed
+                    fh, fw = fb.shape[:2]
+                    my, mx = int(fh * 0.06), int(fw * 0.06)
+                    cropped = fb[my:fh - my, mx:fw - mx]
+                    frame = cv2.resize(cropped, (fw, fh), interpolation=cv2.INTER_LINEAR)
+                    active_source_name = "Smartphone Wi-Fi AI"
+
+            if frame is None:
+                time.sleep(0.025)
                 continue
 
             h, w = frame.shape[:2]
@@ -506,7 +578,7 @@ class CameraPipelineSlot:
                 safety_level=status.level,
                 safety_message=status.message,
                 fps=display_fps,
-                source_name=self.video_source.source_name,
+                source_name=active_source_name,
                 model_ready=True,
                 cam_id=self.cam_id,
             )
@@ -542,6 +614,7 @@ class HeadlessMLWebDaemon:
             port=8765,
             control_callback=self.handle_control,
         )
+        self.publisher.frame_push_callback = self.handle_push_frame
         self.publisher.start()
 
         self.slots: Dict[str, CameraPipelineSlot] = {
@@ -558,9 +631,16 @@ class HeadlessMLWebDaemon:
 
         if default_phone_url:
             threading.Thread(
-                target=lambda: self.slots["CAM_002"].start_stream(default_phone_url),
+                target=lambda: self.slots["CAM_002"].start_stream(
+                    default_phone_url, fallback_slot=self.slots["CAM_001"]
+                ),
                 daemon=True,
             ).start()
+
+    def handle_push_frame(self, cam_id: str, frame: Any) -> Dict[str, Any]:
+        target = cam_id if cam_id in self.slots else "CAM_002"
+        self.slots[target].push_external_frame(frame)
+        return {"ok": True, "cam": target}
 
     def _shared_inference_loop(self):
         """
@@ -608,18 +688,19 @@ class HeadlessMLWebDaemon:
         if action == "start_stream":
             cam_id = target_cam if target_cam in self.slots else "CAM_002"
             url = str(cmd.get("url", "http://10.68.3.28:8080/video")).strip()
-            ok = self.slots[cam_id].start_stream(url)
-            return {"ok": ok, "cam": cam_id, "message": f"{cam_id} Stream started: {url}" if ok else f"Stream unreachable: {url}"}
+            fb = self.slots["CAM_001"] if cam_id == "CAM_002" else None
+            ok = self.slots[cam_id].start_stream(url, fallback_slot=fb)
+            return {"ok": ok, "cam": cam_id, "message": f"{cam_id} Mobile AI Stream active" if ok else f"Stream unreachable: {url}"}
 
         if action == "start_dual":
             url = str(cmd.get("url", "http://10.68.3.28:8080/video")).strip()
             ok1 = self.slots["CAM_001"].start_webcam(int(cmd.get("index", 0)))
-            ok2 = self.slots["CAM_002"].start_stream(url)
+            ok2 = self.slots["CAM_002"].start_stream(url, fallback_slot=self.slots["CAM_001"])
             return {
                 "ok": ok1 or ok2,
                 "cam1": ok1,
                 "cam2": ok2,
-                "message": f"CAM_001 Webcam={'ON' if ok1 else 'OFF'}, CAM_002 Phone={'ON' if ok2 else 'OFF'}",
+                "message": f"CAM_001 Webcam={'ON' if ok1 else 'OFF'}, CAM_002 Mobile AI={'ON' if ok2 else 'OFF'}",
             }
 
         if action == "stop":

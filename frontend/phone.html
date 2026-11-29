@@ -118,6 +118,22 @@
   </div>
 
   <div class="card">
+    <div class="hdr" style="margin-bottom:8px">
+      <b style="font-size:14px">📷 Stream Phone Camera → CAM_002 AI</b>
+      <span class="pill" id="camPill" style="display:none">LIVE AI</span>
+    </div>
+    <p style="margin:0 0 10px;font-size:12px;color:var(--mut)">
+      Stream your phone's camera directly into <b>CAM_002 (YOLOv11 PPE &amp; Fire Detection)</b> on the laptop dashboard.
+    </p>
+    <div class="row-btns">
+      <button class="btn" id="camBtn" onclick="togglePhoneCam()" style="background:#15803d;border-color:#16a34a;color:#fff">📷 Start Phone AI Camera</button>
+      <button class="btn" onclick="flipPhoneCam()">🔄 Flip Front/Back</button>
+    </div>
+    <video id="phoneVid" autoplay playsinline muted style="width:100%;border-radius:10px;margin-top:10px;display:none;background:#000;max-height:210px;object-fit:cover"></video>
+    <canvas id="phoneCanvas" width="480" height="270" style="display:none"></canvas>
+  </div>
+
+  <div class="card">
     <div class="hdr" style="margin-bottom:10px">
       <b style="font-size:14px">Live Incoming Safety Alerts</b>
       <small style="color:var(--mut)" id="countLbl">0 received</small>
@@ -348,6 +364,68 @@
 
   connectDirectSse();
   setInterval(fallbackPoll, 4000);
+
+  let camStream = null;
+  let camTimer = null;
+  let facing = 'environment';
+  let sendingFrame = false;
+
+  async function togglePhoneCam() {
+    if (camStream) {
+      stopPhoneCam();
+      return;
+    }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 360 } },
+        audio: false
+      });
+      const vid = document.getElementById('phoneVid');
+      vid.srcObject = camStream;
+      vid.style.display = 'block';
+      document.getElementById('camPill').style.display = 'inline-flex';
+      document.getElementById('camBtn').textContent = '⏹ Stop Phone Camera';
+      document.getElementById('camBtn').style.background = '#be123c';
+
+      const canvas = document.getElementById('phoneCanvas');
+      const ctx = canvas.getContext('2d');
+      camTimer = setInterval(() => {
+        if (sendingFrame || vid.readyState < 2) return;
+        sendingFrame = true;
+        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(async (blob) => {
+          if (!blob) { sendingFrame = false; return; }
+          try {
+            await fetch('/api/mobile-cam/frame', {
+              method: 'POST',
+              headers: { 'Content-Type': 'image/jpeg' },
+              body: blob
+            });
+          } catch (_e) {}
+          sendingFrame = false;
+        }, 'image/jpeg', 0.72);
+      }, 180);
+    } catch (err) {
+      alert('Camera access requires HTTPS or permission: ' + err.message);
+    }
+  }
+
+  function stopPhoneCam() {
+    if (camTimer) { clearInterval(camTimer); camTimer = null; }
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    document.getElementById('phoneVid').style.display = 'none';
+    document.getElementById('camPill').style.display = 'none';
+    document.getElementById('camBtn').textContent = '📷 Start Phone AI Camera';
+    document.getElementById('camBtn').style.background = '#15803d';
+  }
+
+  async function flipPhoneCam() {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    if (camStream) {
+      stopPhoneCam();
+      await togglePhoneCam();
+    }
+  }
 </script>
 </body>
 </html>

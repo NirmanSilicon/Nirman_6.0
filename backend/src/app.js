@@ -79,6 +79,7 @@ const apiLimiter = rateLimit({
     req.path === '/health' ||
     req.path === '/health/connectivity' ||
     req.path.startsWith('/mobile-stream') ||
+    req.path.startsWith('/mobile-cam') ||
     Boolean(req.headers['x-ml-service-key']) ||
     Boolean(req.headers['x-device-key']),
   standardHeaders: true,
@@ -161,6 +162,30 @@ app.get('/api/mobile-stream/poll', (req, res) => {
     alerts: getRecentMobileAlerts(req.query.since),
   });
 });
+app.post(
+  '/api/mobile-cam/frame',
+  express.raw({ type: ['image/jpeg', 'application/octet-stream'], limit: '1500kb' }),
+  (req, res) => {
+    const http = require('http');
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!buf.length) return res.status(400).json({ ok: false, message: 'Empty JPEG frame' });
+    const proxyReq = http.request(
+      'http://127.0.0.1:8765/push_frame?cam=CAM_002',
+      {
+        method: 'POST',
+        timeout: 1500,
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Length': buf.length },
+      },
+      (proxyRes) => {
+        proxyRes.resume();
+        res.status(200).json({ ok: true });
+      }
+    );
+    proxyReq.on('error', () => res.status(200).json({ ok: false }));
+    proxyReq.write(buf);
+    proxyReq.end();
+  }
+);
 app.get('/:topic/json', attachNtfyJsonClient);
 app.get('/:topic/sse', attachMobileSseClient);
 
