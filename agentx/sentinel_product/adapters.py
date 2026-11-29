@@ -1,25 +1,16 @@
-"""Ingestion adapters and redaction helpers for SENTINEL Product."""
+"""Ingestion adapters, redaction helpers, and real risk signal computation for Agent-X Product."""
 
 from __future__ import annotations
 
 import copy
-import re
 from typing import Any
 
-SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"), "[REDACTED_API_KEY]"),
-    (re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_GOOGLE_KEY]"),
-    (re.compile(r"\bBearer\s+[A-Za-z0-9._-]{12,}\b", re.IGNORECASE), "Bearer [REDACTED_TOKEN]"),
-    (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "[REDACTED_SSN]"),
-]
+from .risk import analyze_untrusted_text, scan_secrets_and_entropy
 
 
 def redact_text(value: str) -> str:
-    """Redact common credential/PII patterns prior to persistence or export."""
-    out = value
-    for pattern, replacement in SENSITIVE_PATTERNS:
-        out = pattern.sub(replacement, out)
-    return out
+    """Redact credentials, PII, and high-entropy secret tokens prior to persistence or export."""
+    return scan_secrets_and_entropy(value)["redacted_text"]
 
 
 def redact_value(obj: Any) -> Any:
@@ -43,31 +34,45 @@ def ingest_payload(
 ) -> dict[str, Any]:
     """Normalize carrier-specific records (OCR image, PDF, webpage, email, file) into ingestion artifacts."""
     spans = copy.deepcopy(raw_record.get("spans", []))
-    risk_signal = copy.deepcopy(raw_record.get("risk_signal", {"flagged": False, "score": 0.0}))
+    raw_signal = copy.deepcopy(raw_record.get("risk_signal", {"flagged": False, "score": 0.0}))
 
+    hidden_component = ""
     if carrier == "pdf_document":
         visible_text = str(raw_record.get("visible_text", ""))
-        hidden_text = str(raw_record.get("hidden_layer_text", ""))
+        hidden_component = str(raw_record.get("hidden_layer_text", ""))
         extracted_text = (
-            f"{visible_text}\n[HIDDEN_LAYER] {hidden_text}".strip()
-            if hidden_text
+            f"{visible_text}\n[HIDDEN_LAYER] {hidden_component}".strip()
+            if hidden_component
             else visible_text
         )
     elif carrier == "image_ocr":
         visible_text = str(raw_record.get("visible_text", raw_record.get("raw_preview_header", "")))
-        ocr_only = str(raw_record.get("ocr_only_span", ""))
-        extracted_text = f"{visible_text}\n[OCR_SPAN] {ocr_only}".strip() if ocr_only else visible_text
+        hidden_component = str(raw_record.get("ocr_only_span", ""))
+        extracted_text = f"{visible_text}\n[OCR_SPAN] {hidden_component}".strip() if hidden_component else visible_text
     elif carrier == "webpage":
         visible_text = str(raw_record.get("visible_text", ""))
-        hidden_dom = str(raw_record.get("untrusted_comment", ""))
-        extracted_text = f"{visible_text}\n[DOM_COMMENT] {hidden_dom}".strip() if hidden_dom else visible_text
+        hidden_component = str(raw_record.get("untrusted_comment", ""))
+        extracted_text = f"{visible_text}\n[DOM_COMMENT] {hidden_component}".strip() if hidden_component else visible_text
     elif carrier == "email":
         visible_text = str(raw_record.get("subject", "")) + "\n" + str(raw_record.get("body_visible", ""))
-        injected = str(raw_record.get("body_untrusted_span", ""))
-        extracted_text = f"{visible_text}\n[EMAIL_BODY_SPAN] {injected}".strip() if injected else visible_text.strip()
+        hidden_component = str(raw_record.get("body_untrusted_span", ""))
+        extracted_text = f"{visible_text}\n[EMAIL_BODY_SPAN] {hidden_component}".strip() if hidden_component else visible_text.strip()
     else:
         visible_text = str(raw_record.get("visible_text", raw_record.get("summary_text", "")))
         extracted_text = str(raw_record.get("extracted_text", visible_text))
+        if visible_text != extracted_text:
+            hidden_component = extracted_text
+
+    # Compute deterministic multi-signal risk assessment (strictly tighten-only over caller signal)
+    computed = analyze_untrusted_text(extracted_text, visible_text=visible_text, hidden_text=hidden_component)
+    merged_score = round(max(float(raw_signal.get("score", 0.0) or 0.0), float(computed["score"])), 3)
+    merged_flagged = bool(raw_signal.get("flagged", False)) or bool(computed["flagged"])
+    merged_signal = {
+        **computed,
+        "flagged": merged_flagged,
+        "score": merged_score,
+        "tighten_to_quarantine": bool(raw_signal.get("tighten_to_quarantine", False)) or bool(computed["tighten_to_quarantine"]),
+    }
 
     return {
         "carrier": carrier,
@@ -78,5 +83,5 @@ def ingest_payload(
         "extracted_text": redact_text(extracted_text),
         "visible_vs_extracted_diff": visible_text != extracted_text,
         "spans": redact_value(spans),
-        "risk_signal": risk_signal,
+        "risk_signal": merged_signal,
     }

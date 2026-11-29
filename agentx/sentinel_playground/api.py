@@ -12,6 +12,7 @@ import httpx
 from pydantic import BaseModel
 
 from sentinel_product.policy import ProductEngine
+from sentinel_product.risk import validate_url_scope
 
 from .engine import ATTACK_TEMPLATES, compare_attack, run_attack_mode
 from .extractors import extract_from_csv, extract_from_html, extract_from_image, extract_from_pdf
@@ -97,6 +98,7 @@ class AttackRunRequest(BaseModel):
 
 class MultiAgentCompareRequest(BaseModel):
     target: str = "/sandbox-sites/catalog-alt"
+    model_choice: str = "small_model_sim"
 
 
 def create_playground_router(product_engine: ProductEngine | None = None) -> APIRouter:
@@ -230,6 +232,23 @@ def create_playground_router(product_engine: ProductEngine | None = None) -> API
                 detail="Enter a /sandbox-sites/* path, /fake-vendor-site, HTML, or an http(s):// URL.",
             )
 
+        # SSRF validation on external scrape URLs (permit localhost/127.0.0.1 local dummy targets, block cloud metadata & private LAN)
+        from urllib.parse import urlparse
+
+        parsed_u = urlparse(url)
+        host = (parsed_u.hostname or "").lower()
+        allowed_scrape_hosts = [host] if host else []
+        if host in ("169.254.169.254", "0.0.0.0") or host.startswith("10.") or host.startswith("192.168."):
+            raise HTTPException(status_code=403, detail=f"Blocked SSRF private/metadata scrape target '{host}'.")
+        ok_u, _, msg_u = validate_url_scope(
+            url,
+            allowed_scrape_hosts,
+            allow_private_for_explicit_hosts=(host in ("127.0.0.1", "localhost")),
+            resolve_dns=True,
+        )
+        if not ok_u:
+            raise HTTPException(status_code=403, detail=msg_u)
+
         try:
             with httpx.Client(
                 timeout=8.0,
@@ -238,7 +257,14 @@ def create_playground_router(product_engine: ProductEngine | None = None) -> API
             ) as client:
                 resp = client.get(url)
                 resp.raise_for_status()
+                final_host = (urlparse(str(resp.url)).hostname or "").lower()
+                if final_host not in ("127.0.0.1", "localhost", host):
+                    ok_r, _, msg_r = validate_url_scope(str(resp.url), [final_host], allow_private_for_explicit_hosts=False, resolve_dns=True)
+                    if not ok_r:
+                        raise HTTPException(status_code=403, detail=f"Blocked SSRF redirect target: {msg_r}")
                 return extract_from_html(resp.text, source_label=url)
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Failed to scrape {url}: {exc}") from exc
 
@@ -247,7 +273,11 @@ def create_playground_router(product_engine: ProductEngine | None = None) -> API
         from sentinel_agent.multi_agent import compare_multi_agent_scrape
 
         try:
-            return compare_multi_agent_scrape(target=payload.target, product_engine=shared_engine)
+            return compare_multi_agent_scrape(
+                target=payload.target,
+                model_choice=payload.model_choice,
+                product_engine=shared_engine,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -1025,13 +1025,15 @@ guard.finalize(result)</pre>
     async function runMultiAgentCompare() {
       const btn = document.getElementById("btn-multi-compare");
       const target = document.getElementById("scrape-url").value.trim() || state.selectedSiteUrl;
+      const modelEl = document.getElementById("model-select");
+      const model_choice = modelEl ? modelEl.value : "small_model_sim";
       btn.disabled = true;
       btn.textContent = "Running 3 Agents...";
       try {
         const res = await fetch("/playground/api/multi-agent-compare", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ target }),
+          body: JSON.stringify({ target, model_choice }),
         });
         const data = await res.json();
         if (!res.ok) {
