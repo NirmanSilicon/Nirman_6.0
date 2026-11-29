@@ -1211,8 +1211,63 @@
     renderScanResults();
     renderTreatmentTab();
   }
+  var AI_URL = 'http://127.0.0.1:8000/predict';
+  var AI_CLASS_MAP = {
+    'Tomato_Early_Blight': 'early_blight',
+    'Tomato_Late_Blight': 'late_blight',
+    'Tomato_Leaf_Mold': 'leaf_mold',
+    'Tomato_Healthy': 'healthy'
+  };
 
+    var AI_URL = 'http://127.0.0.1:8000/predict';
+  var AI_CLASS_MAP = {
+    'Tomato_Early_Blight': 'early_blight',
+    'Tomato_Late_Blight': 'late_blight',
+    'Tomato_Leaf_Mold': 'leaf_mold',
+    'Tomato_Healthy': 'healthy'
+  };
+
+  function sendToAI(blob, scan, sourceLabel) {
+    setText('camera-status-text', 'AI model is analyzing...');
+    var formData = new FormData();
+    formData.append('file', blob, 'leaf.jpg');
+    fetch(AI_URL, { method: 'POST', body: formData })
+      .then(function (res) {
+        if (!res.ok) { throw new Error('Server error ' + res.status); }
+        return res.json();
+      })
+      .then(function (data) {
+        var name = String(data.predicted_class || '').replace(/_/g, ' ');
+        var conf = Math.round(data.confidence);
+        var diseaseId = AI_CLASS_MAP[data.predicted_class];
+        if (!diseaseId) {
+          setText('camera-status-text', 'AI detected: ' + name + ' (' + conf + '%). This is not in the app database yet - please ask an agriculture expert.');
+          return;
+        }
+        var disease = (Data.DISEASES || {})[diseaseId];
+        applyCanvasClassification({
+          diseaseId: diseaseId,
+          stageGuess: disease ? disease.severityDefault : scan.stageGuess,
+          confidence: conf,
+          healthyPct: scan.healthyPct,
+          yellowingPct: scan.yellowingPct,
+          lesionPct: scan.lesionPct
+        }, 'AI Model: ' + data.predicted_class);
+        if (data.is_reliable === false) {
+          setText('camera-status-text', 'Low confidence (' + conf + '%). Please retake a clear photo of a single leaf before trusting this result.');
+        } else {
+          setText('camera-status-text', 'AI result: ' + name + ' (' + conf + '%)');
+        }
+      })
+      .catch(function (err) {
+        console.error(err);
+        applyCanvasClassification(scan, sourceLabel);
+        setText('camera-status-text', 'AI server not reachable - showing a basic local estimate only.');
+      });
+  
+  }
   function updateCameraButtons() {
+
     var startBtn = byId('btn-start-cam');
     var pauseBtn = byId('btn-pause-cam');
     var stopBtn = byId('btn-stop-cam');
@@ -1707,8 +1762,10 @@
         setText('camera-status-text', t('no_leaf_live_hint'));
         return;
       }
-      applyCanvasClassification(outcome.scan, state.cameraPaused ? 'Paused Frame 224×224' : 'Live Camera 224×224');
-      setText('camera-status-text', 'Leaf frame scanned on 224×224 canvas.');
+            var camLabel = state.cameraPaused ? 'Paused Frame 224×224' : 'Live Camera 224×224';
+      canvasEl.toBlob(function (blob) {
+        sendToAI(blob, outcome.scan, camLabel);
+      }, 'image/jpeg', 0.92);
     });
 
     onEvent('leaf-file-input', 'change', function (evt) {
@@ -1726,8 +1783,7 @@
             setText('camera-status-text', t('invalid_object_title'));
             return;
           }
-          applyCanvasClassification(outcome.scan, 'Uploaded Photo 224×224');
-          setText('camera-status-text', 'Uploaded leaf analyzed successfully.');
+                    sendToAI(file, outcome.scan, 'Uploaded Photo 224×224');
         },
         function (errMsg) {
           setText('camera-status-text', errMsg);
