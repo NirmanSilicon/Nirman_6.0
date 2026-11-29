@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 from uuid import UUID, uuid4
@@ -14,11 +15,16 @@ from backend.app.api.readings import (
 from backend.app.core.auth import require_active_principal
 from backend.app.db.session import get_db
 from backend.app.models.demo import DemoRun
+from backend.app.models.identity import User
 from backend.app.models.incidents import Incident
 from backend.app.models.readings import AnomalyEvent, HealthReading
 from backend.app.schemas.auth import AuthenticatedPrincipal, UserRole
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, select
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 
 class FakeReadingSession:
@@ -29,16 +35,27 @@ class FakeReadingSession:
         self.readings: list[HealthReading] = []
         self.anomaly_events: dict[UUID, AnomalyEvent] = {}
         self.incidents: list[Incident] = []
+        self.captured_demo_run_stmts: list[object] = []
+        self.commit_error: Exception | None = None
+        self.rollback_calls = 0
 
     def scalar(self, stmt):
         entity = stmt.column_descriptions[0]["entity"]
         params = stmt.compile().params
         if entity is DemoRun:
+            self.captured_demo_run_stmts.append(stmt)
             run_id = next(
                 (v for k, v in params.items() if "demo_run_id" in k),
                 self.run_id,
             )
-            return self.demo_runs.get(run_id)
+            subject_id = next(
+                (v for k, v in params.items() if "subject_user_id" in k),
+                self.subject_id,
+            )
+            run = self.demo_runs.get(run_id)
+            if run is not None and run.subject_user_id == subject_id:
+                return run
+            return None
         if entity is HealthReading:
             if getattr(stmt, "_order_by_clauses", None):
                 matching = [
@@ -86,10 +103,11 @@ class FakeReadingSession:
         pass
 
     def commit(self) -> None:
-        pass
+        if self.commit_error is not None:
+            raise self.commit_error
 
     def rollback(self) -> None:
-        pass
+        self.rollback_calls += 1
 
 
 @pytest.fixture
@@ -450,3 +468,196 @@ def test_only_simulated_readings_supported(reading_context) -> None:
     )
     assert resp.status_code == 422
     assert "Only SIMULATED readings are supported" in resp.json()["detail"]
+
+
+def test_missing_or_non_owned_demo_run_returns_404_without_persisting(
+    reading_context,
+) -> None:
+    client, session, detector, _subject_id, _run_id = reading_context
+    other_subject_run_id = uuid4()
+    session.demo_runs[other_subject_run_id] = DemoRun(
+        demo_run_id=other_subject_run_id,
+        subject_user_id=uuid4(),
+        current_generation=1,
+    )
+
+    for target_run_id, key in [
+        (uuid4(), "missing-run-key"),
+        (other_subject_run_id, "other-owner-run-key"),
+    ]:
+        resp = client.post(
+            "/readings",
+            json={
+                "demo_run_id": str(target_run_id),
+                "source_kind": "SIMULATED",
+                "heart_rate_bpm": 72,
+                "observed_at": "2026-01-01T12:00:00Z",
+                "ingestion_idempotency_key": key,
+            },
+        )
+        assert resp.status_code == 404
+        assert resp.json()["detail"] == "demo run was not found"
+
+    assert detector.detect.call_count == 0
+    assert len(session.readings) == 0
+
+
+def test_sqlalchemy_error_on_commit_rolls_back_and_returns_503(
+    reading_context,
+) -> None:
+    client, session, _detector, _subject_id, run_id = reading_context
+    session.commit_error = SQLAlchemyError("simulated persistence failure")
+
+    resp = client.post(
+        "/readings",
+        json={
+            "demo_run_id": str(run_id),
+            "source_kind": "SIMULATED",
+            "heart_rate_bpm": 74,
+            "observed_at": "2026-01-01T12:00:00Z",
+            "ingestion_idempotency_key": "db-failure-key",
+        },
+    )
+
+    assert resp.status_code == 503
+    assert "could not be persisted" in resp.json()["detail"]
+    assert session.rollback_calls == 1
+
+
+def test_ingest_reading_locks_demo_run_with_for_update_clause(
+    reading_context,
+) -> None:
+    client, session, detector, _subject_id, run_id = reading_context
+
+    resp = client.post(
+        "/readings",
+        json={
+            "demo_run_id": str(run_id),
+            "source_kind": "SIMULATED",
+            "heart_rate_bpm": 74,
+            "observed_at": "2026-01-01T12:00:00Z",
+            "ingestion_idempotency_key": "for-update-clause-key",
+        },
+    )
+
+    assert resp.status_code == 202
+    assert detector.detect.call_count == 1
+    assert session.captured_demo_run_stmts
+    compiled_sql = str(
+        session.captured_demo_run_stmts[-1].compile(dialect=postgresql.dialect())
+    )
+    assert "FOR UPDATE" in compiled_sql
+
+
+def test_postgresql_concurrent_reading_submissions_serialize_with_for_update(
+    test_database_engine,
+) -> None:
+    subject_id = uuid4()
+    run_id = uuid4()
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+
+    with Session(test_database_engine) as setup_session:
+        setup_session.add(User(user_id=subject_id, created_at=now, updated_at=now))
+        setup_session.flush()
+        setup_session.add(
+            DemoRun(
+                demo_run_id=run_id,
+                subject_user_id=subject_id,
+                scenario="NORMAL",
+                status="ACTIVE",
+                current_generation=1,
+                started_at=now,
+            )
+        )
+        setup_session.commit()
+
+    first_locked = threading.Event()
+    release_first = threading.Event()
+    detect_calls = 0
+    detect_lock = threading.Lock()
+
+    class BlockingDetector:
+        def detect(self, readings):
+            nonlocal detect_calls
+            with detect_lock:
+                detect_calls += 1
+            first_locked.set()
+            release_first.wait(timeout=5)
+
+    detector = BlockingDetector()
+
+    def make_client():
+        app = FastAPI()
+        app.include_router(readings_router)
+        app.dependency_overrides[require_active_principal] = lambda: (
+            AuthenticatedPrincipal(user_id=subject_id, role=UserRole.SUBJECT)
+        )
+        app.dependency_overrides[get_detector] = lambda: detector
+
+        def override_db():
+            with Session(test_database_engine) as db:
+                yield db
+
+        app.dependency_overrides[get_db] = override_db
+        return TestClient(app)
+
+    payload = {
+        "demo_run_id": str(run_id),
+        "source_kind": "SIMULATED",
+        "heart_rate_bpm": 72,
+        "observed_at": "2026-01-01T12:00:05Z",
+        "activity_context": "RESTING",
+        "source_record_id": "pg-concurrent-rec-1",
+        "ingestion_idempotency_key": f"pg-concurrent-{uuid4()}",
+    }
+
+    results: list[tuple[int, dict]] = []
+    errors: list[BaseException] = []
+
+    def submit(wait_for_first: bool) -> None:
+        try:
+            if wait_for_first:
+                assert first_locked.wait(timeout=5)
+            with make_client() as client:
+                resp = client.post("/readings", json=payload)
+                results.append((resp.status_code, resp.json()))
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover
+            errors.append(exc)
+
+    try:
+        t1 = threading.Thread(target=submit, args=(False,))
+        t2 = threading.Thread(target=submit, args=(True,))
+        t1.start()
+        t2.start()
+        assert first_locked.wait(timeout=5)
+        # Allow t2 to reach SELECT ... FOR UPDATE and block on PostgreSQL row lock
+        threading.Event().wait(0.25)
+        release_first.set()
+        t1.join(timeout=10)
+        t2.join(timeout=10)
+
+        assert not errors
+        assert len(results) == 2
+        assert all(status == 202 for status, _ in results)
+        assert results[0][1]["reading_id"] == results[1][1]["reading_id"]
+        assert detect_calls == 1
+
+        with Session(test_database_engine) as verify_session:
+            rows = (
+                verify_session.execute(
+                    select(HealthReading).where(HealthReading.demo_run_id == run_id)
+                )
+                .scalars()
+                .all()
+            )
+            assert len(rows) == 1
+    finally:
+        with Session(test_database_engine) as cleanup_session:
+            cleanup_session.execute(
+                delete(HealthReading).where(HealthReading.demo_run_id == run_id)
+            )
+            cleanup_session.execute(
+                delete(DemoRun).where(DemoRun.demo_run_id == run_id)
+            )
+            cleanup_session.execute(delete(User).where(User.user_id == subject_id))
+            cleanup_session.commit()
