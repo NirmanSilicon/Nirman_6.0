@@ -2,14 +2,19 @@ import React, { useMemo, useState } from "react";
 import type {
   AuditRunRecordDTO,
   DocumentDescriptor,
+  DocumentQualityItemDTO,
   DuplicateSummaryDTO,
   EvidenceGraphDTO,
+  EvidenceProvenanceDTO,
+  HumanCorrectionDTO,
   NormalizedEvidenceItem,
+  ReadinessSummaryDTO,
   RedactedAuditResult,
   RedactedFinding,
   RunComparisonDTO
 } from "../../shared/types.ts";
 import { toPlainFinding } from "../utils/plainLanguage.ts";
+import { EvidenceExplorerPanel } from "./EvidenceExplorerPanel.tsx";
 
 export interface ResultsExperienceProps {
   auditResult: RedactedAuditResult;
@@ -20,6 +25,10 @@ export interface ResultsExperienceProps {
   duplicates?: DuplicateSummaryDTO | null;
   auditHistory?: AuditRunRecordDTO[];
   runComparison?: RunComparisonDTO | null;
+  qualityAndExpiry?: DocumentQualityItemDTO[];
+  readinessSummary?: ReadinessSummaryDTO | null;
+  humanCorrections?: HumanCorrectionDTO[];
+  onRecordCorrection?: (docType: string, fieldName: string, originalOcrValue: string, correctedValue: string) => void;
   onInspectDocument: (ruleId: string, evidence?: NormalizedEvidenceItem) => void;
   onOpenComparison: () => void;
   onReplaceDocumentByName: (documentName: string) => void;
@@ -37,6 +46,10 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
   duplicates,
   auditHistory,
   runComparison,
+  qualityAndExpiry,
+  readinessSummary,
+  humanCorrections,
+  onRecordCorrection,
   onInspectDocument,
   onOpenComparison,
   onReplaceDocumentByName,
@@ -46,6 +59,8 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
 }) => {
   const [showOkayGroup, setShowOkayGroup] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [exploredRuleId, setExploredRuleId] = useState<string | null>(() => auditResult.findings[0]?.rule_id || null);
+  const [correctionDraft, setCorrectionDraft] = useState<{ docType: string; fieldName: string; original: string; value: string } | null>(null);
 
   const grouped = useMemo(() => {
     const attention: { finding: RedactedFinding; plain: ReturnType<typeof toPlainFinding> }[] = [];
@@ -320,6 +335,95 @@ export const ResultsExperience: React.FC<ResultsExperienceProps> = ({
           )}
         </section>
       )}
+      {/* Evidence Explorer & Human OCR Correction (Loop 2) */}
+      {auditResult.findings.length > 0 && (
+        <section className="results-group" style={{ marginTop: "24px", borderTop: "1px solid var(--sand, #C9B99A)", paddingTop: "16px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "12px", flexWrap: "wrap" }}>
+            <h2 className="group-heading" style={{ margin: 0 }}>Evidence Explorer</h2>
+            <select
+              aria-label="Select finding to inspect"
+              value={exploredRuleId || ""}
+              onChange={(e) => setExploredRuleId(e.target.value)}
+              style={{ padding: "6px 8px", border: "1px solid var(--stone, #A69A84)", borderRadius: "4px", fontSize: "0.875rem" }}
+            >
+              {auditResult.findings.map((f) => (
+                <option key={f.rule_id} value={f.rule_id}>
+                  [{f.status}] {f.rule_id} — {f.field}
+                </option>
+              ))}
+            </select>
+          </div>
+          <EvidenceExplorerPanel
+            finding={auditResult.findings.find((f) => f.rule_id === exploredRuleId) || auditResult.findings[0] || null}
+            corrections={humanCorrections}
+            onInspectEvidence={(ruleId, ev: EvidenceProvenanceDTO) => {
+              const matched = evidenceItems.find(
+                (item) => item.ruleId === ruleId && item.documentType === ev.document_type
+              );
+              onInspectDocument(ruleId, matched);
+            }}
+            onCorrectField={
+              onRecordCorrection
+                ? (docType, fieldName, currentSnippet) =>
+                    setCorrectionDraft({ docType, fieldName, original: currentSnippet, value: "" })
+                : undefined
+            }
+          />
+          {correctionDraft && onRecordCorrection && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!correctionDraft.value.trim()) return;
+                onRecordCorrection(
+                  correctionDraft.docType,
+                  correctionDraft.fieldName,
+                  correctionDraft.original,
+                  correctionDraft.value.trim()
+                );
+                setCorrectionDraft(null);
+              }}
+              style={{ marginTop: "10px", padding: "10px", border: "1px solid var(--brass, #B08A55)", borderRadius: "4px", display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
+            >
+              <span style={{ fontSize: "0.85rem" }}>
+                Correct <strong>{correctionDraft.docType}.{correctionDraft.fieldName}</strong> (Original OCR preserved):
+              </span>
+              <input
+                type="text"
+                value={correctionDraft.value}
+                onChange={(e) => setCorrectionDraft({ ...correctionDraft, value: e.target.value })}
+                placeholder="Enter corrected value..."
+                aria-label="Corrected value"
+                style={{ padding: "5px 8px", border: "1px solid var(--stone, #A69A84)", borderRadius: "4px", flex: "1 1 180px" }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">Save correction</button>
+              <button type="button" className="btn btn-text btn-sm" onClick={() => setCorrectionDraft(null)}>Cancel</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {/* Document Quality & Expiry Assistant (Loop 2) */}
+      {qualityAndExpiry && qualityAndExpiry.length > 0 && (
+        <section className="results-group" style={{ marginTop: "24px", borderTop: "1px solid var(--sand, #C9B99A)", paddingTop: "16px" }}>
+          <h2 className="group-heading">Document Quality &amp; Expiry</h2>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "8px" }}>
+            {qualityAndExpiry.map((item, idx) => (
+              <li key={`${item.quality.document_type}-${idx}`} style={{ border: "1px solid var(--stone, #A69A84)", borderRadius: "4px", padding: "8px 12px", fontSize: "0.875rem" }}>
+                <strong>{item.quality.document_type}</strong> · Quality: <span style={{ fontFamily: "var(--font-mono, monospace)" }}>{item.quality.quality_grade}</span>
+                {item.expiry.expiry_status !== "NOT_PRESENT" && (
+                  <> · Validity: <span style={{ fontFamily: "var(--font-mono, monospace)" }}>{item.expiry.expiry_status}</span> ({item.expiry.reason})</>
+                )}
+              </li>
+            ))}
+          </ul>
+          {readinessSummary && (
+            <p className="support-copy" style={{ marginTop: "10px", fontSize: "0.82rem" }}>
+              {readinessSummary.disclaimer}
+            </p>
+          )}
+        </section>
+      )}
+
       {/* Evidence Graph & Audit Run History (B6 / B7) */}
       {(evidenceGraph || (auditHistory && auditHistory.length > 0)) && (
         <section className="results-group" style={{ marginTop: "24px", borderTop: "1px solid var(--sand, #C9B99A)", paddingTop: "16px" }}>

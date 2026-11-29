@@ -17,11 +17,14 @@ import type {
   CheckMode,
   DiagnosticReport,
   DocumentDescriptor,
+  DocumentQualityItemDTO,
   DuplicateSummaryDTO,
   EngineHealth,
   EvidenceGraphDTO,
+  HumanCorrectionDTO,
   NormalizedEvidenceItem,
   PacketDescriptor,
+  ReadinessSummaryDTO,
   RedactedAuditResult,
   RunComparisonDTO
 } from "../shared/types.ts";
@@ -104,6 +107,9 @@ function App(): React.JSX.Element {
   const [duplicates, setDuplicates] = useState<DuplicateSummaryDTO | null>(null);
   const [auditHistory, setAuditHistory] = useState<AuditRunRecordDTO[]>([]);
   const [runComparison, setRunComparison] = useState<RunComparisonDTO | null>(null);
+  const [qualityAndExpiry, setQualityAndExpiry] = useState<DocumentQualityItemDTO[]>([]);
+  const [readinessSummary, setReadinessSummary] = useState<ReadinessSummaryDTO | null>(null);
+  const [humanCorrections, setHumanCorrections] = useState<HumanCorrectionDTO[]>([]);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
@@ -356,6 +362,9 @@ function App(): React.JSX.Element {
           setDuplicates(repRes.duplicates ?? null);
           setAuditHistory(repRes.auditHistory ?? []);
           setRunComparison(repRes.comparison ?? null);
+          setQualityAndExpiry(repRes.qualityAndExpiry ?? []);
+          setReadinessSummary(repRes.readinessSummary ?? null);
+          setHumanCorrections(repRes.humanCorrections ?? []);
           return;
         } else if (repRes.error) {
           setErrorMessage(repRes.error.message);
@@ -423,6 +432,9 @@ function App(): React.JSX.Element {
         setDuplicates(response.duplicates ?? null);
         setAuditHistory(response.auditHistory ?? []);
         setRunComparison(response.comparison ?? null);
+        setQualityAndExpiry(response.qualityAndExpiry ?? []);
+        setReadinessSummary(response.readinessSummary ?? null);
+        setHumanCorrections(response.humanCorrections ?? []);
 
         const entry: SavedCheckSummary = {
           packetId: packet.packetId,
@@ -1135,6 +1147,20 @@ function App(): React.JSX.Element {
               duplicates={duplicates}
               auditHistory={auditHistory}
               runComparison={runComparison}
+              qualityAndExpiry={qualityAndExpiry}
+              readinessSummary={readinessSummary}
+              humanCorrections={humanCorrections}
+              onRecordCorrection={async (docType, fieldName, originalOcrValue, correctedValue) => {
+                if (!currentPacket || !window.docureadyDesktop.recordCorrection) return;
+                const res = await window.docureadyDesktop.recordCorrection({
+                  packetId: currentPacket.packetId,
+                  docType,
+                  fieldName,
+                  originalOcrValue,
+                  correctedValue
+                });
+                setHumanCorrections(res.humanCorrections);
+              }}
               onInspectDocument={handleSelectFindingForReview}
               onOpenComparison={() => setScreen("comparison")}
               onReplaceDocumentByName={handleReplaceByName}

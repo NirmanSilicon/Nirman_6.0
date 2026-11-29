@@ -487,6 +487,9 @@ export class SidecarManager extends EventEmitter {
         duplicates: (response.result?.duplicates as any) ?? null,
         currentRun: (response.result?.current_run as any) ?? null,
         auditHistory: (response.result?.audit_history as any[]) || undefined,
+        qualityAndExpiry: (response.result?.quality_and_expiry as any[]) || undefined,
+        readinessSummary: (response.result?.readiness_summary as any) ?? null,
+        humanCorrections: (response.result?.human_corrections as any[]) || undefined,
         progress: {
           jobId,
           stage: "completed",
@@ -596,6 +599,35 @@ export class SidecarManager extends EventEmitter {
   public async clearSession(): Promise<void> {
     if (!this.child || this.child.killed) return;
     await this.sendRequest("clear_session", {}, 5000).catch(() => {});
+  }
+
+  public async recordCorrection(options: {
+    packetId: string;
+    docType: string;
+    fieldName: string;
+    originalOcrValue: string;
+    correctedValue: string;
+    reason?: string;
+  }): Promise<{ correction: any; humanCorrections: any[] }> {
+    const response = await this.sendRequest(
+      "record_correction",
+      {
+        packet_id: options.packetId,
+        doc_type: options.docType,
+        field_name: options.fieldName,
+        original_ocr_value: options.originalOcrValue,
+        corrected_value: options.correctedValue,
+        ...(options.reason ? { reason: options.reason } : {})
+      },
+      10000
+    );
+    if (!response.ok) {
+      throw new Error(response.error?.message || "Failed to record human correction.");
+    }
+    return {
+      correction: response.result?.correction,
+      humanCorrections: (response.result?.human_corrections as any[]) || []
+    };
   }
 
   public async cancelAudit(packetId: string): Promise<AuditStatusResponse> {

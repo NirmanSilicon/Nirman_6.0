@@ -301,6 +301,55 @@ export interface RedactedAuditResult {
   documents?: ExtractedDocumentSummary[];
 }
 
+export interface HumanCorrectionDTO {
+  correction_id: string;
+  packet_id: string;
+  doc_type: string;
+  field_name: string;
+  original_ocr_value: string;
+  corrected_value: string;
+  source: string;
+  timestamp: string;
+  reason: string;
+}
+
+export interface DocumentQualityItemDTO {
+  quality: {
+    document_type: string;
+    quality_grade: string;
+    mean_ocr_confidence: number | null;
+    uncertain_fields: string[];
+    guidance: string[];
+  };
+  expiry: {
+    document_type: string;
+    issue_date: string | null;
+    expiry_date: string | null;
+    days_remaining: number | null;
+    expiry_status: string;
+    reason: string;
+  };
+}
+
+export interface ReadinessSummaryDTO {
+  check_mode: string;
+  readiness_score: number;
+  overall_status: string;
+  documents_received: string[];
+  missing_expected_documents: string[];
+  next_recommended_actions: string[];
+  disclaimer: string;
+}
+
+export interface RecordCorrectionOptions {
+  packetId: string;
+  docType: string;
+  fieldName: string;
+  originalOcrValue: string;
+  correctedValue: string;
+  reason?: string;
+}
+
 export interface AuditStatusResponse {
   jobId: string;
   packetId: string;
@@ -313,6 +362,9 @@ export interface AuditStatusResponse {
   currentRun?: AuditRunRecordDTO | null;
   comparison?: RunComparisonDTO | null;
   auditHistory?: AuditRunRecordDTO[];
+  qualityAndExpiry?: DocumentQualityItemDTO[];
+  readinessSummary?: ReadinessSummaryDTO | null;
+  humanCorrections?: HumanCorrectionDTO[];
   error?: {
     code: string;
     message: string;
@@ -352,6 +404,7 @@ export interface DocuReadyBridge {
   loadSyntheticPacket(packetName: string): Promise<DocumentDescriptor[]>;
   createPacket(options: CreatePacketOptions): Promise<PacketDescriptor>;
   replaceDocument(options: ReplaceDocumentOptions): Promise<AuditStatusResponse>;
+  recordCorrection?(options: RecordCorrectionOptions): Promise<{ correction: HumanCorrectionDTO; humanCorrections: HumanCorrectionDTO[] }>;
   startAudit(packetId: string): Promise<AuditStatusResponse>;
   cancelAudit(packetId: string): Promise<AuditStatusResponse>;
   getAuditStatus(packetId: string): Promise<AuditStatusResponse>;

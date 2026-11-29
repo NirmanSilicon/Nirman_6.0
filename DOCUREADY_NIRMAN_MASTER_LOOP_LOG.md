@@ -14,3 +14,12 @@
   2. Clean-checkout test reproducibility: `test_loop09_release_integrity.py` / `test_loop10_demo_reliability.py` require built `apps/desktop/out/DocuReady-win32-x64`; `test_indic_applicant_extraction.py` / `test_loop12_benchmark_integrity.py` require untracked `research/loop11_benchmark/data/`.
   3. Independent Windows clean-machine qualification & CI verification on the integrated `Smarak` SHA.
 - **Next Task:** Re-run Windows packaging from `Smarak` only after `C-LIC-01` counsel/backend resolution, and run Akriti/Susmita independent review.
+
+## Loop 2 — 2026-11-29T05:25–05:45 IST (Parallel Feature Build, Test Recovery & Integration)
+- **Objective:** Recover `test_tesseract_discovery.py` & `test_eval_harness_v2.py`, fix circular import in `normalizer.py`, and build/integrate Human OCR Correction, Safe ZIP Intake, Readiness Reporting, Quality/Expiry Assistant, and Evidence Explorer UI.
+- **Commits on `Smarak`:** Loop 2 integration & reports commit (see `git log -1`).
+- **Tests & Results:**
+  - `python -m pytest -q --tb=short`: `1,013 passed, 16 skipped, 3 failed` (3 packaging-artifact checks only; 100% of non-packaging tests pass).
+  - `apps/desktop` `tsc --noEmit`: `0` errors; `npm test`: `38 passed, 0 failed`.
+- **Push Destination:** `https://github.com/Smarak-padhi/Nirman_6.0.git` -> `Smarak`.
+- **Remaining Blockers:** `C-LIC-01` (PyMuPDF AGPLv3), CI verification, Windows packaging & clean-machine qualification, and Akriti/Susmita independent review.

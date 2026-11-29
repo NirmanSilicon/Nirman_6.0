@@ -110,6 +110,7 @@ def _document_summaries(extracted_docs: dict[Any, Any]) -> list[dict[str, Any]]:
 
 
 _HISTORY_STORE: Any = None
+_CORRECTION_STORE: Any = None
 
 
 def _get_history_store() -> Any:
@@ -118,6 +119,44 @@ def _get_history_store() -> Any:
         from docuready.evidence.audit_history import AuditHistoryStore
         _HISTORY_STORE = AuditHistoryStore()
     return _HISTORY_STORE
+
+
+def _get_correction_store() -> Any:
+    global _CORRECTION_STORE
+    if _CORRECTION_STORE is None:
+        from docuready.evidence.human_corrections import HumanCorrectionStore
+        _CORRECTION_STORE = HumanCorrectionStore()
+    return _CORRECTION_STORE
+
+
+def _build_loop2_extras(
+    extracted_docs: dict[Any, Any],
+    public_result: dict[str, Any],
+    effective_date: date,
+    check_mode: str,
+    packet_id: str,
+) -> dict[str, Any]:
+    from docuready.evidence.quality_and_expiry import assess_document_quality, track_document_expiry
+    from docuready.report.readiness_report import build_readiness_summary
+
+    quality_and_expiry = [
+        {
+            "quality": assess_document_quality(doc),
+            "expiry": track_document_expiry(doc, as_of=effective_date),
+        }
+        for doc in extracted_docs.values()
+    ]
+    corrections = _get_correction_store().export_corrections(packet_id, redacted=True)
+    readiness_summary = build_readiness_summary(
+        public_result,
+        check_mode=check_mode,
+        corrections=corrections,
+    )
+    return {
+        "quality_and_expiry": quality_and_expiry,
+        "readiness_summary": readiness_summary,
+        "human_corrections": corrections,
+    }
 
 
 def _get_ocr_availability() -> bool:
@@ -238,12 +277,40 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
 
     if method == "clear_session":
         cleared = _get_history_store().clear_all()
+        _get_correction_store().clear_all()
         return {
             "protocol": PROTOCOL_VERSION,
             "id": request_id,
             "ok": True,
             "result": {
                 "cleared_packets": cleared,
+            },
+        }
+
+    if method == "record_correction":
+        packet_id = str(params.get("packet_id") or "")
+        doc_type = str(params.get("doc_type") or "")
+        field_name = str(params.get("field_name") or "")
+        original_ocr_value = str(params.get("original_ocr_value") or "")
+        corrected_value = str(params.get("corrected_value") or "")
+        reason = str(params.get("reason") or "Manual reviewer correction")
+        if not packet_id or not doc_type or not field_name or not corrected_value.strip():
+            raise ValueError("packet_id, doc_type, field_name, and corrected_value are required.")
+        rec = _get_correction_store().record_correction(
+            packet_id=packet_id,
+            doc_type=doc_type,
+            field_name=field_name,
+            original_ocr_value=original_ocr_value,
+            corrected_value=corrected_value,
+            reason=reason,
+        )
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {
+                "correction": rec.to_dict(redacted=True),
+                "human_corrections": _get_correction_store().export_corrections(packet_id, redacted=True),
             },
         }
 
@@ -400,6 +467,7 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
         )
         evidence_graph = pipeline.last_evidence_graph.to_dict() if pipeline.last_evidence_graph else None
         duplicates = pipeline.last_duplicate_report.to_summary_dict() if pipeline.last_duplicate_report else None
+        extras = _build_loop2_extras(extracted_docs, public_result, effective_date, effective_pipeline_mode, packet_id)
 
         _write_frame(
             {
@@ -422,6 +490,7 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
                 "duplicates": duplicates,
                 "current_run": run_record.to_dict(),
                 "audit_history": history_store.get_history(packet_id),
+                **extras,
             },
         }
 

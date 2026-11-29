@@ -269,6 +269,34 @@ export class IpcHandlerRegistry {
       }
     );
 
+    // 4c. Human OCR Correction Audit Trail (Loop 2)
+    ipcMain.handle(
+      "corrections:record",
+      async (event, options: unknown) => {
+        this.validateSender(event);
+        if (!options || typeof options !== "object") {
+          throw new Error("Invalid correction payload.");
+        }
+        const opts = options as Record<string, unknown>;
+        if (
+          typeof opts.packetId !== "string" ||
+          typeof opts.docType !== "string" ||
+          typeof opts.fieldName !== "string" ||
+          typeof opts.correctedValue !== "string"
+        ) {
+          throw new Error("Missing required correction parameters.");
+        }
+        return await this.sidecarManager.recordCorrection({
+          packetId: opts.packetId,
+          docType: opts.docType,
+          fieldName: opts.fieldName,
+          originalOcrValue: typeof opts.originalOcrValue === "string" ? opts.originalOcrValue : "",
+          correctedValue: opts.correctedValue,
+          reason: typeof opts.reason === "string" ? opts.reason : undefined
+        });
+      }
+    );
+
     // 4b. Targeted Document Replacement & Re-Audit (A7)
     ipcMain.handle(
       "packet:replace-document",
@@ -304,6 +332,34 @@ export class IpcHandlerRegistry {
         );
         this.auditResults.set(packetId, finalStatus);
         return finalStatus;
+      }
+    );
+
+    // 4c. Human OCR Correction Audit Trail (Loop 2)
+    ipcMain.handle(
+      "corrections:record",
+      async (event, options: unknown) => {
+        this.validateSender(event);
+        if (!options || typeof options !== "object") {
+          throw new Error("Invalid correction payload.");
+        }
+        const opts = options as Record<string, unknown>;
+        if (
+          typeof opts.packetId !== "string" ||
+          typeof opts.docType !== "string" ||
+          typeof opts.fieldName !== "string" ||
+          typeof opts.correctedValue !== "string"
+        ) {
+          throw new Error("Missing required correction parameters.");
+        }
+        return await this.sidecarManager.recordCorrection({
+          packetId: opts.packetId,
+          docType: opts.docType,
+          fieldName: opts.fieldName,
+          originalOcrValue: typeof opts.originalOcrValue === "string" ? opts.originalOcrValue : "",
+          correctedValue: opts.correctedValue,
+          reason: typeof opts.reason === "string" ? opts.reason : undefined
+        });
       }
     );
 

@@ -61,6 +61,17 @@ const desktopBridge: DocuReadyBridge = Object.freeze({
     return await ipcRenderer.invoke("packet:replace-document", options);
   },
 
+  async recordCorrection(options: {
+    packetId: string;
+    docType: string;
+    fieldName: string;
+    originalOcrValue: string;
+    correctedValue: string;
+    reason?: string;
+  }) {
+    return await ipcRenderer.invoke("corrections:record", options);
+  },
+
   async startAudit(packetId: string): Promise<AuditStatusResponse> {
     if (typeof packetId !== "string" || !packetId) {
       throw new Error("startAudit requires a valid packetId string.");
