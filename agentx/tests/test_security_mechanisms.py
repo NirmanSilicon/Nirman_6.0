@@ -266,7 +266,7 @@ def test_llm_planner_judge_and_multi_agent_tool_loop_with_fallback(monkeypatch: 
     )
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-fake-unit-key-123456")
 
-    with patch("openai.OpenAI", return_value=fake_client):
+    with patch("openai.OpenAI", return_value=fake_client), patch("sentinel_agent.multi_agent.OpenAI", return_value=fake_client):
         # 1. Dynamic contract compiled via Privileged Planner LLM
         dyn = AgentXGuard.from_prompt(
             "Scrape billing.example.com for invoice INV-2026-0042",
