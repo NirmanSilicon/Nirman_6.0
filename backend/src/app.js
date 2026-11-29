@@ -25,6 +25,7 @@ const dashboardRoutes = require('./routes/dashboard.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const syncRoutes = require('./routes/sync.routes');
 const saasRoutes = require('./routes/saas.routes');
+const chatRoutes = require('./routes/chat.routes');
 const { Device } = require('./models/Device.model');
 const { Camera } = require('./models/Camera.model');
 const { getCloudSyncStatusSummary } = require('./services/cloudSync.service');
@@ -145,7 +146,12 @@ app.use('/api/supervisor', supervisorRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/sync', syncRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api', saasRoutes);
+
+// Serve captured AI camera evidence snapshots
+const evidenceDir = path.resolve(__dirname, '../../storage/evidence');
+app.use('/evidence', express.static(evidenceDir));
 
 // Public Self-Hosted Mobile Stream & Native `ntfy` App Compatible Server Endpoints (Zero 429 Rate Limits!)
 app.get('/api/mobile-stream/sse', attachMobileSseClient);

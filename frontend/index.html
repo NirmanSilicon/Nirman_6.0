@@ -421,12 +421,27 @@ function Live({zones}){
   const id=setInterval(poll,1000);
   return()=>{alive=false;clearInterval(id)};
  },[]);
- const shown=CAMS.filter(c=>(zf==="All zones"||c.zone===zf)&&(cs==="All cameras"||c.id===cs));
+ const shown=CAMS.filter(c=>(zf==="All zones"||zf===c.zone||zf.includes(c.zone)||c.zone.includes(zf))&&(cs==="All cameras"||c.id===cs));
  const toggle=()=>{setCmd({n:cmd.n+1,val:!gp});setGp(!gp)};
+ const [iotMsg,setIotMsg]=useState("");
+ const simSensor=async(kind)=>{
+  setCtrlBusy(true);setIotMsg("");
+  try{
+   const body=kind==="FLAME"?{deviceCode:"ESP32_001",sensorType:"FLAME",rawValue:1,threshold:1,flameDetected:true}:{deviceCode:"ESP32_001",sensorType:"SMOKE",rawValue:485,threshold:300,unit:"ppm"};
+   const r=await fetch(`${API_BASE}/sensors/events`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-Device-Code":"ESP32_001","X-Device-Key":"esp32_dev_local_node_001_key"},
+    body:JSON.stringify(body)
+   });
+   const j=await r.json();
+   if(r.ok)setIotMsg(`✓ ESP32_001 ${kind} Hazard recorded in MongoDB Atlas & dispatched to Phone Siren!`);
+   else setIotMsg(j.message||"Sensor event notice");
+  }catch(_e){}finally{setCtrlBusy(false)}
+ };
  return <div className="grid" style={{gap:16}}>
   <div className="card" style={{display:"flex",flexWrap:"wrap",gap:16,alignItems:"center",justifyContent:"space-between",borderLeft:`4px solid ${mlConnected?(mlStatus?.safetyLevel==="SAFE"?"var(--grn)":"var(--red)"):"var(--amb)"}`}}>
    <div>
-    <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"}}>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
      <span className={"pill "+(mlConnected&&mlStatus?.active?"live":"")} style={{margin:0,background:mlConnected?(mlStatus?.safetyLevel==="SAFE"?"var(--gl)":"var(--rl)"):"var(--al)",color:mlConnected?(mlStatus?.safetyLevel==="SAFE"?"var(--grn)":"var(--red)"):"var(--amb)"}}>
       <span className={"dot "+(mlConnected&&mlStatus?.safetyLevel==="SAFE"?"":"r")}/>
       {mlConnected?(mlStatus?.active?`YOLO11n AI Model Live (${mlStatus.fps} FPS · ${mlStatus.source})`:"YOLO11n AI Model Connected (Standby — Click Start Live AI Webcam)"):"Python AI Model Stream Offline"}
@@ -435,8 +450,11 @@ function Live({zones}){
      <button className="btn grn" disabled={ctrlBusy} onClick={()=>sendControl("start_dual",{url:"http://10.68.3.28:8080/video"})}>⚡ Start Dual AI (Webcam + Phone)</button>
      <button className="btn" disabled={ctrlBusy} onClick={()=>sendControl("start_webcam",{cam:"CAM_001"})}>🎥 CAM_001 Webcam</button>
      <button className="btn" disabled={ctrlBusy} onClick={startPhoneStream}>📱 CAM_002 Smartphone Stream</button>
-     {mlStatus?.active&&<button className="btn red" disabled={ctrlBusy} onClick={()=>sendControl("stop")}>⏹ Stop AI Cameras</button>}
+     <button className="btn" disabled={ctrlBusy} onClick={()=>simSensor("SMOKE")}>💨 Demo ESP32 Smoke</button>
+     <button className="btn red" disabled={ctrlBusy} onClick={()=>simSensor("FLAME")}>🔥 Demo ESP32 Flame</button>
+     {mlStatus?.active&&<button className="btn" disabled={ctrlBusy} onClick={()=>sendControl("stop")}>⏹ Stop AI</button>}
     </div>
+    {iotMsg&&<div className="bd g" style={{marginTop:8,padding:"5px 10px"}}>{iotMsg}</div>}
     <p style={{margin:"6px 0 0",fontSize:14,color:"var(--mut)"}}>
      {mlConnected&&mlStatus?`${mlStatus.safetyLevel}: ${mlStatus.safetyMessage} · Workers: ${mlStatus.totalPersons} · Helmet OK: ${mlStatus.helmetCount} · Missing Helmet: ${mlStatus.noHelmetCount} · Fire: ${mlStatus.fireDetected?"DETECTED":"None"} · Smoke: ${mlStatus.smokeDetected?"DETECTED":"None"}`:"Connecting to local YOLOv11 AI Vision Daemon on http://127.0.0.1:8765..."}
     </p>
@@ -461,10 +479,14 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const same=(a,b)=>a.toDateString()===b.toDateString();
 const fmt=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 
-function Attend({dbWorkers=[]}){
+function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
  const today=getToday();
+ const isAdmin=!curUser||curUser.role==="ADMINISTRATOR";
  const [q,setQ]=useState("");const [f,setF]=useState("All");const [r,setR]=useState("Daily");const [scan,setScan]=useState(null);
  const [sel,setSel]=useState(today);const [liveLogs,setLiveLogs]=useState([]);
+ const [selUid,setSelUid]=useState("RANDOM");const [addOpen,setAddOpen]=useState(false);
+ const [wForm,setWForm]=useState({employeeCode:"",name:"",department:"Assembly",designation:"Operator",rfidUid:"",zoneId:""});
+ const [wMsg,setWMsg]=useState("");
  const loadRfid=async()=>{
   try{
    const tok=localStorage.getItem("we-token");
@@ -531,7 +553,15 @@ function Attend({dbWorkers=[]}){
  const rows=all.filter(w=>(f==="All"||w.st===f)&&(w.name+w.id+w.rfid).toLowerCase().includes(q.toLowerCase()));
  const sim=async()=>{
   const activeWithRfid=dbWorkers.filter(w=>w.rfidUid);
-  const pick=activeWithRfid.length?activeWithRfid[Math.floor(Math.random()*activeWithRfid.length)]:{name:"Rajesh Sharma",rfidUid:"A1B2C3D4"};
+  let pick={name:"Rajesh Sharma",rfidUid:"A1B2C3D4"};
+  if(selUid==="UNKNOWN"){
+   pick={name:"Unregistered Visitor Card",rfidUid:"DEADBEEF"};
+  }else if(selUid!=="RANDOM"){
+   const found=activeWithRfid.find(w=>w.rfidUid===selUid);
+   if(found)pick=found;
+  }else if(activeWithRfid.length){
+   pick=activeWithRfid[Math.floor(Math.random()*activeWithRfid.length)];
+  }
   const uid=pick.rfidUid||"A1B2C3D4";
   try{
    const r=await fetch(`${API_BASE}/rfid/scan`,{
@@ -543,15 +573,61 @@ function Attend({dbWorkers=[]}){
    if(r.ok){
     setScan(`[Saved to MongoDB Atlas] ${pick.name} scanned UID ${uid} (${j.data?.scanStatus||"SUCCESS"}) at ${new Date().toLocaleTimeString("en-GB")}`);
     await loadRfid();
+    if(reloadDb)reloadDb();
    }else{
     setScan(`RFID Scan Notice: ${j.message||"Cooldown window active"}`);
    }
   }catch(_e){}
  };
- return <div className="grid" style={{gap:16}}><div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}><label style={{display:"inline-flex",gap:10,alignItems:"center",fontWeight:500}}>Select date<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(sel)} onChange={e=>{const v=e.target.value;if(!v)return;const[y,m,d]=v.split("-").map(Number);setSel(new Date(y,m-1,d))}}/></label><div style={{display:"flex",gap:8,alignItems:"center"}}><span className="bd g">MongoDB Atlas · {dbWorkers.length} Workers · {liveLogs.length} Total Scans</span><button className="btn" onClick={()=>go("rec-attendance")}>View Full Attendance History →</button></div></div>
- <div className="card row"><span className="live"><span className="dot"/> ESP32 RC522 RFID reader online. {scan||"Waiting for a card scan."}</span><button className="btn grn" onClick={sim}>Simulate RFID Scan → MongoDB</button></div>
+ const createWorker=async e=>{
+  e.preventDefault();setWMsg("");
+  try{
+   const tok=localStorage.getItem("we-token");
+   const defaultZ=wForm.zoneId||(zones.find(z=>z.mongoId)?.mongoId)||"";
+   const r=await fetch(`${API_BASE}/workers`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},
+    body:JSON.stringify({
+     employeeCode:wForm.employeeCode.trim().toUpperCase(),
+     name:wForm.name.trim(),
+     department:wForm.department.trim(),
+     designation:wForm.designation.trim(),
+     rfidUid:wForm.rfidUid.trim().toUpperCase()||null,
+     zoneId:defaultZ
+    })
+   });
+   const j=await r.json();
+   if(r.ok){
+    setWMsg(`✓ Worker ${wForm.name} (${wForm.employeeCode.toUpperCase()}) saved to MongoDB Atlas!`);
+    setWForm({employeeCode:"",name:"",department:"Assembly",designation:"Operator",rfidUid:"",zoneId:""});
+    setAddOpen(false);
+    if(reloadDb)await reloadDb();
+    await loadRfid();
+   }else{setWMsg(j.message||"Failed to register worker")}
+  }catch(_e){setWMsg("Network error registering worker")}
+ };
+ const exportCsv=()=>{
+  const hdr="WorkerID,Name,RFID_UID,Date,ScanTime,ZoneOrReader,Status\n";
+  const bdy=rows.map(w=>[w.id,`"${w.name}"`,w.rfid,`"${w.dateLabel}"`,w.in,`"${w.out}"`,w.st].join(",")).join("\n");
+  const a=document.createElement("a");a.href="data:text/csv,"+encodeURIComponent(hdr+bdy);a.download=`attendance-${selIso}.csv`;a.click();
+ };
+ return <div className="grid" style={{gap:16}}><div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}><label style={{display:"inline-flex",gap:10,alignItems:"center",fontWeight:500}}>Select date<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(sel)} onChange={e=>{const v=e.target.value;if(!v)return;const[y,m,d]=v.split("-").map(Number);setSel(new Date(y,m-1,d))}}/></label><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span className="bd g">MongoDB Atlas · {dbWorkers.length} Workers · {liveLogs.length} Total Scans</span>{isAdmin&&<button className="btn red" onClick={()=>setAddOpen(true)}><Ic n="plus"/>Register Worker &amp; RFID</button>}<button className="btn grn" onClick={exportCsv}><Ic n="dl"/>Export CSV</button><button className="btn" onClick={()=>go("rec-attendance")}>Attendance History →</button></div></div>
+ {wMsg&&<div className="card" style={{borderLeft:"4px solid var(--grn)",padding:"10px 14px"}}><b>{wMsg}</b></div>}
+ <div className="card row" style={{flexWrap:"wrap"}}><span className="live"><span className="dot"/> ESP32 RC522 RFID reader online. {scan||"Waiting for a card scan."}</span><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><select className="in" style={{width:"auto",minWidth:220}} value={selUid} onChange={e=>setSelUid(e.target.value)}><option value="RANDOM">Random Registered Worker</option>{dbWorkers.filter(w=>w.rfidUid).map(w=><option key={w.rfidUid} value={w.rfidUid}>{w.name} ({w.employeeCode} · {w.rfidUid})</option>)}<option value="UNKNOWN">⚠️ Unregistered Card (DEADBEEF)</option></select><button className="btn grn" onClick={sim}>Simulate RFID Scan → MongoDB</button></div></div>
  <div className="bar"><div className="tabs">{["Daily","Weekly","Monthly"].map(x=><button key={x} className={r===x?"on":""} onClick={()=>setR(x)}>{x}</button>)}</div><input className="in" placeholder="Search name, ID, or RFID UID" value={q} onChange={e=>setQ(e.target.value)}/><select className="in" style={{flex:"0 0 140px"}} value={f} onChange={e=>setF(e.target.value)}>{["All","Present","Late","Absent"].map(x=><option key={x}>{x}</option>)}</select></div>
- <div className="card tw"><table><thead><tr><th>Worker ID</th><th>Name</th><th>RFID UID</th><th>Date</th><th>Scan Time</th><th>Zone / Reader</th><th>Status</th></tr></thead><tbody>{rows.map((w,idx)=><tr key={w.key||idx}><td><b>{w.id}</b></td><td>{w.name}</td><td><code>{w.rfid}</code></td><td>{w.dateLabel}</td><td>{w.in}</td><td>{w.out}</td><td><Badge s={w.st}/></td></tr>)}{!rows.length&&<tr><td colSpan="7">No RFID attendance records for this filter/date. Click "Simulate RFID Scan → MongoDB" or scan an ESP32 card.</td></tr>}</tbody></table></div></div>}
+ <div className="card tw"><table><thead><tr><th>Worker ID</th><th>Name</th><th>RFID UID</th><th>Date</th><th>Scan Time</th><th>Zone / Reader</th><th>Status</th></tr></thead><tbody>{rows.map((w,idx)=><tr key={w.key||idx}><td><b>{w.id}</b></td><td>{w.name}</td><td><code>{w.rfid}</code></td><td>{w.dateLabel}</td><td>{w.in}</td><td>{w.out}</td><td><Badge s={w.st}/></td></tr>)}{!rows.length&&<tr><td colSpan="7">No RFID attendance records for this filter/date. Click "Simulate RFID Scan → MongoDB" or scan an ESP32 card.</td></tr>}</tbody></table></div>
+ {addOpen&&<div className="modal" onClick={()=>setAddOpen(false)}><form className="card" style={{maxWidth:500}} onSubmit={createWorker} onClick={e=>e.stopPropagation()}>
+  <div className="row"><h3>Register Worker &amp; 13.56 MHz RFID Card</h3><button type="button" className="btn" onClick={()=>setAddOpen(false)}><Ic n="x"/></button></div>
+  <label>Employee Code<input className="in" placeholder="e.g. W-109 or EMP-003" value={wForm.employeeCode} onChange={e=>setWForm({...wForm,employeeCode:e.target.value})} required/></label>
+  <label>Full Name<input className="in" placeholder="e.g. Subhashis Panda" value={wForm.name} onChange={e=>setWForm({...wForm,name:e.target.value})} required/></label>
+  <div className="grid g2">
+   <label>Department<input className="in" value={wForm.department} onChange={e=>setWForm({...wForm,department:e.target.value})} required/></label>
+   <label>Designation<input className="in" value={wForm.designation} onChange={e=>setWForm({...wForm,designation:e.target.value})} required/></label>
+  </div>
+  <label>13.56 MHz RFID Card UID (8–20 Hex chars)<input className="in" placeholder="e.g. 5F8A9C12" pattern="[0-9A-Fa-f]{8,20}" value={wForm.rfidUid} onChange={e=>setWForm({...wForm,rfidUid:e.target.value})} required/></label>
+  <label>Assigned Workplace Zone<select className="in" value={wForm.zoneId} onChange={e=>setWForm({...wForm,zoneId:e.target.value})}>{zones.filter(z=>z.mongoId).map(z=><option key={z.mongoId} value={z.mongoId}>{z.name} ({z.code})</option>)}</select></label>
+  <button className="btn red">Save Worker to MongoDB Atlas</button>
+ </form></div>}</div>}
 function Reports({zones}){
  const [q,setQ]=useState("");const [z,setZ]=useState("All");const [s,setS]=useState("All");const [sel,setSel]=useState(null);const [liveInc,setLiveInc]=useState([]);const [sosData,setSosData]=useState(null);const [actMsg,setActMsg]=useState("");
  const loadInc=async()=>{
@@ -683,15 +759,105 @@ function Zones({zones,setZones,dbWorkers=[],reloadDb,curUser}){
   {isAdmin&&<div style={{display:"flex",gap:8,marginTop:12}}><button className="btn" onClick={()=>setM(z)}><Ic n="edit"/>Edit</button><button className="btn" onClick={()=>removeZone(z)}><Ic n="trash"/>Remove</button></div>}</div>})}</div>
  {m&&<div className="modal"><form className="card" onSubmit={save}><div className="row"><h3>{m.id?"Edit zone in MongoDB":"Add zone to MongoDB"}</h3><button type="button" className="btn" aria-label="Close" onClick={()=>setM(null)}><Ic n="x"/></button></div><label>Zone name<input className="in" name="name" defaultValue={m.name||""} required autoFocus/></label><label>Monitoring<select className="in" name="on" defaultValue={m.id&&!m.on?"0":"1"}><option value="1">Active</option><option value="0">Inactive</option></select></label><button className="btn red">{m.id?"Save changes to MongoDB":"Add zone to MongoDB"}</button></form></div>}</div>}
 
-const CT=[["Admin Desk","Online"],["Ravi Kumar","Online"],["Anita Das","Offline"],["Priya Sahoo","Online"],["Suresh Nayak","Offline"]];
-function Chat(){
- const [a,setA]=useState(1);const [q,setQ]=useState("");const [t,setT]=useState("");
- const [M,setM]=useState({1:[["them","Zone A is clear. Shift handover done.","09:02"],["me","Thanks Ravi. Please log the delivery truck.","09:04"]],3:[["them","Camera 4 is back online.","11:20"]]});
- const send=e=>{e.preventDefault();if(!t.trim())return;const now=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});setM({...M,[a]:[...(M[a]||[]),["me",t,now]]});setT("")};
- const box=useRef();useEffect(()=>{box.current&&(box.current.scrollTop=1e5)},[M,a]);
- return <div className="card chat"><div className="ct"><div style={{padding:10}}><input className="in" placeholder="Search contacts" value={q} onChange={e=>setQ(e.target.value)}/></div>{CT.map((c,i)=>c[0].toLowerCase().includes(q.toLowerCase())&&<button key={c[0]} className={"ci "+(a===i?"on":"")} onClick={()=>setA(i)}><Av name={c[0]} i={i}/><span style={{flex:1}}>{c[0]}</span><span className={"dot "+(c[1]==="Online"?"":"r")} title={c[1]}/></button>)}</div>
- <div className="cm"><div className="row" style={{padding:"12px 16px",borderBottom:"1px solid var(--line)",justifyContent:"flex-start"}}><b>{CT[a][0]}</b><span className="bd">{CT[a][1]}</span></div><div className="msgs" ref={box}>{(M[a]||[]).map((m,i)=><div key={i} className={"m "+(m[0]==="me"?"me":"")}>{m[1]}<small>{m[2]}</small></div>)}{!(M[a]||[]).length&&<p style={{color:"var(--mut)"}}>No messages yet. Say hello.</p>}</div>
- <form onSubmit={send}><input className="in" placeholder="Type a message" value={t} onChange={e=>setT(e.target.value)}/><button className="btn grn" aria-label="Send"><Ic n="send"/></button></form></div></div>}
+function Chat({curUser}){
+ const [channels,setChannels]=useState([
+  {channelId:"safety-command",name:"Safety Command Desk (All Zones)",role:"BROADCAST",status:"Online",zone:"All Zones"},
+  {channelId:"zone-a-ops",name:"Ravi Kumar · Assembly Zone A",role:"WORKER_LEAD",status:"Online",zone:"Assembly Zone A"},
+  {channelId:"zone-b-ops",name:"Amit Verma · Warehouse Zone B",role:"FORKLIFT_LEAD",status:"Online",zone:"Warehouse Zone B"},
+  {channelId:"zone-c-ops",name:"Anita Das · Factory Floor Zone C",role:"INSPECTOR",status:"Online",zone:"Zone C"},
+  {channelId:"control-room",name:"Priya Sahoo · Control Room Zone F",role:"CONTROL_TECH",status:"Online",zone:"Zone F"}
+ ]);
+ const [selCh,setSelCh]=useState("safety-command");
+ const [msgs,setMsgs]=useState([]);
+ const [q,setQ]=useState("");const [t,setT]=useState("");const [urgent,setUrgent]=useState(false);const [busy,setBusy]=useState(false);
+ const loadChat=async()=>{
+  try{
+   const tok=localStorage.getItem("we-token");
+   if(!tok)return;
+   const r=await fetch(`${API_BASE}/chat`,{headers:{Authorization:`Bearer ${tok}`}});
+   if(r.ok){
+    const j=await r.json();
+    if(Array.isArray(j.data?.channels)&&j.data.channels.length)setChannels(j.data.channels);
+    if(Array.isArray(j.data?.messages))setMsgs(j.data.messages);
+   }
+  }catch(_e){}
+ };
+ useEffect(()=>{
+  loadChat();
+  const id=setInterval(loadChat,4000);
+  return()=>clearInterval(id);
+ },[]);
+ const sendText=async(txtOverride)=>{
+  const bodyTxt=(txtOverride!==undefined?txtOverride:t).trim();
+  if(!bodyTxt)return;
+  setBusy(true);
+  try{
+   const tok=localStorage.getItem("we-token");
+   const r=await fetch(`${API_BASE}/chat`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},
+    body:JSON.stringify({channelId:selCh,text:bodyTxt,isUrgent:urgent})
+   });
+   const j=await r.json();
+   if(r.ok&&j.data?.message){
+    setMsgs(prev=>[...prev,j.data.message]);
+    if(txtOverride===undefined)setT("");
+    setUrgent(false);
+   }
+  }catch(_e){}finally{setBusy(false)}
+ };
+ const send=e=>{e.preventDefault();sendText()};
+ const box=useRef();
+ const activeCh=channels.find(c=>c.channelId===selCh)||channels[0];
+ const chMsgs=msgs.filter(m=>m.channelId===selCh);
+ useEffect(()=>{if(box.current)box.current.scrollTop=1e6},[chMsgs.length,selCh]);
+ return <div className="grid" style={{gap:12}}>
+  <div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10,padding:"12px 16px"}}>
+   <div><b>Real-Time Workplace Safety Coordination Chat (MongoDB Atlas + Socket.IO)</b><p style={{margin:0,fontSize:13,color:"var(--mut)"}}>Broadcast zone safety instructions, shift handovers, and PPE compliance updates across Higher Authority, Supervisors, and Zone Leads.</p></div>
+   <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+    {["All zones PPE inspection verified.","Requesting supervisor check at Assembly Gate 1.","120s grace helmet warning resolved on site."].map(preset=><button key={preset} type="button" className="btn" style={{fontSize:12,padding:"5px 10px"}} onClick={()=>sendText(preset)}>⚡ "{preset}"</button>)}
+   </div>
+  </div>
+  <div className="card chat">
+   <div className="ct">
+    <div style={{padding:10}}><input className="in" placeholder="Search channels or supervisors" value={q} onChange={e=>setQ(e.target.value)}/></div>
+    {channels.filter(c=>(c.name+c.zone).toLowerCase().includes(q.toLowerCase())).map((c,i)=>{
+     const cnt=msgs.filter(m=>m.channelId===c.channelId).length;
+     return <button key={c.channelId} className={"ci "+(selCh===c.channelId?"on":"")} onClick={()=>setSelCh(c.channelId)}>
+      <Av name={c.name} i={i}/>
+      <div style={{flex:1,minWidth:0}}>
+       <div style={{fontWeight:600,fontSize:14,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</div>
+       <small style={{color:"var(--mut)",fontSize:11}}>{c.zone} · {cnt} msg{cnt===1?"":"s"}</small>
+      </div>
+      <span className={"dot "+(c.status==="Online"?"":"r")} title={c.status}/>
+     </button>;
+    })}
+   </div>
+   <div className="cm">
+    <div className="row" style={{padding:"12px 16px",borderBottom:"1px solid var(--line)",justifyContent:"space-between"}}>
+     <div style={{display:"flex",gap:8,alignItems:"center"}}><b>{activeCh?.name}</b><span className="bd g">{activeCh?.status||"Online"}</span><span className="bd">{activeCh?.zone}</span></div>
+     <button className="btn" style={{padding:"4px 10px",fontSize:12}} onClick={loadChat}>Refresh</button>
+    </div>
+    <div className="msgs" ref={box}>
+     {chMsgs.map((m,i)=>{
+      const isMe=curUser&&(m.senderId===curUser.userId||m.senderName===curUser.name);
+      const tStr=m.createdAt?new Date(m.createdAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"Now";
+      return <div key={m.messageId||m._id||i} className={"m "+(isMe?"me":"")} style={m.isUrgent?{border:"2px solid var(--red)"}:{}}>
+       <div style={{fontSize:11,fontWeight:700,opacity:0.85,marginBottom:2}}>{m.isUrgent?"🚨 URGENT · ":""}{m.senderName} ({m.senderRole==="ADMINISTRATOR"?"Higher Authority":m.senderRole})</div>
+       <div>{m.text}</div>
+       <small>{tStr}</small>
+      </div>;
+     })}
+     {!chMsgs.length&&<p style={{color:"var(--mut)"}}>No messages in this channel yet. Send a safety update below.</p>}
+    </div>
+    <form onSubmit={send}>
+     <button type="button" className={"btn "+(urgent?"red":"")} onClick={()=>setUrgent(!urgent)} title="Mark as Urgent Safety Broadcast">{urgent?"🚨 Urgent":"Normal"}</button>
+     <input className="in" placeholder={`Message ${activeCh?.name||"channel"}...`} value={t} onChange={e=>setT(e.target.value)}/>
+     <button className="btn grn" disabled={busy} aria-label="Send"><Ic n="send"/>Send</button>
+    </form>
+   </div>
+  </div>
+ </div>}
 
 const NAV=[["live","live","Live Monitoring"],["attendance","att","Attendance System"],["reports","rep","Reports"],["notifications","bell","Notifications"],["zones","zone","Zone Management"],["supervisors","users","Supervisor Access"],["cloud","dash","Cloud Integration"],["chat","chat","Chat"],["prefs","set","Settings"]];
 const HIST=[["rec-videos","video","Recorded Videos"],["rec-attendance","cal","Recorded Attendance"],["rec-reports","rep","Recorded Reports"]];
@@ -759,14 +925,29 @@ function RecVideos(){
   if(stFilter!=="ALL"&&d.detectionState!==stFilter)return false;
   return true;
  });
+ const exportCsv=()=>{
+  const hdr="Timestamp,CameraCode,Zone,DetectionState,SafetyStatus,MissingPPE,Confidence,TrackID\n";
+  const bdy=filtered.map(d=>[
+   d.occurredAt||d.createdAt||"",
+   d.cameraCode||"CAM_001",
+   `"${d.zoneId?.zoneName||"Zone A"}"`,
+   d.detectionState,
+   d.safetyStatus,
+   `"${(d.missingPPE||[]).join("; ")}"`,
+   d.overallConfidence||0.85,
+   d.trackId||""
+  ].join(",")).join("\n");
+  const a=document.createElement("a");a.href="data:text/csv,"+encodeURIComponent(hdr+bdy);a.download=`ai-detections-${fromIso}-to-${toIso}.csv`;a.click();
+ };
  return <div className="grid" style={{gap:16}}>
   <HistoryNav active="rec-videos"/>
   <div className="bar">
    <label style={{display:"inline-flex",gap:8,alignItems:"center"}}>From<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(from)} onChange={pick(setFrom)}/></label>
    <label style={{display:"inline-flex",gap:8,alignItems:"center"}}>To<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(to)} onChange={pick(setTo)}/></label>
-   <select className="in" style={{flex:"0 0 180px"}} value={cs} onChange={e=>setCs(e.target.value)}><option>All cameras</option><option value="CAM_001">CAM_001 (Webcam AI)</option><option value="CAM_002">CAM_002 (Phone AI)</option></select>
-   <select className="in" style={{flex:"0 0 160px"}} value={stFilter} onChange={e=>setStFilter(e.target.value)}><option value="ALL">All AI States</option><option value="VIOLATION">VIOLATION</option><option value="SAFE">SAFE</option><option value="UNCERTAIN">UNCERTAIN</option></select>
-   <button className="btn" onClick={loadDets}>Refresh Archive</button>
+   <select className="in" style={{flex:"0 0 185px"}} value={cs} onChange={e=>setCs(e.target.value)}><option>All cameras</option><option value="CAM_001">CAM_001 (Webcam AI)</option><option value="CAM_002">CAM_002 (Phone AI)</option><option value="CAM_003">CAM_003 (Welding Bay)</option><option value="CAM_004">CAM_004 (Storage Aisle)</option></select>
+   <select className="in" style={{flex:"0 0 155px"}} value={stFilter} onChange={e=>setStFilter(e.target.value)}><option value="ALL">All AI States</option><option value="VIOLATION">VIOLATION</option><option value="SAFE">SAFE</option><option value="UNCERTAIN">UNCERTAIN</option></select>
+   <button className="btn" onClick={loadDets}>Refresh</button>
+   <button className="btn grn" onClick={exportCsv}><Ic n="dl"/>Export CSV ({filtered.length})</button>
    <span className="bd g">{filtered.length} Recorded AI Frames</span>
   </div>
   {loading?<div className="card">Loading recorded AI camera detections from MongoDB Atlas...</div>:filtered.length?<div className="grid g3">{filtered.map(d=>{
@@ -953,7 +1134,9 @@ function RecReports({curUser}){
    const res=await fetch(`${API_BASE}/incidents/${r.mongoId}/verify-integrity`,{headers:{Authorization:`Bearer ${tok}`}});
    const j=await res.json();
    const v=j.data||{};
-   setVerifyMsg(`${r.id} SHA-256 Hash Chain Integrity: ${v.integrityValid?"✓ VALID (Tamper-Free)":"✗ TAMPERED"} · Stored Hash: ${(v.storedHash||"").slice(0,24)}...`);
+   const hStr=v.storedRecordHash||v.storedHash||"";
+   const pStr=v.previousHash||"";
+   setVerifyMsg(`${r.id} SHA-256 Hash Chain Integrity: ${v.integrityValid?"✓ VALID (Tamper-Free)":"✗ TAMPERED"} · Stored Hash: ${hStr.slice(0,22)}... · Prev Chain: ${pStr.slice(0,14)}...`);
   }catch(_e){}
  };
  const rows=dbInc.filter(r=>{
@@ -1353,6 +1536,108 @@ function CloudConsole(){
   </div>
  </div>}
 
+function SettingsPage({curUser,setCurUser,dark,setDark,roleLabel,onLogout,zones=[]}){
+ const isAdmin=!curUser||curUser.role==="ADMINISTRATOR";
+ const [name,setName]=useState(curUser?.name||"");
+ const [newPass,setNewPass]=useState("");
+ const [msg,setMsg]=useState("");const [err,setErr]=useState("");
+ const [devices,setDevices]=useState([]);const [cameras,setCameras]=useState([]);
+ const [soundOn,setSoundOn]=useState(()=>localStorage.getItem("we-sound")!=="off");
+ useEffect(()=>{if(curUser?.name)setName(curUser.name)},[curUser?.name]);
+ const loadHw=async()=>{
+  try{
+   const tok=localStorage.getItem("we-token");
+   if(!tok)return;
+   const [dr,cr]=await Promise.all([
+    fetch(`${API_BASE}/devices`,{headers:{Authorization:`Bearer ${tok}`}}),
+    fetch(`${API_BASE}/cameras`,{headers:{Authorization:`Bearer ${tok}`}})
+   ]);
+   if(dr.ok){const dj=await dr.json();if(Array.isArray(dj.data?.devices))setDevices(dj.data.devices)}
+   if(cr.ok){const cj=await cr.json();if(Array.isArray(cj.data?.cameras))setCameras(cj.data.cameras)}
+  }catch(_e){}
+ };
+ useEffect(()=>{loadHw()},[]);
+ const saveProfile=async e=>{
+  e.preventDefault();setMsg("");setErr("");
+  try{
+   const tok=localStorage.getItem("we-token");
+   const r=await fetch(`${API_BASE}/users/me`,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},
+    body:JSON.stringify({name:name.trim(),newPassword:newPass||undefined})
+   });
+   const j=await r.json();
+   if(r.ok&&j.data?.user){
+    setCurUser(j.data.user);
+    try{localStorage.setItem("we-user",JSON.stringify(j.data.user))}catch(_e){}
+    setNewPass("");
+    setMsg("✓ Account profile & password updated in MongoDB Atlas!");
+   }else{setErr(j.message||"Failed to update profile")}
+  }catch(_e){setErr("Network error updating profile")}
+ };
+ const toggleSound=()=>{
+  const next=!soundOn;setSoundOn(next);
+  try{localStorage.setItem("we-sound",next?"on":"off")}catch(_e){}
+  if(next)playAlertTone("warning");else stopContinuousFireSiren();
+ };
+ return <div className="grid" style={{gap:16}}>
+  <div className="grid g2">
+   <form className="card" onSubmit={saveProfile} style={{display:"grid",gap:12,borderLeft:"4px solid var(--red)"}}>
+    <div className="row"><h3>Account Profile &amp; Security (MongoDB Atlas)</h3><span className="bd g">{roleLabel}</span></div>
+    {msg&&<div className="bd g" style={{padding:"8px 10px"}}>{msg}</div>}
+    {err&&<div className="bd r" style={{padding:"8px 10px"}}>{err}</div>}
+    <label>Login ID / Email<input className="in" value={curUser?.email||""} disabled/></label>
+    <label>Display Name<input className="in" value={name} onChange={e=>setName(e.target.value)} required/></label>
+    <label>Change Password (leave blank to keep current)<input className="in" type="password" placeholder="Enter new password (min 6 chars)" value={newPass} onChange={e=>setNewPass(e.target.value)}/></label>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}}>
+     <button className="btn grn" type="submit">Save Profile Changes</button>
+     <button className="btn red" type="button" onClick={onLogout}><Ic n="out"/>Sign Out of Session</button>
+    </div>
+   </form>
+
+   <div className="card" style={{display:"grid",gap:12,alignContent:"start",borderLeft:"4px solid var(--grn)"}}>
+    <h3>Appearance, Audio Siren &amp; System Preferences</h3>
+    <div className="row"><span>Interface Theme</span><div className="tabs"><button className={!dark?"on":""} onClick={()=>setDark(false)}>☀️ Light Mode</button><button className={dark?"on":""} onClick={()=>setDark(true)}>🌙 Dark Mode</button></div></div>
+    <div className="row"><span>Emergency Siren &amp; Voice Announcer</span><button className={"btn "+(soundOn?"grn":"")} onClick={toggleSound}>{soundOn?"🔊 Siren & Voice ON":"🔇 Muted"}</button></div>
+    <div className="row"><span>Test Audio Synthesizer</span><div style={{display:"flex",gap:6}}><button className="btn" onClick={()=>playAlertTone("warning")}>⚠️ Test Warning Chime</button><button className="btn red" onClick={()=>playAlertTone("emergency")}>🔥 Test Fire Siren Pulse</button></div></div>
+    <div className="row"><span>Mobile Phone Alert Setup</span><button className="btn" onClick={()=>go("notifications")}>Open Phone Siren &amp; QR Setup →</button></div>
+   </div>
+  </div>
+
+  <div className="grid g2">
+   <div className="card tw">
+    <div className="row" style={{marginBottom:10}}><h3>Registered ESP32 IoT Hardware Nodes ({devices.length})</h3><button className="btn" onClick={loadHw}>Refresh</button></div>
+    <table><thead><tr><th>Device Code</th><th>Node Name</th><th>Zone</th><th>Firmware</th><th>Status</th></tr></thead>
+    <tbody>
+     {devices.map(d=><tr key={d.deviceId||d._id||d.deviceCode}>
+      <td><code><b>{d.deviceCode}</b></code></td>
+      <td>{d.deviceName}</td>
+      <td>{d.zoneId?.zoneName||"Zone A"}</td>
+      <td><code>v{d.firmwareVersion||"1.0.0"}</code></td>
+      <td><Badge s={d.status==="ONLINE"?"Active":"Inactive"}/></td>
+     </tr>)}
+     {!devices.length&&<tr><td colSpan="5">No ESP32 devices registered.</td></tr>}
+    </tbody></table>
+   </div>
+
+   <div className="card tw">
+    <div className="row" style={{marginBottom:10}}><h3>Registered AI Vision Cameras ({cameras.length})</h3><button className="btn" onClick={loadHw}>Refresh</button></div>
+    <table><thead><tr><th>Camera Code</th><th>Camera Name</th><th>Zone</th><th>Stream Type</th><th>Status</th></tr></thead>
+    <tbody>
+     {cameras.map(c=><tr key={c.cameraId||c._id||c.cameraCode}>
+      <td><code><b>{c.cameraCode}</b></code></td>
+      <td>{c.cameraName}</td>
+      <td>{c.zoneId?.zoneName||"Zone A"}</td>
+      <td><span className="bd">{c.streamType}</span></td>
+      <td><Badge s={c.status==="ONLINE"?"Active":"Inactive"}/></td>
+     </tr>)}
+     {!cameras.length&&<tr><td colSpan="5">No AI cameras registered.</td></tr>}
+    </tbody></table>
+   </div>
+  </div>
+ </div>;
+}
+
 function Shell({page,dark,setDark,curUser,setCurUser,onLogout}){
  const [pin,setPin]=useState(false);const [hov,setHov]=useState(false);const ex=pin||hov;const [open,setOpen]=useState(false);const [zones,setZones]=useState([]);const [dbWorkers,setDbWorkers]=useState([]);const [dbOnline,setDbOnline]=useState(false);const [dbInfo,setDbInfo]=useState(null);const [cloudSync,setCloudSync]=useState(null);
  const [notifs,setNotifs]=useState([]);const [pushSub,setPushSub]=useState(false);const [mobileCfg,setMobileCfg]=useState(null);const [socketLive,setSocketLive]=useState(false);const [bellOpen,setBellOpen]=useState(false);const [toasts,setToasts]=useState([]);const [fireModal,setFireModal]=useState(null);
@@ -1540,8 +1825,8 @@ function Shell({page,dark,setDark,curUser,setCurUser,onLogout}){
     </div>
    </div>
   </div>}
-  <div className="page">{page==="live"&&<Live zones={zones}/>}{page==="attendance"&&<Attend dbWorkers={dbWorkers}/>}{page==="reports"&&<Reports zones={zones}/>}{page==="notifications"&&<NotificationsPage notifs={notifs} readIds={readIds} markRead={markRead} markAllRead={markAllRead} socketLive={socketLive} pushSub={pushSub} setPushSub={setPushSub} mobileCfg={mobileCfg} setMobileCfg={setMobileCfg} reloadNotifs={loadNotifications}/>}{page==="zones"&&<Zones zones={zones} setZones={setZones} dbWorkers={dbWorkers} reloadDb={loadMongoData} curUser={curUser}/>}{page==="supervisors"&&<SupervisorsPage zones={zones} curUser={curUser}/>}{page==="cloud"&&<CloudConsole/>}{page==="chat"&&<Chat/>}{page==="rec-videos"&&<RecVideos/>}{page==="rec-attendance"&&<RecAttend dbWorkers={dbWorkers}/>}{page==="rec-reports"&&<RecReports curUser={curUser}/>}
- {page==="prefs"&&<div className="card" style={{maxWidth:520}}><h3>Appearance &amp; Session</h3><p style={{margin:"8px 0 14px"}}>Signed in as <b>{curUser?.name}</b> (<code>{curUser?.email}</code> · {roleLabel}).</p><div className="tabs" style={{marginBottom:14}}><button className={!dark?"on":""} onClick={()=>setDark(false)}>Light</button><button className={dark?"on":""} onClick={()=>setDark(true)}>Dark</button></div><div><button className="btn red" onClick={onLogout}><Ic n="out"/>Sign Out of Session</button></div></div>}</div></div></div>}
+  <div className="page">{page==="live"&&<Live zones={zones}/>}{page==="attendance"&&<Attend dbWorkers={dbWorkers} zones={zones} curUser={curUser} reloadDb={loadMongoData}/>}{page==="reports"&&<Reports zones={zones}/>}{page==="notifications"&&<NotificationsPage notifs={notifs} readIds={readIds} markRead={markRead} markAllRead={markAllRead} socketLive={socketLive} pushSub={pushSub} setPushSub={setPushSub} mobileCfg={mobileCfg} setMobileCfg={setMobileCfg} reloadNotifs={loadNotifications}/>}{page==="zones"&&<Zones zones={zones} setZones={setZones} dbWorkers={dbWorkers} reloadDb={loadMongoData} curUser={curUser}/>}{page==="supervisors"&&<SupervisorsPage zones={zones} curUser={curUser}/>}{page==="cloud"&&<CloudConsole/>}{page==="chat"&&<Chat curUser={curUser}/>}{page==="rec-videos"&&<RecVideos/>}{page==="rec-attendance"&&<RecAttend dbWorkers={dbWorkers}/>}{page==="rec-reports"&&<RecReports curUser={curUser}/>}
+ {page==="prefs"&&<SettingsPage curUser={curUser} setCurUser={setCurUser} dark={dark} setDark={setDark} roleLabel={roleLabel} onLogout={onLogout} zones={zones}/>}</div></div></div>}
 
 function App(){
  const get=()=>location.hash.slice(1)||"home";const [pg,setPg]=useState(get());
