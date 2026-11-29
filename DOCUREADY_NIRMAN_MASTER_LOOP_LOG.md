@@ -54,3 +54,10 @@
 - **Remote CI:** `gh workflow run` returned `HTTP 422: Actions has been disabled for this repository` on `Smarak-padhi/Nirman_6.0`.
 - **Local Verification:** `1,184` Python tests collected; `191 passed` in focused 11-suite Python regression; `59/59` Desktop tests + `tsc --noEmit` (0 errors) + `npm run package` passed at `e56a1bf`; full `pytest` and clean-VM Windows install/upgrade remain `NOT RUN`.
 - **PR #115:** Rewrote description cleanly via `--body-file`, kept `DRAFT` targeting `NirmanSilicon/Nirman_6.0:algoryxz`.
+
+## Four-Contributor Consolidation (Loops 1–5 on `Smarak`) — 2026-11-29T07:45–07:55 IST
+- **Loop 1:** Verified live branches and PRs #1–#6; created `NIRMAN_LOOP1_FOUR_CONTRIBUTOR_RECONCILIATION.md`.
+- **Loop 2:** Merged reconciled `algoryxz` (`abc95e3`) + `feat/susmita-desktop-redesign` (`eeb57d9`) into `Smarak` (`1305c1e`); excluded `origin/Deeptiman` (`4a19054`, `IN PROGRESS`); created `NIRMAN_LOOP2_{INTEGRATION_REPORT,CONFLICT_RESOLUTION,ARTIFACT_INVENTORY}.md`.
+- **Loop 3 (`7c818f2`):** Full Python `pytest` (`1,173 passed, 11 failed, 0 skipped` in `320.19s` — 11 `test_a4`/`test_a5` default-mode failures); Desktop `tsc` `0` errors, Vite build pass, `npm test` `59 passed, 0 failed, 0 skipped`.
+- **Loop 4:** Recorded release-gate matrix (`C-LIC-01` `BLOCKED`, remote CI `HTTP 422`, clean-VM Windows `NOT RUN`, upgrade `NOT RUN`, corpus redistribution `UNVERIFIED`, Deeptiman A7 `BLOCKED` / `IN PROGRESS`).
+- **Loop 5:** Pushed `Smarak` to `origin/Smarak` and created DRAFT PR targeting `Smarak-padhi/Nirman_6.0:algoryxz`.
