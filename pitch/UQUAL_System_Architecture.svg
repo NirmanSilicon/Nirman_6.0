@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="UQUAL system architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4978e8"/></marker>
+    <style>
+      .title{font:700 43px Arial,sans-serif;fill:#102747}.sub{font:22px Arial,sans-serif;fill:#60728a}.label{font:700 18px Arial,sans-serif;fill:#328e91;letter-spacing:2px}.head{font:700 25px Arial,sans-serif;fill:#102747}.body{font:19px Arial,sans-serif;fill:#526982}.lightBody{font:19px Arial,sans-serif;fill:#d0e1ef}.note{font:16px Arial,sans-serif;fill:#60728a}.white{fill:white}.whiteText{font:700 25px Arial,sans-serif;fill:white}.flow{fill:none;stroke:#4978e8;stroke-width:3;marker-end:url(#arrow)}.dash{fill:none;stroke:#8da3b9;stroke-width:2.5;stroke-dasharray:10 8;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <rect x="0" y="0" width="14" height="900" fill="#328e91"/>
+  <text x="72" y="85" class="label">UQUAL · SYSTEM ARCHITECTURE</text>
+  <text x="72" y="143" class="title">From statement upload to explainable financial profile</text>
+  <text x="72" y="182" class="sub">Current application flow, with future institutional integrations shown separately</text>
+
+  <text x="72" y="246" class="label">CLIENT</text>
+  <text x="360" y="246" class="label">API &amp; IDENTITY</text>
+  <text x="674" y="246" class="label">PROCESSING</text>
+  <text x="1031" y="246" class="label">INTELLIGENCE</text>
+  <text x="1356" y="246" class="label">OUTPUT</text>
+
+  <rect x="72" y="275" width="226" height="188" rx="22" fill="#e8f4f2" stroke="#91c9c5"/>
+  <text x="96" y="324" class="head">Android app</text>
+  <text x="96" y="365" class="body">Email + password</text>
+  <text x="96" y="396" class="body">Statement upload</text>
+  <text x="96" y="427" class="body">Insights / passport</text>
+
+  <rect x="360" y="275" width="258" height="188" rx="22" fill="#f3f6fa" stroke="#d5e0e8"/>
+  <text x="384" y="324" class="head">FastAPI service</text>
+  <text x="384" y="365" class="body">Authentication + sessions</text>
+  <text x="384" y="396" class="body">Owner-scoped API routes</text>
+  <text x="384" y="427" class="body">Upload + consent checks</text>
+
+  <rect x="674" y="275" width="302" height="188" rx="22" fill="#eaf2ff" stroke="#b6caef"/>
+  <text x="698" y="324" class="head">Job worker</text>
+  <text x="698" y="365" class="body">Isolated CSV / XLSX / PDF parser</text>
+  <text x="698" y="396" class="body">Ledger reconciliation</text>
+  <text x="698" y="427" class="body">Classification + features</text>
+
+  <rect x="1031" y="275" width="267" height="188" rx="22" fill="#102747"/>
+  <text x="1055" y="324" class="whiteText">Analysis engine</text>
+  <text x="1055" y="365" class="lightBody">Behaviour Index 0–100</text>
+  <text x="1055" y="396" class="lightBody">XGBoost demo model</text>
+  <text x="1055" y="427" class="lightBody">Factor explanations</text>
+
+  <rect x="1356" y="275" width="172" height="188" rx="22" fill="#e8f4f2" stroke="#91c9c5"/>
+  <text x="1380" y="324" class="head">User view</text>
+  <text x="1380" y="365" class="body">Dashboard</text>
+  <text x="1380" y="396" class="body">Coach</text>
+  <text x="1380" y="427" class="body">PDF passport</text>
+
+  <path d="M 298 368 H 354" class="flow"/><path d="M 618 368 H 668" class="flow"/><path d="M 976 368 H 1025" class="flow"/><path d="M 1298 368 H 1350" class="flow"/>
+  <text x="309" y="351" class="note">HTTPS</text>
+
+  <rect x="360" y="524" width="616" height="142" rx="20" fill="#f6f8fb" stroke="#d5e0e8"/>
+  <text x="385" y="568" class="head">Private persistence · one-host SQLite vault</text>
+  <text x="385" y="606" class="body">Accounts, jobs, statements, ledgers, passport links, MSME records</text>
+  <text x="385" y="635" class="body">Sensitive fields and queued files encrypted; model artifact stored separately</text>
+  <path d="M 485 463 V 518" class="flow"/><path d="M 814 463 V 518" class="flow"/>
+
+  <rect x="1031" y="524" width="497" height="142" rx="20" fill="#f6f8fb" stroke="#d5e0e8"/>
+  <text x="1055" y="568" class="head">Business workspace</text>
+  <text x="1055" y="606" class="body">Invoice application + evidence submission</text>
+  <text x="1055" y="635" class="body">Reviewer workflow; fractional market is virtual</text>
+  <path d="M 976 594 H 1025" class="flow"/>
+
+  <rect x="72" y="725" width="1456" height="105" rx="18" fill="#f7f9fc" stroke="#9dafc1" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="98" y="765" class="label">FUTURE PARTNER INTEGRATIONS</text>
+  <text x="98" y="801" class="body">Account Aggregator data access  ·  Bank / NBFC repayment validation  ·  Invoice verification  ·  Regulated financing and settlement</text>
+  <path d="M 1280 725 V 671" class="dash"/>
+  <text x="72" y="869" class="note">Current model output is a demonstration; the diagram does not imply a live lender connection, real invoice investment, or validated Indian credit-risk prediction.</text>
+</svg>

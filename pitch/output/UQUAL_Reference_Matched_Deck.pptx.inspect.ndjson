@@ -1,0 +1,38 @@
+{"kind":"deck","id":"pr/nq2fnh","name":"Deck"}
+{"kind":"layout","id":"ly/vip47md8","editable":false,"name":"Master","type":"master"}
+{"kind":"layout","id":"ly/pgfed0rm","editable":false,"name":"Title Slide","type":"title","placeholders":[{"name":"title","type":"title"},{"name":"subtitle","type":"subtitle"}]}
+{"kind":"layout","id":"ly/srq5wnyl","editable":false,"name":"Section Header","type":"sectionHeader","placeholders":[{"name":"title","type":"title"}]}
+{"kind":"layout","id":"ly/f2dgru18","editable":false,"name":"Title and Body","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/h0zu5grq","editable":false,"name":"Title and Two Column","type":"twoColTx","placeholders":[{"name":"title","type":"title"},{"name":"Left column","type":"body"},{"name":"Right column","type":"body"}]}
+{"kind":"layout","id":"ly/on69kzeh","editable":false,"name":"Title and One Column","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/zu54z2l8","editable":false,"name":"Blank","type":"blank"}
+{"kind":"slide","id":"sl/wqrrwk","slideIndex":0,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 1","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/l8nmdk3e","slideIndex":0,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 1"}
+{"kind":"notes","id":"nt/wqrrwk","slideIndex":0,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/qdwbtc","slideIndex":1,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 2","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/gnyt8vul","slideIndex":1,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 2"}
+{"kind":"notes","id":"nt/qdwbtc","slideIndex":1,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/kxxtzp","slideIndex":2,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 3","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/g3ep0z2t","slideIndex":2,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 3"}
+{"kind":"notes","id":"nt/kxxtzp","slideIndex":2,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/r0b0a6","slideIndex":3,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 4","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/m5o36l8z","slideIndex":3,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 4"}
+{"kind":"notes","id":"nt/r0b0a6","slideIndex":3,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/rou5pz","slideIndex":4,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 5","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/qtgbupcb","slideIndex":4,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 5"}
+{"kind":"notes","id":"nt/rou5pz","slideIndex":4,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/fij7dw","slideIndex":5,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 6","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/214nih4z","slideIndex":5,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 6"}
+{"kind":"notes","id":"nt/fij7dw","slideIndex":5,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/0va57f","slideIndex":6,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 7","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/cvet0v2l","slideIndex":6,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 7"}
+{"kind":"notes","id":"nt/0va57f","slideIndex":6,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/4q3nau","slideIndex":7,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 8","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/f6tgfa98","slideIndex":7,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 8"}
+{"kind":"notes","id":"nt/4q3nau","slideIndex":7,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/wgq0pj","slideIndex":8,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 9","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/wjmxw769","slideIndex":8,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 9"}
+{"kind":"notes","id":"nt/wgq0pj","slideIndex":8,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}
+{"kind":"slide","id":"sl/kqcgen","slideIndex":9,"layout":{"id":"ly/zu54z2l8","name":"Blank"},"title":"Slide 10","textShapes":0,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"image","id":"im/cbqtk7ux","slideIndex":9,"position":{"left":0,"top":0,"width":1469,"height":829},"fit":"contain","name":"","alt":"UQUAL reference slide 10"}
+{"kind":"notes","id":"nt/kqcgen","slideIndex":9,"text":"This slide reproduces the supplied reference image exactly. Text and charts are embedded in the image; edit the source artwork to change them. Confirm any draft figures or placeholders before presenting."}

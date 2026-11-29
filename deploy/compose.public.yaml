@@ -1,0 +1,57 @@
+name: uqual
+x-app: &app
+  build:
+    context: ..
+  init: true
+  restart: unless-stopped
+  read_only: true
+  stop_grace_period: 60s
+  tmpfs: ["/tmp:size=128m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - vault:/vault
+    - ../artifacts/berka-robust-v1:/models/berka:ro
+    - ../artifacts/synthetic-india-v2:/models/synthetic:ro
+  environment: &env
+    UQUAL_ACCOUNT_DIR: /vault
+    UQUAL_MODEL_PATH: /models/berka/model.joblib
+    UQUAL_SYNTHETIC_MODEL_PATH: /models/synthetic/model.joblib
+    UQUAL_WORKER_ENABLED: "false"
+    UQUAL_SYNC_UPLOADS: "false"
+    UQUAL_API_KEY: ${UQUAL_API_KEY:?Run configure_public.py first}
+    UQUAL_CORS_ORIGINS: https://${UQUAL_DOMAIN:?Set the public hostname}
+services:
+  api:
+    <<: *app
+    mem_limit: 2g
+    cpus: 1
+    # Only Caddy can reach this port. Caddy replaces untrusted forwarding headers.
+    command: [uvicorn, uqual.api:app, --host, 0.0.0.0, --port, "8000", --proxy-headers, --forwarded-allow-ips, "*"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+  worker:
+    <<: *app
+    mem_limit: 3g
+    cpus: 1
+    command: [python, -m, uqual.worker, --accounts-dir, /vault, --model, /models/synthetic/model.joblib]
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      UQUAL_DOMAIN: ${UQUAL_DOMAIN:?Set the public hostname}
+      UQUAL_TLS_EMAIL: ${UQUAL_TLS_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - tls_config:/config
+    depends_on: [api]
+volumes:
+  vault:
+  tls_data:
+  tls_config:

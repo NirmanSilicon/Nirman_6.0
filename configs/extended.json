@@ -1,0 +1,7 @@
+{
+  "seed": 42,
+  "jobs": 6,
+  "trials_per_family": 12,
+  "trees": 1000,
+  "bootstrap_iterations": 2000
+}
