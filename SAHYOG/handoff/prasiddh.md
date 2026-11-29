@@ -394,4 +394,18 @@ Classifier (13):
    normal/true-anomaly/false-alarm flows pass.
 6. Produce the required final report with exact test/build evidence.
 
+## 12. Nirman 6.0 Sync & PR #3 Update
+
+- **Branch:** `sahyog-ai-ml-monitoring`
+- **Status:** `PR OPEN — NOT MERGED`
+- **Summary:**
+  - Synced `SAHYOG/backend/app/api/readings.py` with the `DemoRun.with_for_update()` row-locking serialization and `SQLAlchemyError` 503 retry handling so concurrent `POST /api/v1/readings` submissions cannot race the stateful detector session or idempotency check.
+  - Added focused unit and PostgreSQL integration tests in `SAHYOG/backend/tests/test_reading_api.py` covering missing/non-owned `DemoRun` (404), `SQLAlchemyError` rollback + HTTP 503, `FOR UPDATE` SQL clause verification, and live PostgreSQL concurrent row-lock serialization.
+- **Verification Executed on This Branch (PR #3):**
+  - `pytest backend/tests/test_reading_api.py` (with `SAHYOG_TEST_DATABASE_URL` targeting `sahyog_test`): **11 passed in 2.43s** (10 unit tests + 1 live PostgreSQL `SELECT ... FOR UPDATE` concurrency test).
+  - `pytest -m "not integration" backend/tests`: **259 passed, 42 deselected, 3 warnings in 3.90s** (PostgreSQL-marked integration tests deselected in unit-only run).
+  - `ruff check` & `ruff format --check` on `readings.py` and `test_reading_api.py`: **All checks passed**, **2 files already formatted**.
+- **Previously Reported Source-Branch Evidence (`Ai/ml-and-monitoring`):**
+  - Source handoff previously reported 131 pytest tests + 159 subtests, 43 Flutter tests, and `flutter analyze --no-fatal-infos` (not re-run in this NIRMAN backend PR).
+
 **End of `handoff/prasiddh.md`.**
