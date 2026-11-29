@@ -244,17 +244,18 @@ def eval_field_present(
     params: Dict[str, Any],
     context: ExecutionContext,
 ) -> PrimitiveResult:
-    """Evaluate presence and non-emptiness of extracted field(s) with weakest-evidence propagation."""
+    """Evaluate presence and non-emptiness of extracted field(s) with fail-closed abstention."""
     field_name = inputs.get("field", "")
     docs = inputs.get("docs") or inputs.get("slots") or []
 
     if not docs:
         docs = [d.doc_type.value for d in documents.values() if hasattr(d, "doc_type")]
 
-    missing_in = []
-    found_evidences = []
-    found_states = []
-    doc_labels = []
+    unavailable_docs: List[str] = []
+    missing_field_docs: List[str] = []
+    found_evidences: List[EvidenceProvenance] = []
+    found_states: List[EvidenceState] = []
+    doc_labels: List[str] = []
 
     for doc_name in docs:
         doc = get_document(documents, doc_name, context.mismatched_slots)
@@ -263,26 +264,54 @@ def eval_field_present(
         doc_labels.append(doc_label)
 
         if doc is None or doc.status != "VALID":
+            unavailable_docs.append(doc_label)
             continue
 
         f = get_field_from_doc(doc, field_name)
         if not f or not f.raw_value or not f.raw_value.strip():
-            missing_in.append(doc_label)
+            missing_field_docs.append(doc_label)
         else:
             found_states.append(get_field_evidence_state(f))
             if f.provenance:
                 found_evidences.append(f.provenance)
 
-    if missing_in:
+    incomplete_docs = unavailable_docs + missing_field_docs
+    if incomplete_docs:
+        if unavailable_docs and missing_field_docs:
+            msg = (
+                f"Mandatory field '{field_name}' cannot be assessed: unavailable source(s) "
+                f"{', '.join(unavailable_docs)} and unextracted or empty field in {', '.join(missing_field_docs)}."
+            )
+        elif unavailable_docs:
+            msg = (
+                f"Source document(s) {', '.join(unavailable_docs)} unavailable or not VALID; "
+                f"mandatory field '{field_name}' cannot be assessed."
+            )
+        else:
+            msg = (
+                f"Mandatory field '{field_name}' could not be extracted or is empty "
+                f"in {', '.join(missing_field_docs)}."
+            )
         return PrimitiveResult(
-            raw=Raw.VIOLATED,
+            raw=Raw.INDETERMINATE,
             field_name=field_name.upper(),
-            documents_involved=missing_in,
-            evidence_state=EvidenceState.VERIFIED,
-            message=f"Mandatory field '{field_name}' is missing or unextracted in {', '.join(missing_in)}.",
+            documents_involved=incomplete_docs,
+            evidence=found_evidences,
+            evidence_state=EvidenceState.UNCERTAIN,
+            message=msg,
         )
 
-    weakest = weakest_evidence(found_states) if found_states else EvidenceState.UNCERTAIN
+    if not found_states:
+        return PrimitiveResult(
+            raw=Raw.INDETERMINATE,
+            field_name=field_name.upper(),
+            documents_involved=doc_labels,
+            evidence=[],
+            evidence_state=EvidenceState.UNCERTAIN,
+            message=f"No valid source evidence available to assess mandatory field '{field_name}'.",
+        )
+
+    weakest = weakest_evidence(found_states)
 
     return PrimitiveResult(
         raw=Raw.SATISFIED,
@@ -290,7 +319,7 @@ def eval_field_present(
         documents_involved=doc_labels,
         evidence=found_evidences,
         evidence_state=weakest,
-        message=f"Mandatory field '{field_name}' is present and non-empty.",
+        message=f"Field '{field_name}' was extracted from the supplied document(s).",
     )
 
 
@@ -710,7 +739,7 @@ def eval_within_validity(
         return PrimitiveResult(
             raw=Raw.VIOLATED,
             evidence_state=ev_state,
-            field_name="CERTIFICATE_EXPIRY",
+            field_name="CERTIFICATE_FUTURE_DATE",
             documents_involved=[doc_label],
             evidence=ev,
             message=f"{doc_label} has an invalid future issue date ({p_date}); audit reference date is {context.as_of}.",
@@ -724,7 +753,6 @@ def eval_within_validity(
         try:
             return start.replace(year=start.year + years)
         except ValueError:
-            # Handle Feb 29 -> Feb 28 on non-leap target year
             return start.replace(year=start.year + years, day=28)
 
     def _add_calendar_months(start: date, months: int) -> date:
@@ -1036,7 +1064,7 @@ def eval_numeric_consistency(
             return PrimitiveResult(
                 raw=Raw.VIOLATED,
                 match_grade=MatchGrade.CONFLICT,
-                evidence_state=weakest,
+                evidence_state=EvidenceState.VERIFIED,
                 field_name="INCOME_MISMATCH",
                 documents_involved=[primary_doc, doc2],
                 evidence=ev_both,
@@ -1135,17 +1163,17 @@ def eval_age_on(
             message=f"DOB '{f.raw_value}' on {doc_label} cannot be parsed.",
         )
 
-    # Age calculation
     if p_dob > ref_date:
         return PrimitiveResult(
             raw=Raw.VIOLATED,
             evidence_state=ev_state,
-            field_name="AGE_ELIGIBILITY",
+            field_name="DOB_FUTURE_DATE",
             documents_involved=[doc_label],
             evidence=ev,
             message=f"Date of birth ({p_dob}) is in the future relative to reference date {ref_date}.",
         )
 
+    # Age calculation
     age = (
         ref_date.year
         - p_dob.year

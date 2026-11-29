@@ -69,6 +69,30 @@ def _workspace_path(raw_path: Any) -> Path:
     return candidate
 
 
+def _workspace_file_path(raw_path: Any) -> Path:
+    if not isinstance(raw_path, str) or not raw_path:
+        raise ValueError("A document file path is required.")
+
+    root_value = os.environ.get("DOCUREADY_WORKSPACE_ROOT")
+    if not root_value:
+        raise RuntimeError("The desktop workspace root was not configured.")
+
+    root = Path(root_value).resolve(strict=True)
+    candidate = Path(raw_path).resolve(strict=True)
+    if candidate == root or not candidate.is_file() or not candidate.is_relative_to(root):
+        raise ValueError("The document file is outside the managed workspace.")
+    return candidate
+
+
+def _get_workflow_manager():
+    from docuready.workflow import ApplicantWorkflowManager
+
+    global _WORKFLOW_MANAGER
+    if "_WORKFLOW_MANAGER" not in globals() or _WORKFLOW_MANAGER is None:
+        _WORKFLOW_MANAGER = ApplicantWorkflowManager()
+    return _WORKFLOW_MANAGER
+
+
 def _document_summaries(extracted_docs: dict[Any, Any]) -> list[dict[str, Any]]:
     summaries: list[dict[str, Any]] = []
     for doc in extracted_docs.values():
@@ -340,7 +364,7 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
 
         scheme_id_param = params.get("scheme_id")
         if check_mode == "welfare_scheme":
-            scheme_config = _resolve_scheme_config(scheme_id_param)
+            scheme_config = _resolve_scheme_config(scheme_id_param) if scheme_id_param is not None else None
         else:
             from docuready.rules.validator import SchemeConfig
             scheme_config = SchemeConfig(
@@ -608,6 +632,88 @@ def _handle(request: dict[str, Any]) -> dict[str, Any]:
             },
         }
 
+    if method == "list_schemes":
+        from docuready.workflow import list_available_schemes
+
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {
+                "schemes": [s.model_dump(mode="json") for s in list_available_schemes()],
+            },
+        }
+
+    if method == "workflow_start":
+        state = _get_workflow_manager().start_application(
+            scheme_id=params.get("scheme_id", ""),
+            as_of=params.get("as_of"),
+        )
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
+    if method == "workflow_select_scheme":
+        state = _get_workflow_manager().select_scheme(
+            app_id=params.get("app_id", ""),
+            scheme_id=params.get("scheme_id", ""),
+        )
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
+    if method == "workflow_add_documents":
+        raw_paths = params.get("file_paths")
+        if not isinstance(raw_paths, list):
+            raise ValueError("file_paths must be a list of paths.")
+        resolved_paths = [str(_workspace_file_path(p)) for p in raw_paths]
+        state, upload_res = _get_workflow_manager().add_documents(
+            app_id=params.get("app_id", ""),
+            file_paths=resolved_paths,
+        )
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {
+                "session": state.model_dump(mode="json"),
+                "upload": upload_res.model_dump(mode="json"),
+            },
+        }
+
+    if method == "workflow_validate":
+        state = _get_workflow_manager().validate_documents(app_id=params.get("app_id", ""))
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
+    if method == "workflow_execute":
+        state = _get_workflow_manager().execute_scheme(app_id=params.get("app_id", ""))
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
+    if method == "workflow_get_session":
+        state = _get_workflow_manager().get_session(app_id=params.get("app_id", ""))
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "id": request_id,
+            "ok": True,
+            "result": {"session": state.model_dump(mode="json")},
+        }
+
     raise ValueError("Unsupported sidecar method.")
 
 
@@ -664,7 +770,11 @@ def main() -> int:
 
             # Map to structured error code
             code = "REQUEST_FAILED"
-            if "protocol version" in exc_msg.lower():
+            message = "The requested operation could not be completed."
+            if isinstance(exc, KeyError) and "application session" in exc_msg.lower():
+                code = "SESSION_EXPIRED"
+                message = "Application session not found or expired. Please start a new application."
+            elif "protocol version" in exc_msg.lower():
                 code = "INVALID_PROTOCOL_VERSION"
             elif "outside the managed workspace" in exc_msg.lower() or "workspace root" in exc_msg.lower():
                 code = "WORKSPACE_VIOLATION"
@@ -682,7 +792,7 @@ def main() -> int:
                     "ok": False,
                     "error": {
                         "code": code,
-                        "message": "The requested operation could not be completed.",
+                        "message": message,
                     },
                 }
             )

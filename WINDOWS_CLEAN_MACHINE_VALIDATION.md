@@ -121,3 +121,12 @@ The script will output exact timestamps, execution metrics, and pass/fail indica
 3. Assert UI readiness using a deterministic health signal or UI automation; process existence for three seconds is not proof that the window rendered or that workflows work.
 4. Preserve raw logs and screenshots. The evidence index must point to files that are actually committed or attached; a filename in a report is not evidence by itself.
 5. Until those tests pass, mark Squirrel clean-machine validation as **NOT RUN**, and full desktop UI validation as **NOT DEMONSTRATED**.
+
+---
+
+## Loop 4 Update (2026-11-29 — `integration/final-release-stabilization` / `e56a1bf`)
+- **Historical Limited Portable Validation:** Preserved above (older build; not proof of current installer).
+- **Current-Head Packaged App (`e56a1bf`):** `npm run package` (`DocuReady-win32-x64` with PyInstaller sidecar & `packs/` bundled) and `npm test` (`59/59`, including packaged sidecar health & A6 E2E) **PASS**.
+- **Current-Head Distributables (`npm run make` at `5c927ac`):** `DocuReady-0.1.0-Setup.exe` (`570.48 MB`, SHA-256 `F4E829FB1E3F0BC56F615A123430323B92004A172029AA624DAF78F02CF4775C`) and `DocuReady-win32-x64-0.1.0.zip` (`586.26 MB`, SHA-256 `19D08A017607A580E0D8BAAEEC551EB1531B2F84A4F1405686D7C5C09F521365`).
+- **Clean-Machine Portable + Squirrel Install/Uninstall (`scripts/verify_clean_windows_runtime.ps1`):** **NOT RUN** (remote GitHub Actions disabled on fork with `HTTP 422`; no isolated clean Windows VM executed locally).
+- **Upgrade Qualification:** **NOT RUN** (no previous tagged release installer exists; `git tag -l` is empty).

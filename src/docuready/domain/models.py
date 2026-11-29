@@ -12,6 +12,7 @@ from docuready.domain.enums import (
     MatchGrade,
     Raw,
     Readiness,
+    SlotState,
     Status,
     coerce_extraction_method,
 )
@@ -36,6 +37,13 @@ DOC_TYPE_LABELS = {
     DocumentType.APPLICATION_FORM: "Scheme Application Form",
     DocumentType.AADHAAR: "Aadhaar Card"
 }
+
+DEMO_SNAPSHOT_DISCLAIMER_TITLE = "DEMO SNAPSHOT — FY 2024–25 REFERENCE MATERIALS"
+DEMO_SNAPSHOT_DISCLAIMER_BODY = (
+    "This is a historical demonstration based on FY 2024–25 scheme materials. "
+    "It does not represent live application-intake status or determine current eligibility. "
+    "Application dates, availability and current requirements must be confirmed through the latest official Government notifications."
+)
 
 
 class FindingStatus(str, Enum):
@@ -187,6 +195,8 @@ class AuditResult(BaseModel):
     execution_time_ms: float
     timestamp: str
     as_of: Optional[str] = Field(default=None, exclude=True)
+    pack_status: Optional[str] = Field(default=None, exclude=True)
+    slot_statuses: List["SlotStatusSummary"] = Field(default_factory=list, exclude=True)
 
     # Excluded from normal V2 models, emitted only by the serializer so the
     # immutable legacy_v0 baseline remains comparable.
@@ -258,6 +268,13 @@ class AuditResult(BaseModel):
         data["readiness"] = readiness.value
         data["readiness_score"] = self.readiness_score
         data["summary_counts"] = self.v2_summary_counts
+        if self.pack_status == "demo_snapshot":
+            data["demo_snapshot_disclaimer"] = {
+                "title": DEMO_SNAPSHOT_DISCLAIMER_TITLE,
+                "body": DEMO_SNAPSHOT_DISCLAIMER_BODY,
+            }
+        if self.slot_statuses:
+            data["slot_statuses"] = [s.model_dump(mode="json") for s in self.slot_statuses]
         if self.as_of is not None:
             data["as_of"] = self.as_of
         for item, finding in zip(data.get("findings", []), self.findings):
@@ -274,3 +291,21 @@ class AuditResult(BaseModel):
     def to_canonical_dict(self) -> Dict[str, Any]:
         """Return a canonical dictionary projection for deterministic replay comparison."""
         return self.to_public_dict(canonical=True)
+
+
+class SlotStatusSummary(BaseModel):
+    """Canonical per-slot validation and classification summary."""
+
+    slot_id: str
+    display_name: str
+    scheme_id: str
+    required: bool
+    state: SlotState
+    satisfied: bool = False
+    assigned_document: Optional[str] = None
+    detected_type: Optional[str] = None
+    duplicate_documents: List[str] = Field(default_factory=list)
+    reason_code: Optional[str] = None
+    reason: str = ""
+    needs_review: bool = False
+    action_required: bool = False
