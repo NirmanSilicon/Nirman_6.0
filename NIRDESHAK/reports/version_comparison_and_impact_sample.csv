@@ -1,0 +1,2 @@
+pending_update_id,is_number,update_type,diff_summary,affected_products_count,testing_impacts_count,confirmed_changes_count,ai_interpretations_count,expert_review_flags_count
+1,IS 1786:2026,REVISED_EDITION,"Deterministic comparison: 1 added clauses, 0 removed clauses, 1 modified clauses.",1,1,2,3,1

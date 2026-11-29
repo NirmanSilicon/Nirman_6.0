@@ -1,0 +1,13 @@
+table_name,primary_key,foreign_keys,index_count,purpose,status
+post_tender_tenders,id,"none",2,"Tender master workspace and metadata","ACTIVE"
+post_tender_documents,id,"tender_id",2,"Ingested tender notice documents and PDFs","ACTIVE"
+post_tender_criteria,id,"tender_id",3,"Structured eligibility criteria across 7 GFR categories","ACTIVE"
+post_tender_contractors,id,"none",3,"Contractor company profiles and statutory identity","ACTIVE"
+post_tender_contractor_documents,id,"contractor_id",2,"Ingested bidder verification documents with page counts","ACTIVE"
+post_tender_contractor_experience,id,"contractor_id, source_document_id",2,"Extracted past work completion certificates and values","ACTIVE"
+post_tender_contractor_financials,id,"contractor_id, source_document_id",2,"Audited turnover, net worth, solvency certificates and UDIN","ACTIVE"
+post_tender_contractor_personnel_equipment,id,"contractor_id, source_document_id",2,"Technical engineers and machinery schedule records","ACTIVE"
+post_tender_evaluation_results,id,"tender_id, contractor_id, criterion_id, evidence_document_id",4,"Per-criterion deterministic and AI verification outcomes","ACTIVE"
+post_tender_discrepancies_risks,id,"tender_id, contractor_id",3,"Discrepancy flags, deficit calculations, and risk tiers","ACTIVE"
+post_tender_audit_logs,id,"tender_id, contractor_id",2,"Immutable audit logging of administrative and evaluation events","ACTIVE"
+post_tender_reports,id,"tender_id, contractor_id",2,"Generated official evaluation reports registry","ACTIVE"

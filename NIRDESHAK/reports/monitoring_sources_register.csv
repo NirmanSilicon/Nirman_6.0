@@ -1,0 +1,5 @@
+source_code,source_name,source_url,access_mechanism,is_active,last_status,description
+BIS_OFFICIAL_PORTAL,Bureau of Indian Standards Official Portal,https://www.bis.gov.in,HTTP_SCRAPE,true,SUCCESS,Official web portal of the National Standards Body of India
+BIS_STANDARDS_UPDATE_FEED,BIS Standards Gazette and Revisions Feed,https://www.services.bis.gov.in/php/BIS_2.0/bis_standards,JSON_FEED,true,SUCCESS,Official digital standards catalogue and gazette publication feed
+DPIIT_QCO_ORDERS,DPIIT Central Quality Control Orders Registry,https://dpiit.gov.in/technical-regulations,OFFICIAL_DOCUMENT,true,SUCCESS,Department for Promotion of Industry and Internal Trade mandatory technical regulations
+MORTH_AIS_CMVR,ARAI / MoRTH Automotive Industry Standards (AIS/CMVR),https://morth.nic.in,OFFICIAL_DOCUMENT,true,SUCCESS,Ministry of Road Transport and Highways central motor vehicle technical standards
