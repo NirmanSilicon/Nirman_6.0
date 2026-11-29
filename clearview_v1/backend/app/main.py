@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .db import SessionLocal, init_db
-from .routers import ask, business, core, setup
+from .routers import ask, business, core, finance, setup
 from .services import feed
 
 
@@ -26,5 +26,5 @@ app = FastAPI(title="ClearView API", version="1.0.0", lifespan=lifespan,
               description="Local API for ClearView. Business data stays on this computer.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
-for r in (core.router, setup.router, business.router, ask.router):
+for r in (core.router, setup.router, business.router, ask.router, finance.router):
     app.include_router(r)

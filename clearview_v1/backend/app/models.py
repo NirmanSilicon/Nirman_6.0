@@ -286,3 +286,44 @@ class OutboundLog(Base):
     response_summary: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+
+# --- Finance & Accounting models ---------------------------------------------------
+
+class RevenueTransaction(Base):
+    __tablename__ = "revenue_transaction"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    invoice_no: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    date: Mapped[date] = mapped_column(Date)
+    customer: Mapped[str] = mapped_column(String(160))
+    product_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    quantity: Mapped[float] = mapped_column(Float, default=1.0)
+    unit_price: Mapped[float] = mapped_column(Float, default=0.0)
+    gross_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    discount: Mapped[float] = mapped_column(Float, default=0.0)
+    net_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    gst_collected: Mapped[float] = mapped_column(Float, default=0.0)
+    payment_status: Mapped[str] = mapped_column(String(20), default="Paid")
+    payment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ExpenseRecord(Base):
+    __tablename__ = "expense_record"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    expense_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    date: Mapped[date] = mapped_column(Date)
+    category: Mapped[str] = mapped_column(String(80))
+    classification: Mapped[str] = mapped_column(String(20))
+    vendor_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    vendor_name: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(String(255))
+    amount: Mapped[float] = mapped_column(Float)
+    gst_paid: Mapped[float] = mapped_column(Float, default=0.0)
+    payment_status: Mapped[str] = mapped_column(String(20), default="Paid")
+    payment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

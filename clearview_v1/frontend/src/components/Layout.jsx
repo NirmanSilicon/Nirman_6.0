@@ -1,4 +1,4 @@
-import { Building2, CircleHelp, Cpu, LayoutDashboard, LogOut, MessageSquareText, Newspaper, Scale, Settings as Cog, ShieldCheck, Workflow } from 'lucide-react'
+import { Building2, CircleHelp, Cpu, IndianRupee, LayoutDashboard, LogOut, MessageSquareText, Newspaper, Scale, Settings as Cog, ShieldCheck, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { api } from '../api.js'
@@ -7,8 +7,13 @@ import { useT } from '../i18n.jsx'
 import { Drawer } from './ui.jsx'
 
 const CRUMBS = {
-  '/today': ['group_home', 'nav_today'], '/operations': ['group_ops', 'nav_operations'], '/setup': ['group_ops', 'nav_setup'],
-  '/ask': ['group_advice', 'nav_ask'], '/decisions': ['group_advice', 'nav_decisions'], '/settings': ['group_workspace', 'nav_settings'],
+  '/today': ['group_home', 'nav_today'],
+  '/operations': ['group_ops', 'nav_operations'],
+  '/finance': ['group_ops', 'nav_finance'],
+  '/setup': ['group_ops', 'nav_setup'],
+  '/ask': ['group_advice', 'nav_ask'],
+  '/decisions': ['group_advice', 'nav_decisions'],
+  '/settings': ['group_workspace', 'nav_settings'],
 }
 
 export default function Layout({ children, onSignout }) {
@@ -57,6 +62,7 @@ export default function Layout({ children, onSignout }) {
         <div className="nav-group">
           <div className="nav-label">{t('group_ops')}</div>
           {item('/operations', <Workflow size={17} />, 'nav_operations')}
+          {item('/finance', <IndianRupee size={17} />, 'nav_finance')}
           {item('/setup', <Building2 size={17} />, 'nav_setup')}
         </div>
         <div className="nav-group">

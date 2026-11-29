@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 const en = {
   // Navigation
-  nav_today: 'Today', nav_operations: 'Operations', nav_ask: 'Ask ClearView', nav_decisions: 'Decisions',
+  nav_today: 'Today', nav_operations: 'Operations', nav_finance: 'Finance & P&L', nav_ask: 'Ask ClearView', nav_decisions: 'Decisions',
   nav_setup: 'My business', nav_settings: 'Settings & privacy',
   group_home: 'Home', group_ops: 'Your business', group_advice: 'Advice', group_workspace: 'Workspace',
   privacy_pill: 'Your business data stays on this computer.',
