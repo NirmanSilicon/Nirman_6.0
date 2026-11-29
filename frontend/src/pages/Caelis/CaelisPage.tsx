@@ -11,6 +11,7 @@ import { Esp32LiveStation } from '../../components/caelis/Esp32LiveStation';
 import { ArrowLeft, ChevronRight, CornerDownRight, Target, ShieldAlert, Cpu, Beaker, Radio } from 'lucide-react';
 import { mockAiEvents } from '../../data/caelisMock';
 import { useAnalysis } from '../../context/AnalysisContext';
+import { backendApi } from '../../services/backendApi';
 
 const client = new MockCaelisClient();
 
@@ -164,9 +165,32 @@ export const CaelisPage: React.FC<CaelisPageProps> = ({
     }
   };
 
-  const handleSelectScenario = (newScenarioId: string) => {
+  const handleSelectScenario = async (newScenarioId: string) => {
     setScenario(newScenarioId);
     runPatternScan(newScenarioId);
+
+    // Sync selected scenario to physical ESP32 Hardware-in-the-Loop TinyML stream
+    const scenarioToKey: Record<string, string> = {
+      thermal_sensor: 'T',
+      battery_anomaly: 'E',
+      battery_cell: 'E',
+      power_bus_drop: 'P',
+      power_bus_uvlo: 'P',
+      heater_anomaly: 'T',
+      heater_triac: 'T',
+      comms_loss: 'P',
+      s_band_pa: 'P',
+      vibration_shock: 'V',
+      capstone_2022: 'V',
+      obc_watchdog: 'M',
+      nominal: 'N'
+    };
+    const key = scenarioToKey[newScenarioId] || 'T';
+    try {
+      await backendApi.sendEsp32ScenarioCommand(key);
+    } catch (e) {
+      // Ignore background hardware dispatch failure
+    }
   };
 
   const handleValidate = async () => {

@@ -1248,6 +1248,76 @@ export async function fetchAnchorStatus(
 // ----------------------------------------------------------------------------
 // ESP32 Live Telemetry & TinyML Edge Station
 // ----------------------------------------------------------------------------
+export interface RootCauseNode {
+  node: string;
+  subsystem: string;
+  state: string;
+  note: string;
+}
+
+export interface RootCauseAnalysisData {
+  scenario_key: string;
+  scenario_title: string;
+  root_cause_component: string;
+  component_name: string;
+  root_cause_subsystem: string;
+  origin_offset: string;
+  initial_anomaly: string;
+  causal_chain: RootCauseNode[];
+  isolated_probable_cause: string;
+  counterfactual_verdict: string;
+  causal_confidence: number;
+  unresolved_alarms: number;
+}
+
+export interface HardwarePipelineData {
+  input_to_esp32: {
+    command_key: string;
+    scenario_title: string;
+    origin_component: string;
+    root_cause_subsystem: string;
+    simulated_telemetry_vector: {
+      temperature_input_c: number;
+      voltage_input_v: number;
+      current_input_ma: number;
+      accel_magnitude_mss: number;
+      gyro_magnitude_rads: number;
+    };
+    transmitted_over_baud: number;
+    timestamp: string;
+  };
+  esp32_tinyml_execution: {
+    hardware_device: string;
+    firmware_model: string;
+    execution_type: string;
+    decision_tree_depth: number;
+    tree_nodes: number;
+    latency_ms: number;
+    zero_cloud_egress: boolean;
+  };
+  output_from_esp32: {
+    overall_status: string;
+    channels: Record<string, { ready: boolean; score: number | null; status: string }>;
+    isolated_root_cause: string;
+    causal_chain: RootCauseNode[];
+    counterfactual_verdict: string;
+    causal_confidence: number;
+    unresolved_alarms: number;
+  };
+}
+
+export interface StationData {
+  location: string;
+  coordinates: { lat: number; lon: number };
+  outdoor_temp_c: number;
+  room_temp_c: number;
+  surface_pressure_hpa: number;
+  humidity_pct: number;
+  wind_speed_kmh: number;
+  timestamp: string;
+  live_api_synced: boolean;
+}
+
 export interface Esp32LiveResponse {
   connected: boolean;
   port: string;
@@ -1255,6 +1325,10 @@ export interface Esp32LiveResponse {
   packet_count: number;
   active_scenario: string;
   timestamp: string;
+  raw_packet?: string;
+  station?: StationData;
+  root_cause_analysis?: RootCauseAnalysisData;
+  hardware_pipeline?: HardwarePipelineData;
   frame: {
     timestamp_ms: number;
     scenario: string;
