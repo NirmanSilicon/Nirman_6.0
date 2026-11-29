@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentX"
+name = "agentx"
 version = "0.1.0"
-description = "agentX deterministic execution guard & Guard-Token telemetry SDK for AI web-scraping agents."
+description = "Agent-X deterministic execution guard & Guard-Token telemetry SDK for AI web-scraping agents."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -15,8 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-agentX = "sentinel_guard.cli:main"
-sentinel-guard = "sentinel_guard.cli:main"
+agentx = "agentx.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["agentX*", "sentinel_guard*"]
+include = ["agentx*"]

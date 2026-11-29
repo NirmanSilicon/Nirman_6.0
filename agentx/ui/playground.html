@@ -544,7 +544,7 @@
   <main>
     <section class="paper-band">
       <div class="container">
-        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a class="return-link" href="/playground"><span aria-hidden="true">&larr;</span> Back to Playground</a><a href="/sandbox">Sandbox</a><a href="/dashboard">Audit</a></div></nav>
+        <nav class="topbar" aria-label="Primary"><a href="/" class="brand"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Agent-X</a><div class="workspace-links"><a class="return-link" href="/playground"><span aria-hidden="true">&larr;</span> Back to Playground</a><a href="/dashboard">Audit</a></div></nav>
         <div class="tabs workspace-tabs" role="tablist" aria-label="Workspace Views">
               <button type="button" class="tab-btn active" data-main-tab="lab">Web Scraper Lab</button>
               <button type="button" class="tab-btn" data-main-tab="tracker">Agent Token Tracker</button>
@@ -658,7 +658,7 @@
           <div class="hero">
             <h1 class="hero-serif">Track any guarded run, <em>by token.</em></h1>
             <p class="hero-sub">
-              Paste the unique <code class="mono">snt_live_...</code> token printed by <code class="mono">sentinel-guard</code> (or generated in the Web Scraper Lab) to inspect its 3-agent handoffs, provenance taint, and hash-chained audit trail.
+              Paste the unique <code class="mono">snt_live_...</code> token printed by <code class="mono">agentx</code> (or generated in the Web Scraper Lab) to inspect its 3-agent handoffs, provenance taint, and hash-chained audit trail.
             </p>
           </div>
 
@@ -682,7 +682,7 @@
           <div class="hero">
             <h1 class="hero-serif">Drop-in guard for <em>any Python scraper.</em></h1>
             <p class="hero-sub">
-              Install <code class="mono">sentinel-guard</code> or hand <code class="mono">SKILL.md</code> to an AI coding agent. Every session prints a unique Guard Token you can paste into the Tracker.
+              Install <code class="mono">agentx</code> or hand <code class="mono">SKILL.md</code> to an AI coding agent. Every session prints a unique Guard Token you can paste into the Tracker.
             </p>
           </div>
 
@@ -692,22 +692,22 @@
                 <h2>1. Install &amp; run 3-agent CLI demo</h2>
                 <button type="button" class="pill-ghost" id="btn-copy-cli">Copy commands</button>
               </div>
-              <pre class="code-block" id="sdk-cli-code">pip install -e ./packages/sentinel-guard
-sentinel-guard demo --collector http://127.0.0.1:8000</pre>
+              <pre class="code-block" id="sdk-cli-code">pip install -e ./packages/agentx
+agentx demo --collector http://127.0.0.1:8010</pre>
 
               <div class="card-head" style="margin-top:6px;">
                 <h2>2. Wrap your multi-agent scraper</h2>
                 <button type="button" class="pill-ghost" id="btn-copy-py">Copy snippet</button>
               </div>
-              <pre class="code-block" id="sdk-py-code">from sentinel_guard import SentinelGuard, SentinelPolicyError
+              <pre class="code-block" id="sdk-py-code">from agentx import AgentXGuard, AgentXPolicyError
 
-guard = SentinelGuard.init(
+guard = AgentXGuard.init(
     task="scrape_vendor_portal",
     mode="enforce",
     allowed_domains=["127.0.0.1", "localhost"],
     allowed_tools=["fetch_page", "extract_summary"],
     allowed_paths=["invoices/INV-2026-0042.json"],
-    collector_url="http://127.0.0.1:8000",
+    collector_url="http://127.0.0.1:8010",
 )
 print("Paste in Agent-X Tracker:", guard.token)
 

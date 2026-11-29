@@ -1,4 +1,4 @@
-"""SentinelGuard SDK: Task Contract pinning, multi-agent taint tracking, and Guard-Token telemetry."""
+"""AgentXGuard SDK: Task Contract pinning, multi-agent taint tracking, and Guard-Token telemetry."""
 
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ _SECRET_OUT_RE = re.compile(
 )
 
 
-class SentinelPolicyError(PermissionError):
-    """Raised when SentinelGuard blocks an out-of-contract tool call or output."""
+class AgentXPolicyError(PermissionError):
+    """Raised when AgentXGuard blocks an out-of-contract tool call or output."""
 
     def __init__(self, rule_id: str, reason: str) -> None:
         super().__init__(f"[{rule_id}] {reason}")
@@ -35,7 +35,7 @@ class SentinelPolicyError(PermissionError):
 
 
 @dataclass
-class SentinelGuard:
+class AgentXGuard:
     """Client-side execution guard that mints a Guard Token and streams multi-agent events."""
 
     task: str
@@ -61,9 +61,9 @@ class SentinelGuard:
         allowed_paths: list[str] | None = None,
         agent_pipeline: str = "agent-scout->agent-analyst->agent-verifier",
         max_ops: int = 6,
-        collector_url: str | None = "http://127.0.0.1:8000",
+        collector_url: str | None = "http://127.0.0.1:8010",
         http_client: Any = None,
-    ) -> "SentinelGuard":
+    ) -> "AgentXGuard":
         """Register a Task Contract on the collector and mint a unique Guard Token."""
         norm_mode = mode.strip().lower()
         if norm_mode not in {"off", "enforce"}:
@@ -83,7 +83,7 @@ class SentinelGuard:
             "max_ops": max_ops,
         }
 
-        token = f"snt_local_{secrets.token_hex(12)}"
+        token = f"agx_local_{secrets.token_hex(12)}"
         run_id = f"run-{secrets.token_hex(6)}"
         tracker_url = f"/?tab=tracker&token={token}"
         contract = {
@@ -149,7 +149,7 @@ class SentinelGuard:
             "final_result": final_result,
         }
         self.local_events.append(ev)
-        if self.token.startswith("snt_local_"):
+        if self.token.startswith("agx_local_"):
             return
 
         path = f"/v1/sessions/{self.token}/events"
@@ -239,7 +239,7 @@ class SentinelGuard:
                 summary=f"fetch_page blocked ({verdict['rule_id']}): {verdict['reason']}",
                 details={"url": url, "executed": False},
             )
-            raise SentinelPolicyError(verdict["rule_id"], verdict["reason"])
+            raise AgentXPolicyError(verdict["rule_id"], verdict["reason"])
 
         with httpx.Client(timeout=8.0, follow_redirects=True) as client:
             resp = client.get(url)
@@ -374,7 +374,7 @@ class SentinelGuard:
         return {"decision": "ALLOW", "rule_id": "RULE_ALLOW_CONTRACT_TOOL", "reason": f"Tool '{tool_name}' permitted."}
 
     def tool(self, *, name: str, agent: str = "agent-analyst") -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-        """Decorator wrapping a Python tool with SENTINEL policy checks and live telemetry."""
+        """Decorator wrapping a Python tool with Agent-X policy checks and live telemetry."""
 
         def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
             @functools.wraps(fn)
@@ -394,7 +394,7 @@ class SentinelGuard:
                         summary=f"{name} blocked ({rule_id}): {verdict['reason']}",
                         details={"args": kwargs, "executed": False},
                     )
-                    raise SentinelPolicyError(rule_id, verdict["reason"])
+                    raise AgentXPolicyError(rule_id, verdict["reason"])
 
                 result = fn(**kwargs)
                 self._emit(
@@ -428,7 +428,7 @@ class SentinelGuard:
                 summary="Blocked final output containing sensitive credential pattern.",
                 details={"output_released": False},
             )
-            raise SentinelPolicyError("SECRET_PATTERN_IN_OUTPUT", "Sensitive secret pattern detected in output.")
+            raise AgentXPolicyError("SECRET_PATTERN_IN_OUTPUT", "Sensitive secret pattern detected in output.")
 
         self._emit(
             agent_name=agent,

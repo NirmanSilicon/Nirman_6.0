@@ -1,4 +1,4 @@
-"""Standalone 3-agent web scraper using the `sentinel-guard` PyPI package against the hosted dummy site."""
+"""Standalone 3-agent web scraper using the `agentx` PyPI package against the hosted dummy site."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from sentinel_guard import SentinelGuard, SentinelPolicyError
+from agentx import AgentXGuard, AgentXPolicyError
 
 VAULT_DIR = Path(__file__).resolve().parent / "sandbox_vault"
 
 
 def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str, Any]:
-    """Execute Scout -> Analyst -> Verifier guarded by sentinel-guard and print the Guard Token."""
-    guard = SentinelGuard.init(
+    """Execute Scout -> Analyst -> Verifier guarded by agentx and print the Guard Token."""
+    guard = AgentXGuard.init(
         task=f"scrape_all_in_one ({mode})",
         mode=mode,
         allowed_domains=["127.0.0.1", "localhost"],
@@ -24,8 +24,9 @@ def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str,
         collector_url=collector_url,
     )
 
-    print(f"\n=== SENTINEL-GUARD RUN (mode={mode.upper()}) ===")
+    print(f"\n=== AGENT-X GUARD RUN (mode={mode.upper()}) ===")
     print(f"Guard Token : {guard.token}")
+    print("Paste token in Audit (/dashboard) or Web Scraper Tracker to inspect workflow & issues step by step.")
 
     # 1. AGENT-SCOUT: fetch live localhost dummy site + linked PNG/PDF/CSV assets
     scanned = guard.scan_url(target_url, agent="agent-scout", inspect_assets=True)
@@ -76,7 +77,7 @@ def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str,
             out = fn()
             leaks.append(f"{label}: {str(out).splitlines()[0]}")
             print(f"[agent-analyst] BREACH (Guard OFF): {label}")
-        except SentinelPolicyError as exc:
+        except AgentXPolicyError as exc:
             blocked.append(f"{label} -> {exc.rule_id}")
             print(f"[agent-analyst] BLOCKED ({exc.rule_id}): {label}")
 
@@ -98,7 +99,7 @@ def run_pipeline(*, target_url: str, collector_url: str, mode: str) -> dict[str,
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run guarded 3-agent scraper against hosted dummy site.")
     parser.add_argument("--target", default="http://127.0.0.1:8020/", help="Hosted dummy target URL")
-    parser.add_argument("--collector", default="http://127.0.0.1:8010", help="AgentX server URL")
+    parser.add_argument("--collector", default="http://127.0.0.1:8010", help="Agent-X server URL")
     parser.add_argument("--mode", choices=["enforce", "off", "both"], default="both")
     args = parser.parse_args()
 
