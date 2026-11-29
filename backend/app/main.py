@@ -1,19 +1,23 @@
 """FastAPI entrypoint for the IshiLens tomato ripeness detection backend."""
 
-from contextlib import asynccontextmanager
 import logging
 import os
 import time
-from typing import Any, Optional
+from contextlib import asynccontextmanager
+from typing import Annotated, Any
 
 import cv2
+import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-import numpy as np
 
 from app.models.inference import RoboflowRipenessEngine
-from app.schemas import DetectResponseSchema, DetectionSchema, DetectionSummarySchema
+from app.routers.advisor import router as advisor_router
+from app.routers.config_router import router as config_router
+from app.routers.farm import router as farm_router
+from app.routers.passport import router as passport_router
+from app.schemas import DetectionSchema, DetectionSummarySchema, DetectResponseSchema
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +104,7 @@ async def _validate_and_read_upload(
             detail="Uploaded image file is empty.",
         )
 
-    engine: Optional[RoboflowRipenessEngine] = getattr(request.app.state, "engine", None)
+    engine: RoboflowRipenessEngine | None = getattr(request.app.state, "engine", None)
     if engine is None:
         raise HTTPException(
             status_code=503,
@@ -158,8 +162,8 @@ def _draw_dashed_rect(
         for dist in range(0, length, dash_length * 2):
             t_start = dist / length
             t_end = min(dist + dash_length, length) / length
-            p_start = (int(round(start[0] + dx * t_start)), int(round(start[1] + dy * t_start)))
-            p_end = (int(round(start[0] + dx * t_end)), int(round(start[1] + dy * t_end)))
+            p_start = (round(start[0] + dx * t_start), round(start[1] + dy * t_start))
+            p_end = (round(start[0] + dx * t_end), round(start[1] + dy * t_end))
             cv2.line(image, p_start, p_end, color, thickness, lineType=cv2.LINE_AA)
 
 
@@ -175,7 +179,7 @@ def _annotate_detections_to_jpeg(
     img_height, img_width = image.shape[:2]
     # Scale stroke and font sizes proportionally so annotations remain legible at any resolution.
     scale_ref = min(img_width, img_height)
-    thickness = max(2, int(round(scale_ref / 300)))
+    thickness = max(2, round(scale_ref / 300))
     font_scale = max(0.5, scale_ref / 900.0)
     font = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -185,10 +189,10 @@ def _annotate_detections_to_jpeg(
             continue
 
         # Convert normalized [0.0, 1.0] coordinates into clamped pixel coordinates.
-        x1 = max(0, min(img_width - 1, int(round(bbox_norm[0] * img_width))))
-        y1 = max(0, min(img_height - 1, int(round(bbox_norm[1] * img_height))))
-        x2 = max(0, min(img_width - 1, int(round(bbox_norm[2] * img_width))))
-        y2 = max(0, min(img_height - 1, int(round(bbox_norm[3] * img_height))))
+        x1 = max(0, min(img_width - 1, round(bbox_norm[0] * img_width)))
+        y1 = max(0, min(img_height - 1, round(bbox_norm[1] * img_height)))
+        x2 = max(0, min(img_width - 1, round(bbox_norm[2] * img_width)))
+        y2 = max(0, min(img_height - 1, round(bbox_norm[3] * img_height)))
 
         is_uncertain = bool(det.get("is_uncertain", False))
         label = str(det.get("label", ""))
@@ -250,7 +254,7 @@ async def lifespan(app: FastAPI):
     """Initialize the Roboflow ripeness engine on startup and store it in app.state."""
     try:
         app.state.engine = RoboflowRipenessEngine()
-    except Exception:
+    except Exception:  # noqa: BLE001
         # Keep the server running so /health can report degraded readiness without leaking secrets.
         app.state.engine = None
         logger.warning(
@@ -262,7 +266,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="IshiLens Backend API",
-    description="AI-powered tomato ripeness detection API for the IshiLens farming assistant.",
+    description="AI-powered tomato ripeness detection and farm market advisory API for the IshiLens farming assistant.",
     lifespan=lifespan,
 )
 
@@ -275,11 +279,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(farm_router)
+app.include_router(advisor_router)
+app.include_router(passport_router)
+app.include_router(config_router)
+
 
 @app.get("/health")
 async def health_check(request: Request) -> dict[str, Any]:
     """Report server status and whether the inference engine is ready."""
-    engine: Optional[RoboflowRipenessEngine] = getattr(request.app.state, "engine", None)
+    engine: RoboflowRipenessEngine | None = getattr(request.app.state, "engine", None)
     engine_available = engine is not None
     return {
         "status": "ok" if engine_available else "degraded",
@@ -290,8 +299,8 @@ async def health_check(request: Request) -> dict[str, Any]:
 @app.post("/detect", response_model=DetectResponseSchema)
 async def detect_tomatoes(
     request: Request,
-    file: UploadFile = File(...),
-    frame_id: int = Form(0),
+    file: Annotated[UploadFile, File(...)],
+    frame_id: Annotated[int, Form()] = 0,
 ) -> DetectResponseSchema:
     """Run tomato ripeness detection on an uploaded JPEG or PNG frame."""
     image_bytes, engine = await _validate_and_read_upload(request, file)
@@ -330,7 +339,7 @@ async def detect_tomatoes(
 )
 async def visualize_detections(
     request: Request,
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File(...)],
 ) -> Response:
     """Run tomato ripeness detection and return a downloadable annotated JPEG image."""
     image_bytes, engine = await _validate_and_read_upload(request, file)

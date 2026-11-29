@@ -1,0 +1,12 @@
+{
+  "_note": "Illustrative defaults. NOT validated. Replace with field data before real-world use.",
+  "classes": {
+    "unripe":      { "base_runway_days": 14, "optimal_temp_c": 13.5, "chill_below_c": 12.0, "price_multiplier": 0.90 },
+    "nearly_ripe": { "base_runway_days": 8,  "optimal_temp_c": 11.0, "chill_below_c": 10.0, "price_multiplier": 1.00 },
+    "ripe":        { "base_runway_days": 4,  "optimal_temp_c": 8.5,  "chill_below_c": 7.0,  "price_multiplier": 1.00 }
+  },
+  "temperature": { "q10": 2.0, "chilling_penalty": 0.7, "default_ambient_c": 30, "default_reefer_setpoint_c": 11 },
+  "spoilage":    { "s0_base": 0.02, "s0_per_km": 0.0001, "s0_cap": 0.10, "s_max": 0.90, "k": 8, "u0": 0.8 },
+  "transport":   { "avg_speed_kmph": 40, "handling_hours": 4, "handling_fee_per_kg": 0.30, "rate_per_kg_km": 0.0035, "reefer_cost_per_kg_day": 0.40 },
+  "thresholds":  { "conf_confident": 0.50, "conf_uncertain": 0.35, "uncertain_banner_share": 0.30, "min_fruits": 10, "lot_ripe_share_limit": 0.05, "similar_profit_pct": 0.05, "lot_approved_u": 0.7 }
+}
