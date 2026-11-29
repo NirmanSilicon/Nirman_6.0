@@ -20,11 +20,12 @@ site/
 .coverage
 htmlcov/
 
-# Local databases and logs
+# Local databases, logs and runtime process files
 *.sqlite
 *.sqlite3
 *.db
 *.log
+runtime/
 
 # Node and dashboard output
 node_modules/
