@@ -1,6 +1,14 @@
-from app import create_app, socketio
+"""Entrypoint for running the Sanjeevani Flask + SocketIO backend server."""
+
+from __future__ import annotations
+
+import os
+
+from app.factory import create_app
+from app.socket_events.events import socketio
 
 app = create_app()
 
-if __name__ == '__main__':
-    socketio.run(app, debug=True, host='0.0.0.0', port=5000, allow_unsafe_werkzeug=True)
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "5050"))
+    socketio.run(app, host="0.0.0.0", port=port, debug=False, allow_unsafe_werkzeug=True)
