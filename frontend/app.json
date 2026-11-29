@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Pause Before You Pay",
+    "slug": "pause-before-you-pay",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Pause Before You Pay needs camera access to scan UPI QR codes before analyzing payment risk."
+      }
+    },
+    "android": {
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "package": "com.pausebeforeyoupay.app"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Pause Before You Pay to access your camera to scan UPI QR codes."
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}
