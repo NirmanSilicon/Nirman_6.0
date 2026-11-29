@@ -1,2 +1,7 @@
-branchcreation.sh
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+backend/agenttrust.db
+.venv/
 .env

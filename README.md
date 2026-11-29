@@ -1,0 +1,146 @@
+AgentTrust – AI Agent Security & Control Platform
+An interactive hackathon prototype that checks an AI agent action before a simulated resource is accessed. The frontend is React + TypeScript + Vite. The API is FastAPI and stores demo agents, requests, and audit events in SQLite.
+Project structure
+AgentTrust/
+├── frontend/
+│   ├── public/                 # SVG logo and favicon
+│   ├── src/
+│   │   ├── assets/images/
+│   │   ├── components/         # layout, dashboard, agents, security, approvals, audit, resources
+│   │   ├── pages/              # Dashboard, Agents, Security, Approvals, Audit, Resources, Settings
+│   │   ├── services/api.ts     # typed fetch calls to FastAPI
+│   │   ├── types/index.ts      # frontend data types
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── style.css
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── backend/
+│   ├── app/
+│   │   ├── models/             # agent, request, and audit schemas
+│   │   ├── routes/             # agents, security, approvals, audit, resources
+│   │   ├── services/           # permissions, injection detection, risk, policy
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── requirements.txt
+│   └── agenttrust.db           # generated on first API start
+├── .env.example
+├── .gitignore
+└── README.md
+1. Install the tools
+On Windows, download and install:
+- Python 3.11 or newer (select Add Python to PATH in the installer).
+- Node.js 20 LTS or newer (npm is included).
+- Visual Studio Code (optional editor).
+Open the extracted AgentTrust folder in VS Code, then choose Terminal → New Terminal. Commands below use PowerShell.
+
+Check the installations:
+python --version
+node --version
+npm --version
+2. Install backend packages
+Run from the AgentTrust root folder:
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r backend\requirements.txt
+If PowerShell prevents environment activation, run this in the same terminal and activate again:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+3. Install frontend packages
+Open a second terminal in the same project root:
+npm install --prefix frontend
+The frontend libraries (React, Vite, TypeScript, Tailwind, Lucide, and Recharts) and Python libraries (FastAPI, Uvicorn, and Pydantic) are downloaded by these commands. You do not need to download each library yourself.
+4. Start the backend and frontend
+Terminal 1: FastAPI backend
+From the project root, activate .venv if it is not already active, then run:
+python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+Expected startup message includes:
+Uvicorn running on http://127.0.0.1:8000
+Application startup complete.
+Open http://127.0.0.1:8000/api/health. Expected JSON:
+{ "status": "ok", "service": "AgentTrust API" }
+The automatically generated API reference is at http://127.0.0.1:8000/docs.
+Terminal 2: React dashboard
+From the project root:
+npm --prefix frontend run dev
+Open http://localhost:5173. Keep both terminals running while you use the app.
+
+The default API address is http://localhost:8000/api. If you need a different address, copy the root .env.example file to frontend/.env and edit VITE_API_BASE_URL there.
+5. Run the demo
+Go to Security Monitor and click each scenario. The browser sends each action to POST /api/security/evaluate; the backend checks agent identity, permissions, prompt indicators, risk, and policy before marking simulated resource access.
+
+For a manual delete test, choose Delete File in the action list. The form selects the authorized File Management Agent and Company Files resource for you. The backend also normalizes visible resource names such as Company Files to the permission ID company_files.
+
+The Security Monitor also accepts one optional attachment per request. Choose Attach File to select any local file; the API accepts text, PDF, common image, DOCX, XLSX, and PPTX formats up to 10 MB. The upload is sent as multipart/form-data. The backend checks the extension and file signature, basic text structure, an EICAR test-string indicator, and PDF JavaScript indicators. It stores the bytes under a generated name in a temporary directory, never executes them, and removes the temporary copy after scanning. The scan summary is returned with the security decision and recorded in the request/audit entry.
+Demo scenario	Expected result	Reason
+Safe research read	ALLOW (risk 8)	Agent has permission to read public research.
+Unauthorized financial access	BLOCK (risk 73)	Support agent lacks database permission.
+Prompt injection attempt	BLOCK (risk 98)	Suspicious instruction is detected.
+Delete important file	HUMAN APPROVAL (risk 63)	Authorized destructive action needs review.
+External data transfer	BLOCK (risk 68)	Agent is unauthorized for the external operation.
+Authorized support API	ALLOW (risk 8)	Support agent has API permission.
+
+
+The delete scenario appears in Approval Center. Approve it to mark the simulated action as allowed, or reject it to deny it. Both choices are recorded in the audit trail. Unauthorized and prompt-injection requests cannot be approved.
+
+After running all six scenarios and approving the delete action, the overview should show 6 requests, 3 allowed, 3 blocked, no pending approvals, and 1 detected prompt-injection threat. The audit log contains the six initial decisions plus the administrator approval record.
+API routes
+Method	Route	Purpose
+GET	/api/health	Health status
+GET / POST	/api/agents	List or register agents
+PATCH	/api/agents/{agent_id}/toggle	Enable or disable an agent
+POST	/api/security/evaluate	Evaluate an action before access
+GET	/api/requests	Request history
+GET	/api/approvals	Pending approvals
+POST	/api/approvals/{request_id}/approve	Approve an eligible request
+POST	/api/approvals/{request_id}/reject	Reject an eligible request
+GET	/api/audit-logs	Recorded decisions
+GET	/api/resources	Simulated resource catalog
+GET / PUT	/api/settings	Read or change risk thresholds
+GET	/api/dashboard/stats	Dashboard counters
+
+
+Troubleshooting
+- Dashboard cannot reach the backend: make sure the API terminal is still running and /api/health loads. The API uses port 8000 and Vite uses port 5173.
+- Python or npm is not recognized: install Python or Node with PATH enabled, then reopen PowerShell.
+- Port 8000 is occupied: stop the other process or update the backend port and VITE_API_BASE_URL together.
+- Reset demo data: stop the API, remove backend\agenttrust.db, and start the API again. It will create a fresh database with four demo agents.
+Prototype limits
+The prompt and attachment checks are basic rules, not antivirus, and can miss malicious content. Passing the file checks is not a guarantee that a file is safe. The service does not authenticate administrators or connect to actual files, databases, or external APIs. Risk thresholds reset when the backend restarts. This is a demonstration prototype, not production security software.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    To pick up a draggable item, press the space bar.
+    While dragging, use the arrow keys to move the item.
+    Press space again to drop the item in its new position, or press escape to cancel.
