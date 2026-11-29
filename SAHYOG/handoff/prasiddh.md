@@ -407,4 +407,16 @@ Classifier (13):
   - `flutter analyze --no-fatal-infos`: 0 errors (`ANALYZE_EXIT=0`).
   - `flutter test`: 43 passed across `hr_sample_test.dart`, `last_moments_buffer_test.dart`, `simulator_test.dart`, and `backend_detection_result_test.dart`.
 
+## 13. Nirman 6.0 Flutter Auth & Frontend Integration Update
+
+- **Branches:** `sahyog-flutter-auth`, `sahyog-frontend`
+- **Status:** `INTEGRATED` and `TESTED`
+- **Summary:**
+  - `sahyog-flutter-auth`: Added the Flutter API client, environment URL configuration (`ApiConfig`), session management (`ApiSession`), `DemoAccessService`, authentication/authorization models and repositories, `AuthScreen`, debug cleartext manifest settings, and 4 auth/client unit and widget test files (`81` Flutter tests passing on `sahyog-flutter-auth`).
+  - `sahyog-frontend`: Merged `sahyog-ai-ml-monitoring` and `sahyog-flutter-auth` cleanly and integrated the complete 7-screen native Flutter Android application (`SplashScreen`, `HomeScreen`, `MonitoringScreen`, `VerificationScreen`, `IncidentScreen`, `LocationScreen`, `ActivityHistoryScreen`, `ProfileAboutScreen`, `SahyogController`, theme, brand widgets, adaptive launcher icons, Android configuration), API models/repositories (`dashboard`, `demo`, `health`, `hospital`, `incident`, `location`, `reading`, `verification`), and integration scripts (`start_sahyog.ps1`, `stop_sahyog.ps1`, `scripts/verify_api_contracts.py`, `scripts/verify_scenarios.py`, `scripts/verify_browser.mjs`).
+- **Verification Executed on `sahyog-frontend`:**
+  - `pytest` (19 backend AI/ML, auth, demo, reading, incident, hospital, location, and E2E workflow suites): `197 passed, 159 subtests passed`.
+  - `flutter test`: `88 passed` across all Flutter unit and widget test suites.
+  - `flutter build apk --debug`: Built `build\app\outputs\flutter-apk\app-debug.apk`.
+
 **End of `handoff/prasiddh.md`.**
