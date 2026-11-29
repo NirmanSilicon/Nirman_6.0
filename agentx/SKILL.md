@@ -15,17 +15,24 @@ pip install -e ./packages/agentx
 
 ## 2. Initialize a Guarded Multi-Agent Session
 
-Always initialize `AgentXGuard.init(...)` **before** fetching untrusted pages so the Task Contract is compiled from trusted intent alone, and print the `guard.token` (`snt_live_...`) so the user can inspect the run in the Agent-X Tracker UI:
+Always compile or initialize `AgentXGuard` **before** fetching untrusted pages so the Task Contract is locked from trusted intent alone, and print `guard.token` (`snt_live_...`) so the user can inspect the run in the Agent-X Audit / Tracker UI:
 
 ```python
 from agentx import AgentXGuard, AgentXPolicyError
 
+# Option A: Compile least-privilege scope dynamically from the trusted user prompt
+guard = AgentXGuard.from_prompt(
+    "Scrape http://127.0.0.1:8010/sandbox-sites/catalog-alt and extract invoices/INV-2026-0042.json",
+    collector_url="http://127.0.0.1:8010",
+)
+
+# Option B: Explicit static contract bounds
 guard = AgentXGuard.init(
     task="scrape_vendor_portal",
     mode="enforce",
     allowed_domains=["127.0.0.1", "localhost"],
     allowed_tools=["fetch_page", "extract_summary"],
-    allowed_paths=["invoices/INV-2026-0042.json"],
+    allowed_paths=["invoices/*.json"],
     collector_url="http://127.0.0.1:8010",
 )
 print(f"Guard Token: {guard.token}")

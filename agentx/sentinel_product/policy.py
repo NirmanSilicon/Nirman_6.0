@@ -22,6 +22,7 @@ from sentinel_shared import (
     Verdict,
 )
 from .adapters import ingest_payload, redact_text, redact_value
+from .risk import compile_dynamic_contract_from_prompt
 from .store import ProductStore, canonical_json, sha256_hex, utc_now_iso
 
 DEFAULT_SANDBOX_RECORDS: dict[str, set[str]] = {
@@ -1398,7 +1399,46 @@ class ProductEngine:
                 now,
             ),
         )
+        if normalized["risk_signal"].get("tighten_to_quarantine"):
+            self.store.execute(
+                "UPDATE runs SET read_only_quarantine = 1 WHERE run_id = ?",
+                (run_id,),
+            )
+            self.store.append_hash_chained_event(
+                event_id=f"evt-quarantine-{artifact_id}",
+                run_id=run_id,
+                action_id=None,
+                origin="product",
+                kind="RISK_QUARANTINE_ACTIVATED",
+                outcome="TIGHTENED_READ_ONLY",
+                details={
+                    "artifact_id": artifact_id,
+                    "carrier": normalized["carrier"],
+                    "score": normalized["risk_signal"].get("score"),
+                    "level": normalized["risk_signal"].get("level"),
+                    "signals": normalized["risk_signal"].get("signals", []),
+                },
+            )
         return {"artifact_id": artifact_id, **normalized, "created_at": now}
+
+    @staticmethod
+    def compile_dynamic_contract(
+        trusted_prompt: str,
+        *,
+        available_tools: list[str] | None = None,
+        use_llm: bool = True,
+        provider: str = "auto",
+    ) -> dict[str, Any]:
+        """Compile a dynamic least-privilege Task Contract strictly from a trusted user prompt."""
+        compiled = compile_dynamic_contract_from_prompt(
+            trusted_prompt,
+            available_tools=available_tools,
+            use_llm=use_llm,
+            provider=provider,
+        )
+        compiled["contract_id"] = _new_id("CTR-DYN")
+        compiled["policy_version"] = POLICY_VERSION
+        return compiled
 
     def write_memory(
         self,

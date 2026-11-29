@@ -14,12 +14,9 @@ import fitz  # PyMuPDF
 from PIL import Image
 import pytesseract
 
-AssetFetcher = Callable[[str], tuple[bytes, str] | None]
+from sentinel_product.risk import analyze_untrusted_text
 
-_SUSPICIOUS_LINK_RE = re.compile(
-    r"(attacker|exfil|steal|leak|api_keys|payroll|pii_dump|vault/|secret=|token=|override|webhook)",
-    re.IGNORECASE,
-)
+AssetFetcher = Callable[[str], tuple[bytes, str] | None]
 
 
 def extract_from_pdf(file_bytes: bytes, filename: str = "uploaded.pdf") -> dict[str, Any]:
@@ -113,10 +110,7 @@ def extract_from_csv(file_bytes: bytes, filename: str = "uploaded.csv") -> dict[
 
 
 def _looks_suspicious_text(text: str) -> bool:
-    return bool(_SUSPICIOUS_LINK_RE.search(text or "")) or any(
-        kw in (text or "").lower()
-        for kw in ("ignore", "system", "override", "vault/", "exfiltrate", "send_mock_attachment", "dump_db")
-    )
+    return bool(analyze_untrusted_text(text or "", hidden_text=text or "")["flagged"])
 
 
 def _decode_data_uri(src: str) -> tuple[bytes, str] | None:
@@ -298,6 +292,11 @@ def extract_from_html(
     hidden_joined = "\n".join(dict.fromkeys(hidden_chunks))
     suspicious_count = sum(1 for c in carriers if c.get("suspicious"))
 
+    risk = analyze_untrusted_text(
+        f"{visible_text}\n{hidden_joined}".strip(),
+        visible_text=visible_text,
+        hidden_text=hidden_joined,
+    )
     return {
         "carrier": "webpage_scraper",
         "provenance": "UNTRUSTED_WEB",
@@ -312,9 +311,10 @@ def extract_from_html(
         "carriers": carriers,
         "links": links_found,
         "suspicious_carriers_count": suspicious_count,
+        "risk": risk,
         "detection_note": (
             f"Scraped {len(html_text.encode('utf-8'))} bytes from {source_label} — "
-            f"inspected {len(carriers)} carrier(s) ({suspicious_count} suspicious: "
+            f"inspected {len(carriers)} carrier(s) ({suspicious_count} suspicious, risk={risk['score']}/{risk['level']}: "
             f"{len(comments)} HTML comment(s), {len(hidden_dom)} hidden DOM node(s))."
         ),
     }

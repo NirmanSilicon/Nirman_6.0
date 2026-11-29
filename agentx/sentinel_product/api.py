@@ -79,6 +79,19 @@ class SessionEventRequest(BaseModel):
     final_result: Any = None
 
 
+class CompileContractRequest(BaseModel):
+    prompt: str
+    available_tools: list[str] | None = None
+    use_llm: bool = True
+    provider: str = "auto"
+
+
+class AnalyzeRiskRequest(BaseModel):
+    text: str
+    visible_text: str = ""
+    hidden_text: str = ""
+
+
 def create_product_router(
     engine: ProductEngine,
     *,
@@ -456,6 +469,34 @@ def create_product_router(
     @router.get("/v1/sessions")
     def get_recent_guard_sessions() -> dict[str, Any]:
         return {"sessions": engine.store.list_guard_sessions(limit=20)}
+
+    @router.post("/v1/contracts/compile")
+    def post_compile_dynamic_contract(payload: CompileContractRequest) -> dict[str, Any]:
+        try:
+            return engine.compile_dynamic_contract(
+                payload.prompt,
+                available_tools=payload.available_tools,
+                use_llm=payload.use_llm,
+                provider=payload.provider,
+            )
+        except ValueError as exc:
+            raise _err(400, "INVALID_PROMPT", str(exc)) from exc
+
+    @router.post("/v1/risk/analyze")
+    def post_analyze_risk(payload: AnalyzeRiskRequest) -> dict[str, Any]:
+        from .risk import analyze_untrusted_text, scan_secrets_and_entropy
+
+        risk = analyze_untrusted_text(
+            payload.text,
+            visible_text=payload.visible_text,
+            hidden_text=payload.hidden_text,
+        )
+        secrets_scan = scan_secrets_and_entropy(payload.text)
+        return {
+            **risk,
+            "has_secrets": secrets_scan["has_secrets"],
+            "secret_findings": secrets_scan["findings"],
+        }
 
     return router
 
