@@ -2,12 +2,37 @@ import assert from "node:assert/strict";
 import { after } from "node:test";
 import test from "node:test";
 import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import type { DocumentDescriptor, SlotStatusSummary } from "../src/shared/types.ts";
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith(".tsx")) {
+      const source = readFileSync(new URL(url), "utf8");
+      const transpiled = ts.transpileModule(source, {
+        fileName: url,
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.ESNext,
+          jsx: ts.JsxEmit.ReactJSX,
+          esModuleInterop: true
+        }
+      });
+      return {
+        format: "module",
+        shortCircuit: true,
+        source: transpiled.outputText
+      };
+    }
+    return nextLoad(url, context);
+  }
+});
 
 const testsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const componentDirectory = path.resolve(testsDirectory, "../src/renderer/components");

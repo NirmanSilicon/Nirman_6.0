@@ -7,7 +7,8 @@ from __future__ import annotations
 import os
 import time
 from datetime import date, datetime
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from docuready.domain.models import (
     DocumentType, ExtractedDocument, AuditResult, FindingStatus
 )
@@ -31,11 +32,22 @@ class AuditPipeline:
         scheme_config: Optional[SchemeConfig] = None,
         audit_date: Optional[date] = None,
         as_of: Optional[date] = None,
+        pack: Optional[Any] = None,
+        pack_dir: Optional[Union[Path, str]] = None,
+        allow_draft: bool = False,
         use_legacy_validator: Optional[bool] = None,
     ):
         if as_of is not None and audit_date is not None and as_of != audit_date:
             raise ValueError(
                 f"Conflicting as_of ({as_of}) and audit_date ({audit_date}) provided"
+            )
+        if use_legacy_validator is True and (pack is not None or pack_dir is not None):
+            raise ValueError(
+                "Conflicting execution modes: cannot combine use_legacy_validator=True with pack or pack_dir"
+            )
+        if pack is not None and pack_dir is not None:
+            raise ValueError(
+                "Conflicting pack inputs: provide either pack or pack_dir, not both"
             )
         env_as_of = os.environ.get("DOCUREADY_AS_OF")
         if as_of is not None or audit_date is not None:
@@ -47,12 +59,26 @@ class AuditPipeline:
 
         self.as_of = effective_as_of
         self.audit_date = effective_as_of
-        self.use_legacy_validator = bool(use_legacy_validator) if use_legacy_validator is not None else True
+        self.pack = pack
+        self.pack_dir = pack_dir
+        self.allow_draft = allow_draft
+        self.use_legacy_validator = bool(use_legacy_validator) if use_legacy_validator is not None else (pack is None and pack_dir is None)
         self.extractor = DocumentExtractor()
-        self.validator = DocuReadyValidator(
-            scheme_config=scheme_config,
-            as_of=self.as_of,
-        )
+        if not self.use_legacy_validator and (pack is not None or pack_dir is not None):
+            from docuready.rules.engine import PackExecutionEngine
+
+            self.engine: Optional[Any] = PackExecutionEngine(
+                pack if pack is not None else pack_dir,
+                allow_draft=allow_draft,
+            )
+            self.pack = self.engine.pack
+            self.validator: Any = self.engine
+        else:
+            self.engine = None
+            self.validator = DocuReadyValidator(
+                scheme_config=scheme_config,
+                as_of=self.as_of,
+            )
         self.last_duplicate_report: Optional[DuplicateReport] = None
         self.last_evidence_graph: Optional[EvidenceGraph] = None
 

@@ -657,6 +657,78 @@ export class SidecarManager extends EventEmitter {
     };
   }
 
+  public async startApplication(schemeId: string, asOf?: string): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_start",
+      { scheme_id: schemeId, ...(asOf ? { as_of: asOf } : {}) },
+      15000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to start application.");
+    }
+    return response.result.session;
+  }
+
+  public async selectScheme(appId: string, schemeId: string): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_select_scheme",
+      { app_id: appId, scheme_id: schemeId },
+      15000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to select scheme.");
+    }
+    return response.result.session;
+  }
+
+  public async addWorkflowDocuments(appId: string, filePaths: string[]): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_add_documents",
+      { app_id: appId, file_paths: filePaths },
+      30000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to add workflow documents.");
+    }
+    return response.result;
+  }
+
+  public async validateWorkflowDocuments(appId: string): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_validate",
+      { app_id: appId },
+      60000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to validate workflow documents.");
+    }
+    return response.result.session;
+  }
+
+  public async executeWorkflowScheme(appId: string): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_execute",
+      { app_id: appId },
+      120000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to execute scheme.");
+    }
+    return response.result.session;
+  }
+
+  public async getWorkflowSession(appId: string): Promise<unknown> {
+    const response = await this.sendRequest(
+      "workflow_get_session",
+      { app_id: appId },
+      15000
+    );
+    if (!response.ok || !response.result?.session) {
+      throw new Error(response.error?.message || "Failed to retrieve application session.");
+    }
+    return response.result.session;
+  }
+
   public async shutdown(): Promise<void> {
     this.isShuttingDown = true;
     if (this.child && !this.child.killed) {
