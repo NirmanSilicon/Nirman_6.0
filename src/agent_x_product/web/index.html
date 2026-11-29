@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENT-X · Operator</title>
+<style>
+:root{font:16px system-ui;color:#17191c;background:#faf9f6}body{max-width:1100px;margin:3rem auto;padding:0 1.5rem}h1{letter-spacing:.12em}small,.muted{color:#777b86}input,button{font:inherit;padding:.7rem;border:1px solid #e5e4e0;border-radius:6px;background:#ffffff;color:inherit;margin:.3rem}input{max-width:100%;box-sizing:border-box}button{cursor:pointer}button:hover{border-color:#80634e}pre{background:#f6f6f5;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px}.approval{padding:1rem;border:1px solid #e5e4e0;border-radius:8px;margin:1rem 0}a{color:#80634e}#message{color:#80634e}label{display:inline-block}nav{margin-bottom:2rem}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.7px}button,input,select{border-radius:12px}button{font-size:12px}nav{padding-bottom:20px;border-bottom:1px solid #e5e4e0;color:#777b86;font-size:12px}.card,.approval{border-radius:20px}summary{cursor:pointer;font-size:12px;color:#777b86}body{box-sizing:border-box}*{box-sizing:border-box}</style><link rel="stylesheet" href="/assets/json-viewer.css"><script src="/assets/json-viewer.js"></script>
+<nav>AGENT-X / OPERATOR <small>· scaffold v0.1</small></nav>
+<h1>Run evidence</h1>
+<p class="muted">Inspect evaluated actions, dispatch reservations, and simulator-observed effects. This local dashboard requires the operator token.</p>
+<form id="lookup">
+<label>Operator token<br><input id="token" type="password" required autocomplete="off"></label>
+<label>Run ID<br><input id="run" required size="36"></label>
+<button>Load run</button>
+</form>
+<p id="message" role="status"></p>
+<div id="approvals"></div>
+<h2>Contract and timeline</h2><div id="report">Load a run to inspect its evidence.</div>
+<p class="muted">Run evidence records proposed actions, policy decisions and local mock effects. Draft approvals apply to one exact action.</p>
+<script>
+const $=id=>document.getElementById(id);
+$('run').value=new URLSearchParams(location.search).get('run_id')||'';
+async function api(path,body){const response=await fetch(path,{method:body?'POST':'GET',headers:{'Authorization':'Bearer '+$('token').value,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw new Error(data.message||'Request failed');return data;}
+async function load(){const run=await api('/v1/runs/'+encodeURIComponent($('run').value));AgentXJson.renderJson($('report'),run,{label:'Run evidence'});$('approvals').replaceChildren();for(const approval of Object.values(run.approvals)){const box=document.createElement('section');box.className='approval';const details=AgentXJson.createJsonViewer(approval,{label:'Approval record'});box.append(details);if(approval.status==='PENDING'){for(const decision of ['APPROVE','REJECT']){const button=document.createElement('button');button.textContent=decision;button.onclick=()=>perform(async()=>{await api('/v1/runs/'+encodeURIComponent(run.run_id)+'/approvals/'+encodeURIComponent(approval.approval_id),{decision});await load();});box.append(button);}}$('approvals').append(box);}}
+async function perform(action){$('message').textContent='Loading…';try{await action();$('message').textContent='Evidence loaded.';}catch(error){$('message').textContent=error.message;}}
+$('lookup').onsubmit=event=>{event.preventDefault();perform(load);};
+</script>
+</html>
