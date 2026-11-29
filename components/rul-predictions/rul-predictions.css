@@ -14,3 +14,143 @@
 .rul-component .ds05-error{margin-top:10px;padding:10px 12px;border:1px solid #f0d3d3;background:#fff7f7;border-radius:8px;color:#a94343;font-size:11px;white-space:pre-wrap}
 .rul-component .ds05-demo-panel{margin-top:13px}
 @media(max-width:700px){.rul-component .ds05-status-grid,.rul-component .ds05-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rul-component .ds05-history-heading{align-items:flex-start;flex-direction:column}.rul-component .ds05-engine-picker{width:100%}.rul-component .ds05-chart-wrap{height:250px}}
+
+/* ==========================================
+   PHASE 8.4 — SHAP EXPLANATION PANEL
+========================================== */
+
+.rul-component .ds05-shap-panel {
+  margin: 13px 0;
+  padding: 16px;
+}
+
+.rul-component .ds05-shap-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 12px;
+}
+
+.rul-component .ds05-shap-controls label {
+  color: #8199ab;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .6px;
+}
+
+.rul-component #ds05ShapCycle {
+  width: 100px;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+
+.rul-component #ds05ShapMessage {
+  color: var(--text, #34536d);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+
+.rul-component .ds05-shap-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.rul-component .ds05-shap-metrics > div {
+  padding: 11px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+}
+
+.rul-component .ds05-shap-metrics span {
+  display: block;
+  color: #8ba2b4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .6px;
+}
+
+.rul-component .ds05-shap-metrics strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--text, #34536d);
+  font: 700 13px Manrope;
+  overflow-wrap: anywhere;
+}
+
+.rul-component .ds05-shap-chart-section {
+  margin-top: 18px;
+}
+
+.rul-component .ds05-shap-chart-section h4 {
+  margin-bottom: 5px;
+  color: var(--text, #34536d);
+  font-size: 13px;
+}
+
+.rul-component .ds05-shap-chart-section > p {
+  margin-bottom: 14px;
+  color: #8299ab;
+  font-size: 10px;
+}
+
+.rul-component .ds05-shap-feature {
+  display: grid;
+  grid-template-columns: minmax(90px, 130px) minmax(0, 1fr) 85px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.rul-component .ds05-shap-feature-name {
+  color: var(--text, #34536d);
+  font-size: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rul-component .ds05-shap-bar-track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--line, #e7edf0);
+}
+
+.rul-component .ds05-shap-bar {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 10px;
+}
+
+.rul-component .ds05-shap-bar.negative {
+  background: #d97878;
+}
+
+.rul-component .ds05-shap-bar.positive {
+  background: #35a982;
+}
+
+.rul-component .ds05-shap-value {
+  text-align: right;
+  color: var(--text, #34536d);
+  font: 700 10px Manrope;
+  font-variant-numeric: tabular-nums;
+}
+
+@media(max-width:700px) {
+  .rul-component .ds05-shap-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rul-component .ds05-shap-feature {
+    grid-template-columns: 85px minmax(0, 1fr) 70px;
+    gap: 7px;
+  }
+}
+

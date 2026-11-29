@@ -122,5 +122,77 @@ export function mount(root, api) {
   fd001Cycle.addEventListener('input', () => { fd001CycleValue.textContent = fd001Cycle.value; });
   fd001Run.addEventListener('click', runFd001Replay);
   loadFd001Model();
+
+  // Phase 8.3: DS05 XGBoost local SHAP explanation (development engines only).
+  const ds05Status = $('ds05ShapStatus');
+  const ds05Engine = $('ds05ShapEngine');
+  const ds05Cycle = $('ds05ShapCycle');
+  const ds05Button = $('ds05ExplainBtn');
+  const ds05Result = $('ds05ShapResult');
+  function renderDs05Shap(payload) {
+    const item = payload.explanations?.[0];
+    if (!item) throw new Error('The API returned no SHAP explanation.');
+    const contributions = item.top_contributions || [];
+    const maxAbs = Math.max(1e-9, ...contributions.map(x => Math.abs(Number(x.shap_value) || 0)));
+    const rows = contributions.map(x => {
+      const value = Number(x.shap_value) || 0;
+      const width = Math.max(1, Math.abs(value) / maxAbs * 100);
+      const sign = value >= 0 ? 'positive' : 'negative';
+      return `<div class="ds05-shap-row">
+        <span class="ds05-shap-feature">${safeText(x.feature)}</span>
+        <span class="ds05-shap-track"><span class="ds05-shap-bar ${sign}" style="width:${width}%"></span></span>
+        <span class="ds05-shap-value">${value >= 0 ? '+' : ''}${value.toFixed(4)}</span>
+      </div>`;
+    }).join('');
+    ds05Result.innerHTML = `
+      <div class="ds05-shap-summary">
+        <div class="ds05-shap-metric"><span>BASE VALUE</span><strong>${Number(item.base_value).toFixed(3)}</strong></div>
+        <div class="ds05-shap-metric"><span>MODEL PREDICTION</span><strong>${Number(item.prediction).toFixed(3)} cycles</strong></div>
+        <div class="ds05-shap-metric"><span>ENGINE / CYCLE</span><strong>${Number(ds05Engine.value)} / ${Number(ds05Cycle.value)}</strong></div>
+      </div>
+      <div class="section-kicker">TOP FEATURE CONTRIBUTIONS · SHAP VALUE</div>
+      ${rows}
+      <p class="ds05-shap-note">${safeText(payload.interpretation || 'Feature attribution, not physical causation.')} Positive values push the model output upward; negative values push it downward relative to the base value.</p>`;
+  }
+  async function runDs05Explanation() {
+    const engine = Number(ds05Engine.value);
+    const cycle = Number(ds05Cycle.value);
+    if (!Number.isInteger(engine) || engine < 1 || engine > 6) {
+      ds05Result.innerHTML = '<div class="ds05-shap-error">Select a development engine from 1 to 6.</div>'; return;
+    }
+    if (!Number.isInteger(cycle) || cycle < 1) {
+      ds05Result.innerHTML = '<div class="ds05-shap-error">Enter a valid positive flight cycle.</div>'; return;
+    }
+    ds05Button.disabled = true;
+    ds05Button.textContent = 'Calculating SHAP…';
+    try {
+      const response = await fetch(`${apiBase}/api/v1/rul/ds05/engine/${engine}/explain?cycle=${cycle}`);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = body.detail;
+        throw new Error(typeof detail === 'string' ? detail : detail?.message || `Request failed (${response.status})`);
+      }
+      renderDs05Shap(body);
+    } catch (error) {
+      ds05Result.innerHTML = `<div class="ds05-shap-error">${safeText(error.message)}</div>`;
+    } finally {
+      ds05Button.disabled = false;
+      ds05Button.textContent = 'Explain this prediction';
+    }
+  }
+  async function checkDs05ShapStatus() {
+    try {
+      const status = await fd001Request('/api/v1/rul/ds05/status');
+      if (!status.model_available || !status.development_dataset_available) throw new Error('DS05 model or processed development dataset is unavailable.');
+      ds05Status.textContent = `XGBOOST READY · ${status.feature_count_loaded || status.feature_count_expected} FEATURES`;
+    } catch (error) {
+      ds05Status.textContent = 'DS05 MODEL UNAVAILABLE';
+      ds05Result.innerHTML = `<div class="ds05-shap-error">${safeText(error.message)}</div>`;
+      ds05Button.disabled = true;
+    }
+  }
+  ds05Button.addEventListener('click', runDs05Explanation);
+  checkDs05ShapStatus();
+
   return ()=>{};
 }

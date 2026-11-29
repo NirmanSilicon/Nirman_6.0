@@ -24,3 +24,24 @@
 .fd001-evidence-chip.sensor { background: #eaf3ff; color: #285f9a; }
 .fd001-error { color: #ad3e3e; font-size: 13px; }
 @media (max-width: 760px) { .fd001-replay-controls { grid-template-columns: 1fr; } .fd001-score-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .fd001-result-banner { flex-direction: column; } }
+
+/* Phase 8: model-backed DS05 local SHAP explanation */
+.diagnostic-component .ds05-shap-panel{margin-bottom:16px}
+.diagnostic-component .ds05-shap-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:4px 0 14px}
+.diagnostic-component .ds05-shap-controls label{display:grid;gap:5px;font-size:9px;font-weight:800;letter-spacing:.6px;color:#8197a9}
+.diagnostic-component .ds05-shap-controls .select-control{min-width:130px}
+.diagnostic-component .ds05-shap-result{min-height:54px}
+.diagnostic-component .ds05-shap-summary{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.diagnostic-component .ds05-shap-metric{padding:10px 13px;border:1px solid var(--line-strong);border-radius:9px;min-width:145px}
+.diagnostic-component .ds05-shap-metric span{display:block;font-size:9px;color:#8ba0b0;font-weight:800}
+.diagnostic-component .ds05-shap-metric strong{display:block;font-size:18px;margin-top:4px}
+.diagnostic-component .ds05-shap-row{display:grid;grid-template-columns:minmax(110px,170px) minmax(90px,1fr) 90px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.diagnostic-component .ds05-shap-feature{font-size:10px;font-weight:700;overflow-wrap:anywhere}
+.diagnostic-component .ds05-shap-track{height:10px;background:var(--surface-soft,#f1f5f8);border-radius:20px;position:relative;overflow:hidden}
+.diagnostic-component .ds05-shap-bar{height:100%;border-radius:20px}
+.diagnostic-component .ds05-shap-bar.positive{background:#42a98c}
+.diagnostic-component .ds05-shap-bar.negative{background:#d77b83;margin-left:auto}
+.diagnostic-component .ds05-shap-value{text-align:right;font-size:10px;font-variant-numeric:tabular-nums}
+.diagnostic-component .ds05-shap-note{font-size:10px;color:#8398a8;line-height:1.5;margin-top:10px}
+.diagnostic-component .ds05-shap-error{padding:12px;border-radius:8px;background:#fff1f1;color:#b85f67;font-size:11px}
+@media(max-width:600px){.diagnostic-component .ds05-shap-row{grid-template-columns:100px minmax(60px,1fr) 75px;gap:7px}.diagnostic-component .ds05-shap-controls>*{flex:1}.diagnostic-component .ds05-shap-controls button{width:100%}}

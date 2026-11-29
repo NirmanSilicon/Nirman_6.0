@@ -81,3 +81,14 @@ def rul_explain(payload: RULExplanationRequest):
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/engine/{engine_id}/explain")
+def rul_explain_development_engine(engine_id: int, cycle: int):
+    """Return a local SHAP explanation for one development engine/cycle."""
+    try:
+        return service.explain_development_engine(engine_id, cycle)
+    except service.RULModelError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

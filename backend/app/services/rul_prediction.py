@@ -178,3 +178,27 @@ def explain_rows(rows: list[dict[str, Any]], max_rows: int = 5) -> dict[str, Any
         "interpretation": "Feature attribution, not physical causation.",
         "explanations": explanations,
     }
+
+
+def explain_development_engine(engine_id: int, cycle: int) -> dict[str, Any]:
+    """Explain one processed DS05 development flight; never reads held-out test engines."""
+    if engine_id not in {1, 2, 3, 4, 5, 6}:
+        raise ValueError("Only development engines 1–6 are available for SHAP explanations.")
+    if cycle < 1:
+        raise ValueError("Cycle must be a positive integer.")
+    if not DEV_FLIGHTS_PATH.is_file():
+        raise RULModelError(f"Processed DS05 development flights not found: {DEV_FLIGHTS_PATH}")
+    try:
+        frame = pd.read_csv(DEV_FLIGHTS_PATH)
+    except Exception as exc:
+        raise RULModelError(f"Could not read development flights: {exc}") from exc
+    selected = frame.loc[(frame["unit"] == engine_id) & (frame["cycle"] == cycle)]
+    if selected.empty:
+        raise ValueError(f"Cycle {cycle} was not found for development engine {engine_id}.")
+    row = selected.iloc[0].to_dict()
+    result = explain_rows([row], max_rows=1)
+    result["engine_id"] = engine_id
+    result["cycle"] = cycle
+    result["data_source"] = "development_only"
+    result["warning"] = "SHAP values are feature attributions, not physical causation or maintenance instructions."
+    return result
