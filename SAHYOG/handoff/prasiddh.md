@@ -394,4 +394,17 @@ Classifier (13):
    normal/true-anomaly/false-alarm flows pass.
 6. Produce the required final report with exact test/build evidence.
 
+## 12. Nirman 6.0 Sync & Integration Update
+
+- **Branch:** `sahyog-ai-ml-monitoring`
+- **Status:** `INTEGRATED` and `TESTED`
+- **Summary:**
+  - Synced `SAHYOG/backend/app/api/readings.py` with the `DemoRun.with_for_update()` row-locking serialization and `SQLAlchemyError` 503 retry handling so concurrent `POST /api/v1/readings` submissions cannot race the stateful detector session or idempotency check.
+  - Verified all Role 1 backend AI/ML modules (`anomaly.py`, `anomaly_integration.py`, `detector_adapter.py`, `detector_backend_contract.py`, `detector_dedupe.py`, `detector_provider.py`, `last_moments_buffer.py`, `reading_service.py`, `reply_classifier.py`) and Flutter monitoring domain modules (`hr_sample.dart`, `last_moments_buffer.dart`, `anomaly_event.dart`, `backend_detection_result.dart`, `simulator_heart_rate_source.dart`) are intact under `SAHYOG/`.
+- **Verification Executed:**
+  - `pytest`: 131 passed, 159 subtests passed across `test_anomaly.py`, `test_anomaly_integration.py`, `test_detector_backend_contract.py`, `test_detector_dedupe.py`, `test_detector_provider.py`, `test_last_moments_buffer.py`, `test_reading_api.py`, `test_reading_service.py`, `test_reply_classifier.py`, and `test_demo_workflow_e2e.py`.
+  - `ruff check`: All checks passed on all Role 1 backend modules.
+  - `flutter analyze --no-fatal-infos`: 0 errors (`ANALYZE_EXIT=0`).
+  - `flutter test`: 43 passed across `hr_sample_test.dart`, `last_moments_buffer_test.dart`, `simulator_test.dart`, and `backend_detection_result_test.dart`.
+
 **End of `handoff/prasiddh.md`.**
