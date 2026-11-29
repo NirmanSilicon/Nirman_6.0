@@ -1,0 +1,124 @@
+table_name,column_name,data_type,nullable,description
+standards_monitoring_sources,id,integer,NO,Primary key for monitoring source
+standards_monitoring_sources,source_code,character varying(50),NO,Unique code identifier for source
+standards_monitoring_sources,source_name,character varying(255),NO,Display name of the official entity
+standards_monitoring_sources,source_url,text,NO,Endpoint URL of portal/feed
+standards_monitoring_sources,access_mechanism,character varying(50),NO,HTTP_SCRAPE | JSON_FEED | OFFICIAL_DOCUMENT
+standards_monitoring_sources,is_active,boolean,YES,Active status flag for periodic cron checks
+standards_monitoring_sources,last_checked_at,timestamp with time zone,YES,Timestamp of most recent run
+standards_monitoring_sources,last_success_at,timestamp with time zone,YES,Timestamp of last successful scrape
+standards_monitoring_sources,last_status,character varying(50),YES,SUCCESS | AUTH_REQUIRED | FAILED
+standards_monitoring_sources,last_error,text,YES,Sanitized error message if check failed
+standards_monitoring_sources,created_at,timestamp with time zone,YES,Creation timestamp
+standards_monitoring_runs,id,integer,NO,Primary key for monitoring run session
+standards_monitoring_runs,run_type,character varying(50),YES,SCHEDULED | MANUAL
+standards_monitoring_runs,triggered_by,character varying(100),YES,Scheduler or admin username
+standards_monitoring_runs,started_at,timestamp with time zone,YES,Run start timestamp
+standards_monitoring_runs,completed_at,timestamp with time zone,YES,Run completion timestamp
+standards_monitoring_runs,status,character varying(50),YES,IN_PROGRESS | COMPLETED | FAILED
+standards_monitoring_runs,sources_checked,integer,YES,Count of sources queried in run
+standards_monitoring_runs,candidates_detected,integer,YES,Count of new/revised standards identified
+standards_monitoring_runs,logs,jsonb,YES,Structured JSON run log entries
+standards_monitoring_runs,error_message,text,YES,Error message if run failed
+standards_pending_updates,id,integer,NO,Primary key for pending update candidate
+standards_pending_updates,update_type,character varying(50),NO,NEW_STANDARD | REVISED_EDITION | AMENDMENT | WITHDRAWN | SUPERSEDED | REAFFIRMATION | QCO_MANDATE
+standards_pending_updates,is_number,character varying(100),NO,Standard designation number
+standards_pending_updates,standard_id,integer,YES,Foreign key to existing standards row if applicable
+standards_pending_updates,detected_title,text,NO,Official title detected from publication
+standards_pending_updates,detected_edition,character varying(100),YES,Edition string (e.g. Fifth Revision)
+standards_pending_updates,detected_publication_year,integer,YES,Publication year parsed from designation
+standards_pending_updates,detected_reaffirmation_year,integer,YES,Reaffirmation year if reaffirmed
+standards_pending_updates,detected_status,character varying(50),YES,active | withdrawn | superseded
+standards_pending_updates,superseded_by_is_number,character varying(100),YES,Designation of successor standard
+standards_pending_updates,supersedes_is_number,character varying(100),YES,Designation of superseded standard
+standards_pending_updates,amendment_number,integer,YES,Amendment serial number
+standards_pending_updates,source_url,text,YES,Origin URL where update was published
+standards_pending_updates,document_hash,character varying(64),YES,SHA-256 hash of associated document
+standards_pending_updates,document_path,text,YES,Storage path for official document text
+standards_pending_updates,monitoring_run_id,integer,YES,Foreign key to standards_monitoring_runs
+standards_pending_updates,comparison_id,integer,YES,Foreign key to standards_change_comparisons
+standards_pending_updates,impact_analysis_id,integer,YES,Foreign key to standards_impact_analyses
+standards_pending_updates,review_status,character varying(50),NO,PENDING_APPROVAL | APPROVED | REJECTED
+standards_pending_updates,reviewed_by,character varying(100),YES,Username of reviewing administrator
+standards_pending_updates,reviewed_at,timestamp with time zone,YES,Review timestamp
+standards_pending_updates,admin_notes,text,YES,Administrative notes / rejection rationale
+standards_pending_updates,created_at,timestamp with time zone,YES,Creation timestamp
+standards_change_comparisons,id,integer,NO,Primary key for version comparison record
+standards_change_comparisons,pending_update_id,integer,YES,Foreign key to pending update
+standards_change_comparisons,standard_id,integer,YES,Foreign key to active standard
+standards_change_comparisons,is_number,character varying(100),NO,Standard designation
+standards_change_comparisons,previous_version_text,text,YES,Full text of previous edition clauses
+standards_change_comparisons,new_version_text,text,YES,Full text of revised edition clauses
+standards_change_comparisons,added_clauses,jsonb,YES,Array of added clause objects
+standards_change_comparisons,removed_clauses,jsonb,YES,Array of removed clause objects
+standards_change_comparisons,modified_clauses,jsonb,YES,Array of modified clause objects
+standards_change_comparisons,technical_requirement_changes,jsonb,YES,Technical parameter deltas
+standards_change_comparisons,testing_method_changes,jsonb,YES,Testing procedure deltas
+standards_change_comparisons,material_specification_changes,jsonb,YES,Material composition deltas
+standards_change_comparisons,safety_requirement_changes,jsonb,YES,Safety clause deltas
+standards_change_comparisons,normative_reference_changes,jsonb,YES,Referenced standards deltas
+standards_change_comparisons,deterministic_diff_summary,text,YES,Deterministic clause summary
+standards_change_comparisons,ai_diff_explanation,text,YES,Gemini AI narrative interpretation
+standards_change_comparisons,created_at,timestamp with time zone,YES,Comparison timestamp
+standards_impact_analyses,id,integer,NO,Primary key for impact analysis
+standards_impact_analyses,pending_update_id,integer,YES,Foreign key to pending update
+standards_impact_analyses,standard_id,integer,YES,Foreign key to standard
+standards_impact_analyses,is_number,character varying(100),NO,Standard designation
+standards_impact_analyses,summary_of_changes,text,YES,Executive impact summary
+standards_impact_analyses,affected_product_families,jsonb,YES,Array of affected product families
+standards_impact_analyses,outdated_recommendations,jsonb,YES,Array of affected active tenders
+standards_impact_analyses,testing_requirement_impacts,jsonb,YES,Testing equipment & facility impacts
+standards_impact_analyses,normative_reference_impacts,jsonb,YES,Normative reference tree impacts
+standards_impact_analyses,qco_certification_impacts,jsonb,YES,Statutory Quality Control Order impacts
+standards_impact_analyses,confirmed_changes,jsonb,YES,Deterministic clause-verified changes
+standards_impact_analyses,ai_interpretations,jsonb,YES,AI-interpreted procurement implications
+standards_impact_analyses,expert_review_flags,jsonb,YES,Points requiring human domain expert review
+standards_impact_analyses,created_at,timestamp with time zone,YES,Analysis timestamp
+standards_version_history,id,integer,NO,Primary key for historical standard version
+standards_version_history,standard_id,integer,NO,Foreign key to standards table
+standards_version_history,is_number,character varying(100),NO,Historical designation
+standards_version_history,version_label,character varying(100),YES,Edition label (e.g. Fourth Revision)
+standards_version_history,publication_year,integer,YES,Historical publication year
+standards_version_history,reaffirmation_year,integer,YES,Historical reaffirmation year
+standards_version_history,status,character varying(50),YES,Historical status
+standards_version_history,change_summary,text,YES,Historical change summary
+standards_version_history,effective_from,timestamp with time zone,YES,Date version became effective
+standards_version_history,effective_to,timestamp with time zone,YES,Date version was superseded
+standards_version_history,created_at,timestamp with time zone,YES,Record creation timestamp
+standards_amendment_history,id,integer,NO,Primary key for amendment record
+standards_amendment_history,standard_id,integer,NO,Foreign key to standards table
+standards_amendment_history,is_number,character varying(100),NO,Standard designation
+standards_amendment_history,amendment_number,integer,NO,Amendment sequential number
+standards_amendment_history,amendment_date,date,NO,Official gazette / notification date
+standards_amendment_history,key_changes,text,YES,Textual summary of amendment clauses
+standards_amendment_history,created_at,timestamp with time zone,YES,Record creation timestamp
+standards_document_metadata,id,integer,NO,Primary key for document metadata
+standards_document_metadata,standard_id,integer,YES,Foreign key to standard
+standards_document_metadata,is_number,character varying(100),NO,Standard designation
+standards_document_metadata,file_name,character varying(255),NO,Document filename
+standards_document_metadata,file_path,text,NO,Storage path
+standards_document_metadata,file_size_bytes,bigint,YES,File size in bytes
+standards_document_metadata,sha256_hash,character varying(64),NO,Cryptographic SHA-256 hash
+standards_document_metadata,mime_type,character varying(100),YES,application/pdf | text/plain
+standards_document_metadata,extraction_status,character varying(50),YES,EXTRACTED | FAILED
+standards_document_metadata,extraction_error,text,YES,Error message if parsing failed
+standards_document_metadata,total_pages,integer,YES,Total page count
+standards_document_metadata,extracted_clauses_count,integer,YES,Number of structured clauses parsed
+standards_document_metadata,created_at,timestamp with time zone,YES,Metadata extraction timestamp
+standards_update_notifications,id,integer,NO,Primary key for administrative notification
+standards_update_notifications,pending_update_id,integer,YES,Foreign key to pending update
+standards_update_notifications,notification_type,character varying(50),NO,NEW_UPDATE | REVISION | AMENDMENT | WITHDRAWAL
+standards_update_notifications,title,character varying(255),NO,Notification title
+standards_update_notifications,message,text,NO,Notification summary message
+standards_update_notifications,severity,character varying(20),YES,INFO | WARNING | CRITICAL
+standards_update_notifications,is_read,boolean,YES,Read status flag
+standards_update_notifications,read_at,timestamp with time zone,YES,Read timestamp
+standards_update_notifications,created_at,timestamp with time zone,YES,Notification timestamp
+admin_audit_logs,id,integer,NO,Primary key for audit log
+admin_audit_logs,action,character varying(100),NO,UPDATE_APPROVED | UPDATE_REJECTED | MONITORING_RUN | MANUAL_TRIGGER
+admin_audit_logs,entity_type,character varying(50),NO,pending_update | standard | source
+admin_audit_logs,entity_id,integer,YES,Foreign key to target entity
+admin_audit_logs,performed_by,character varying(100),YES,Username or system actor
+admin_audit_logs,details,jsonb,YES,Immutable JSON payload of action parameters and context
+admin_audit_logs,ip_address,character varying(45),YES,Originating client IP address
+admin_audit_logs,created_at,timestamp with time zone,YES,Action execution timestamp

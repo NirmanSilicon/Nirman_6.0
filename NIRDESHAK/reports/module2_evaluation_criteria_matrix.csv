@@ -1,0 +1,11 @@
+criterion_code,category,title,data_type,minimum_value,unit_of_measure,is_mandatory,status
+GEN-01,GENERAL_INFORMATION,Tender Publishing & Authority Verification,TEXT,,,true,APPROVED
+FIN-01,FINANCIAL_CAPACITY,Minimum Average Annual Turnover,NUMERIC,400.00,Lakhs,true,APPROVED
+FIN-02,FINANCIAL_CAPACITY,Bank Solvency Certificate Amount,NUMERIC,150.00,Lakhs,true,APPROVED
+FIN-03,FINANCIAL_CAPACITY,Audited Net Worth Requirement,NUMERIC,100.00,Lakhs,true,APPROVED
+EXP-01,TECHNICAL_EXPERIENCE,Single Completed Work of Similar Nature,NUMERIC,600.00,Lakhs,true,APPROVED
+PER-01,PERSONNEL_REQUIREMENTS,Project Manager (B.Tech Civil + 8 Yrs Exp),NUMERIC,1,Persons,true,APPROVED
+EQP-01,PLANT_EQUIPMENT,Concrete Batching Plant (30 cu.m/hr),NUMERIC,1,Units,true,APPROVED
+LEG-01,LEGAL_STATUTORY,Valid GSTIN and PAN Registration,TEXT,,,true,APPROVED
+LEG-02,LEGAL_STATUTORY,Non-Blacklisting Notarized Affidavit,BOOLEAN,,,true,APPROVED
+QAL-01,QUALITY_STANDARDS,ISO 9001:2015 Quality Management System,BOOLEAN,,,false,APPROVED
