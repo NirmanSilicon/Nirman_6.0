@@ -1,2 +1,18 @@
+# from the organisers' original .gitignore
 branchcreation.sh
 .env
+
+# dependencies
+node_modules/
+
+# build output (the judges' copy lives in demo/heatbridge.html)
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+.env.*
