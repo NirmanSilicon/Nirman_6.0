@@ -53,13 +53,14 @@
 
 The project consists of two related but distinct applications:
 
-1. **JanmaSaathi PWA** — the primary application for Mothers, Health Workers, and Supervisors. It focuses on maternal journeys, assessments, follow-ups, communication, emergency alerts, and offline-capable workflows.
-2. **JanmaSaathi Hospital Dashboard** — a separate hospital-facing web dashboard prototype. It establishes the intended hospital-side experience and role-aware workflow. Full production integration for receiving PWA-created alerts in real time remains a future implementation and live-verification milestone.
+1. **JanmaSaathi PWA** — the primary application for Mothers, Health Workers, and Supervisors. It focuses on maternal journeys, assessments, follow-ups, communication, emergency alerts, and offline-capable workflows. Deployed Link:- https://janmasaathi-final.ai.studio/
+2. **JanmaSaathi Hospital Dashboard** — a separate hospital-facing web dashboard prototype. It establishes the intended hospital-side experience and role-aware workflow. Full production integration for receiving PWA-created alerts in real time remains a future implementation and live-verification milestone. Deployed Link:- https://janmasaathi-hospital0001.ai.studio/
 
 The applications are designed around a shared Firebase project and a specific named Cloud Firestore database. They are separate frontends and should retain their own role-specific interfaces while following a common data and authorization contract.
 
 ## 2. The problem
 
+Village health workers (generally known as ASHA didi) need an offline tool to record maternal danger signs, explain risk and support referrals, while pregnant women often lack an accessible way to report symptoms, monitor their health and stay informed about their pregnancy and follow-up care.
 Maternal care coordination can become difficult when information is distributed across paper records, phone calls, and disconnected systems. Common challenges include:
 
 - Inconsistent access to maternal health information during field visits.
