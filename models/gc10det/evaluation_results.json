@@ -1,0 +1,12 @@
+{
+  "dataset_id": "gc10det",
+  "task": "object_detection",
+  "metrics": {
+    "mAP_50": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "mean_iou": 0.0119,
+    "evaluated_samples": 75
+  },
+  "duration_seconds": 97.2
+}

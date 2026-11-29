@@ -1,0 +1,6 @@
+{
+  "dataset_id": "gc10det",
+  "train_count": 225,
+  "test_count": 75,
+  "num_classes": 4
+}

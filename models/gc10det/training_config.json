@@ -1,0 +1,6 @@
+{
+  "dataset_id": "gc10det",
+  "image_size": 96,
+  "epochs": 5,
+  "batch_size": 16
+}
