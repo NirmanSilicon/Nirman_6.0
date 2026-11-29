@@ -1,0 +1,84 @@
+# ClearView: everything runs on this computer.
+#   docker compose up --build        then open http://localhost:8080
+#
+# GPU (NVIDIA) for the local AI:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+# Use an Ollama already installed on the computer instead of the container:
+#   set OLLAMA_URL=http://host.docker.internal:11434 in .env and run:
+#   docker compose up --build db orchestrator api web
+
+name: clearview
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: clearview
+      POSTGRES_USER: clearview
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clearview-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clearview -d clearview"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Stands in for the team-run server that publishes the shared feed: the cached demo story
+  # plus live Open-Meteo weather and RSS headlines (the same for every business).
+  orchestrator:
+    build: ./orchestrator
+    environment:
+      DEMO_TODAY: ${DEMO_TODAY:-}
+      LIVE_SIGNALS: ${LIVE_SIGNALS:-true}
+      LIVE_REFRESH_MINUTES: ${LIVE_REFRESH_MINUTES:-15}
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  # Downloads the local model once (about 2 GB) and exits.
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "sleep 4 && ollama pull ${OLLAMA_MODEL:-llama3.2:3b}"]
+    restart: "no"
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      orchestrator:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql+psycopg://clearview:${POSTGRES_PASSWORD:-clearview-local}@db:5432/clearview
+      ORCHESTRATOR_URL: http://orchestrator:8100
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      LLM_HINDI: ${LLM_HINDI:-false}
+      SESSION_TIMEOUT_MINUTES: ${SESSION_TIMEOUT_MINUTES:-30}
+      DEMO_TODAY: ${DEMO_TODAY:-}
+      QUARANTINE_DIR: /srv/quarantine
+    volumes:
+      - quarantine:/srv/quarantine
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"   # reachable from this computer only
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:
+  quarantine:

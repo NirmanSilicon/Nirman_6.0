@@ -1,0 +1,191 @@
+{
+  "_note": "SYNTHETIC DEMO DATA. Cached Scout output for the hackathon demo. Events, figures and source links are illustrative only and do not describe real announcements. Dates are day offsets from the feed's publish date.",
+  "candidates": [
+    {
+      "event_id": "EV-WX-GJ-01",
+      "dedupe_key": "flood-south-gujarat",
+      "event_type": "weather",
+      "title": "Flooding in south Gujarat shuts industrial estates around Hazira and Surat",
+      "title_hi": "दक्षिण गुजरात में बाढ़ से हज़ीरा और सूरत के आसपास औद्योगिक क्षेत्र बंद",
+      "summary": "Extremely heavy rainfall warning for south Gujarat. Several industrial estates near Hazira and Surat have stopped dispatches; road freight out of the area is expected to stay disrupted for 2 to 3 weeks.",
+      "summary_hi": "दक्षिण गुजरात के लिए अत्यधिक भारी बारिश की चेतावनी। हज़ीरा और सूरत के पास कई औद्योगिक क्षेत्रों ने डिस्पैच रोक दिया है; इलाके से सड़क माल ढुलाई 2 से 3 हफ़्ते तक बाधित रहने की संभावना है।",
+      "affected_materials": [],
+      "sectors": ["logistics", "manufacturing"],
+      "geography": ["Gujarat", "Surat", "Hazira"],
+      "event_offset": -1,
+      "effective_offset": 0,
+      "expected_effect": {"kind": "logistics_delay", "min_days": 14, "max_days": 21},
+      "retrieval_hints": ["suppliers in Gujarat", "deliveries from Surat or Hazira", "purchase orders due this month"],
+      "evidence": {"primary_fetched": true, "primary_consistent": true, "independent_agree": 3, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "India Meteorological Department (demo item)", "url": "https://mausam.imd.gov.in/", "kind": "primary"},
+        {"name": "Regional business daily (demo item)", "url": null, "kind": "independent"},
+        {"name": "Transporters' association notice (demo item)", "url": null, "kind": "independent"},
+        {"name": "State disaster management update (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-PR-PE-01",
+      "dedupe_key": "pe-price-hike",
+      "event_type": "price",
+      "title": "Domestic polyethylene (HDPE, LDPE) prices to rise by about ₹13 per kg",
+      "title_hi": "घरेलू पॉलीएथिलीन (HDPE, LDPE) के दाम लगभग ₹13 प्रति किलो बढ़ेंगे",
+      "summary": "Producers have told distributors that list prices for HDPE and LDPE will go up by about ₹13 per kg from the date shown, citing higher feedstock costs.",
+      "summary_hi": "उत्पादकों ने वितरकों को बताया है कि HDPE और LDPE के दाम दिखाई गई तारीख से लगभग ₹13 प्रति किलो बढ़ेंगे, क्योंकि कच्चे माल की लागत बढ़ी है।",
+      "affected_materials": ["POLYETHYLENE"],
+      "sectors": ["plastic packaging", "plastics"],
+      "geography": ["India"],
+      "event_offset": -2,
+      "effective_offset": 10,
+      "expected_effect": {"kind": "price_change", "per_unit": 13, "unit": "kg", "effective_offset": 10},
+      "retrieval_hints": ["HDPE supplier quotes", "LDPE supplier quotes", "planned resin purchases"],
+      "evidence": {"primary_fetched": false, "primary_consistent": null, "independent_agree": 3, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "Polymer trade journal (demo item)", "url": null, "kind": "independent"},
+        {"name": "Distributor price circular as reported (demo item)", "url": null, "kind": "independent"},
+        {"name": "Commodity market report (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-PR-PE-01b",
+      "dedupe_key": "pe-price-hike",
+      "event_type": "price",
+      "title": "PE resin price increase reported by dealers",
+      "affected_materials": ["HDPE", "LDPE"],
+      "sectors": ["plastics"],
+      "geography": ["India"],
+      "event_offset": -1,
+      "effective_offset": 10,
+      "expected_effect": {"kind": "price_change", "per_unit": 13, "unit": "kg", "effective_offset": 10},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": false, "primary_consistent": null, "independent_agree": 2, "independent_conflict": 0, "withdrawn": false},
+      "sources": [{"name": "Dealer network update (demo item)", "url": null, "kind": "independent"}]
+    },
+    {
+      "event_id": "EV-PO-EPR-01",
+      "dedupe_key": "epr-labelling",
+      "event_type": "policy",
+      "title": "New labelling rule: EPR registration number to be printed on rigid plastic packaging",
+      "title_hi": "नया लेबलिंग नियम: कठोर प्लास्टिक पैकेजिंग पर EPR पंजीकरण संख्या छापनी होगी",
+      "summary": "An amendment to plastic packaging rules asks producers and brand owners to print the EPR registration number on rigid plastic packaging. Packaging makers may get artwork change requests from customers.",
+      "summary_hi": "प्लास्टिक पैकेजिंग नियमों में संशोधन के तहत कठोर प्लास्टिक पैकेजिंग पर EPR पंजीकरण संख्या छापनी होगी। ग्राहकों से आर्टवर्क बदलने के अनुरोध आ सकते हैं।",
+      "affected_materials": [],
+      "sectors": ["plastic packaging"],
+      "geography": ["India"],
+      "event_offset": -3,
+      "effective_offset": 60,
+      "expected_effect": {"kind": "compliance_notice"},
+      "retrieval_hints": ["customer artwork", "label printing"],
+      "evidence": {"primary_fetched": true, "primary_consistent": true, "independent_agree": 2, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "Press Information Bureau (demo item)", "url": "https://pib.gov.in/", "kind": "primary"},
+        {"name": "Industry association circular (demo item)", "url": null, "kind": "independent"},
+        {"name": "Packaging trade magazine (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-PR-CT-01",
+      "dedupe_key": "cotton-yarn",
+      "event_type": "price",
+      "title": "Cotton yarn prices ease in Tamil Nadu mills",
+      "title_hi": "तमिलनाडु की मिलों में सूती धागे के दाम घटे",
+      "summary": "Spinning mills report lower cotton yarn prices this week.",
+      "summary_hi": "कताई मिलों ने इस हफ़्ते सूती धागे के दाम कम बताए हैं।",
+      "affected_materials": ["cotton yarn"],
+      "sectors": ["textiles"],
+      "geography": ["Tamil Nadu"],
+      "event_offset": -1,
+      "effective_offset": 0,
+      "expected_effect": {"kind": "price_change", "per_unit": -6, "unit": "kg", "effective_offset": 0},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": true, "primary_consistent": true, "independent_agree": 2, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "FCAInfoweb price data (demo item)", "url": "https://fcainfoweb.nic.in/", "kind": "primary"},
+        {"name": "Textile trade report (demo item)", "url": null, "kind": "independent"},
+        {"name": "Market news (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-WX-KL-01",
+      "dedupe_key": "rain-kerala",
+      "event_type": "weather",
+      "title": "Heavy rain warning for coastal Kerala",
+      "title_hi": "तटीय केरल के लिए भारी बारिश की चेतावनी",
+      "summary": "Heavy rainfall is likely over coastal Kerala for three days; local transport delays possible.",
+      "summary_hi": "तटीय केरल में तीन दिन भारी बारिश की संभावना; स्थानीय परिवहन में देरी हो सकती है।",
+      "affected_materials": [],
+      "sectors": ["logistics"],
+      "geography": ["Kerala", "Kochi"],
+      "event_offset": 0,
+      "effective_offset": 0,
+      "expected_effect": {"kind": "logistics_delay", "min_days": 1, "max_days": 3},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": true, "primary_consistent": true, "independent_agree": 2, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "India Meteorological Department (demo item)", "url": "https://mausam.imd.gov.in/", "kind": "primary"},
+        {"name": "Regional news (demo item)", "url": null, "kind": "independent"},
+        {"name": "Port advisory (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-RU-AS-01",
+      "dedupe_key": "plant-fire-rumour",
+      "event_type": "supplier",
+      "title": "Social media post claims fire at a polymer plant in Assam",
+      "affected_materials": ["HDPE"],
+      "sectors": ["plastics"],
+      "geography": ["Assam"],
+      "event_offset": 0,
+      "effective_offset": 0,
+      "expected_effect": {"kind": "supply_disruption"},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": false, "primary_consistent": null, "independent_agree": 0, "independent_conflict": 0, "withdrawn": false},
+      "sources": [{"name": "Unverified social media post (demo item)", "url": null, "kind": "independent"}]
+    },
+    {
+      "event_id": "EV-CO-GST-01",
+      "dedupe_key": "gst-28-claim",
+      "event_type": "policy",
+      "title": "Viral claim: GST on plastic packaging raised to 28%",
+      "affected_materials": [],
+      "sectors": ["plastic packaging"],
+      "geography": ["India"],
+      "event_offset": -1,
+      "effective_offset": 0,
+      "expected_effect": {"kind": "compliance_notice"},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": true, "primary_consistent": false, "independent_agree": 1, "independent_conflict": 2, "withdrawn": false},
+      "sources": [
+        {"name": "Press Information Bureau fact check (demo item)", "url": "https://pib.gov.in/", "kind": "primary"},
+        {"name": "Forwarded message (demo item)", "url": null, "kind": "independent"}
+      ]
+    },
+    {
+      "event_id": "EV-OLD-DSL-01",
+      "dedupe_key": "diesel-revision",
+      "event_type": "price",
+      "title": "Diesel price revision in eastern states",
+      "title_hi": "पूर्वी राज्यों में डीज़ल के दाम में बदलाव",
+      "summary": "Earlier diesel price revision; already reflected in freight rates.",
+      "summary_hi": "पहले हुआ डीज़ल दाम बदलाव; माल भाड़े में पहले ही शामिल।",
+      "affected_materials": ["diesel"],
+      "sectors": ["logistics"],
+      "geography": ["Odisha", "West Bengal"],
+      "event_offset": -45,
+      "effective_offset": -44,
+      "expected_effect": {"kind": "price_change", "per_unit": 2, "unit": "litre", "effective_offset": -44},
+      "retrieval_hints": [],
+      "evidence": {"primary_fetched": true, "primary_consistent": true, "independent_agree": 2, "independent_conflict": 0, "withdrawn": false},
+      "sources": [
+        {"name": "Oil marketing company notice (demo item)", "url": null, "kind": "primary"},
+        {"name": "News report (demo item)", "url": null, "kind": "independent"}
+      ]
+    }
+  ],
+  "public_directory": [
+    {"material_category": "HDPE", "name": "Bengal Resin Agencies (demo listing)", "city": "Kolkata", "state": "West Bengal", "note": "Listed HDPE distributor. No price or stock information is public."},
+    {"material_category": "HDPE", "name": "Utkal Polymer Traders (demo listing)", "city": "Bhubaneswar", "state": "Odisha", "note": "Listed HDPE and PP dealer. Contact for quote."},
+    {"material_category": "LDPE", "name": "Coastal Film Resins (demo listing)", "city": "Visakhapatnam", "state": "Andhra Pradesh", "note": "Listed LDPE distributor."},
+    {"material_category": "PP", "name": "Eastern Poly Hub (demo listing)", "city": "Jamshedpur", "state": "Jharkhand", "note": "Listed PP distributor."}
+  ]
+}

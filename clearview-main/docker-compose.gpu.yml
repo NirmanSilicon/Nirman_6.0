@@ -1,0 +1,11 @@
+# Optional: give the local AI an NVIDIA GPU (needs Docker Desktop with WSL2 GPU support,
+# or the NVIDIA Container Toolkit on Linux).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
