@@ -23,6 +23,9 @@
       ]
     },
     "allowImportingTsExtensions": true,
+    "types": [
+      "node"
+    ],
     "noEmit": true
   },
   "exclude": [
