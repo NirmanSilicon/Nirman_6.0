@@ -1,0 +1,336 @@
+@import "tailwindcss";
+
+@theme {
+  /* Agriculture-Editorial & Civic Accessibility Typography */
+  --font-sans: "Public Sans", "Atkinson Hyperlegible", "Noto Sans Devanagari", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-numeric: "Atkinson Hyperlegible", "Public Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Sunlit Krishi Field Almanac Surfaces */
+  --color-field-canvas: #F7F5EE;
+  --color-surface: #FFFFFF;
+  --color-surface-warm: #FDFCF8;
+  --color-surface-straw: #EFECE2;
+  --color-border: #D6D3C4;
+  --color-border-strong: #787465;
+
+  /* Botanical Ministry Pine & Harvest Gold Accents */
+  --color-pine: #124E3B;
+  --color-pine-dark: #0B382A;
+  --color-pine-tint: #E4F2EB;
+  --color-pine-border: #A7D4BE;
+  --color-harvest-gold: #B45309;
+  --color-harvest-gold-dark: #92400E;
+  --color-harvest-tint: #FEF3C7;
+  --color-saffron: #FF9933;
+  --color-india-green: #138808;
+
+  /* High-Contrast Ink Hierarchy */
+  --color-ink: #111C17;
+  --color-ink-soft: #2E3D36;
+  --color-ink-muted: #516159;
+
+  /* Pattern-Paired Ripeness Semantics */
+  --color-ripe-ink: #9A3412;
+  --color-ripe-bg: #FFEDD5;
+  --color-ripe-border: #EA580C;
+  --color-near-ink: #854D0E;
+  --color-near-bg: #FEF3C7;
+  --color-near-border: #D97706;
+  --color-unripe-ink: #075985;
+  --color-unripe-bg: #E0F2FE;
+  --color-unripe-border: #0284C7;
+
+  /* Motion Curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    width: 100%;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    background-color: var(--color-field-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+
+  ::selection {
+    background-color: var(--color-pine-tint);
+    color: var(--color-pine-dark);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-field-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #C2C9BE;
+    border-radius: 999px;
+    border: 2px solid var(--color-field-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9AA696;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button:focus:not(:focus-visible),
+  [role="button"]:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.font-numeric {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose-measure {
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+
+/* Layered Agriculture Field Backdrop: warm sunlit field wash + subtle crop contour SVG grid */
+.agri-field-backdrop {
+  background-color: var(--color-field-canvas);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 10% 0%, rgba(228, 242, 235, 0.85) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 45% at 92% 4%, rgba(254, 243, 199, 0.65) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23124E3B' stroke-opacity='0.045' stroke-width='1.1'%3E%3Cpath d='M0 24 Q30 10 60 24 T120 24'/%3E%3Cpath d='M0 64 Q30 50 60 64 T120 64'/%3E%3Cpath d='M0 104 Q30 90 60 104 T120 104'/%3E%3Cpath d='M28 42 C32 34 40 34 44 42 C40 46 32 46 28 42 Z'/%3E%3Cpath d='M84 82 C88 74 96 74 100 82 C96 86 88 86 84 82 Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: scroll;
+}
+
+@media (min-width: 1024px) {
+  .agri-field-backdrop {
+    background-attachment: fixed;
+  }
+}
+
+.pb-safe-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.field-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px -12px rgba(18, 78, 59, 0.11),
+    0 2px 6px -1px rgba(18, 78, 59, 0.04);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.press-tactile {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.press-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.hover-lift-surface .hover-lift-target {
+  transition-property: transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift-surface:hover .hover-lift-target {
+    transform: translateY(-2px) scale(1.04);
+  }
+}
+
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tile-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes waffle-square-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes verdict-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes status-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes reticle-corner-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+@keyframes scan-beam-sweep {
+  0% {
+    transform: translateY(-8%);
+  }
+  50% {
+    transform: translateY(96%);
+  }
+  100% {
+    transform: translateY(-8%);
+  }
+}
+
+@keyframes crest-halo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-panel-reveal {
+  animation: panel-reveal 260ms var(--ease-out) both;
+}
+
+.animate-tile-stagger {
+  animation: tile-stagger-in 220ms var(--ease-out) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.animate-waffle-cell {
+  animation: waffle-square-pop 200ms var(--ease-out) both;
+  animation-delay: calc(var(--cell-idx, 0) * 2.2ms);
+}
+
+.animate-verdict-arrive {
+  animation: verdict-arrive 280ms var(--ease-out) both;
+}
+
+.animate-status-ring {
+  animation: status-pulse-ring 2.2s var(--ease-out) infinite;
+}
+
+.animate-reticle-breathe {
+  animation: reticle-corner-breathe 3.2s var(--ease-in-out) infinite;
+}
+
+.animate-scan-beam {
+  animation: scan-beam-sweep 1.8s var(--ease-in-out) infinite;
+}
+
+.animate-crest-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crest-halo-spin 48s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-tactile {
+    transition-duration: 120ms;
+  }
+  .press-tactile:active:not(:disabled) {
+    transform: none;
+  }
+  .hover-lift-surface:hover .hover-lift-target {
+    transform: none;
+  }
+  .animate-panel-reveal,
+  .animate-tile-stagger,
+  .animate-waffle-cell,
+  .animate-verdict-arrive {
+    animation-name: reduced-fade;
+    animation-delay: 0ms;
+  }
+  .animate-status-ring,
+  .animate-reticle-breathe,
+  .animate-scan-beam,
+  .animate-crest-halo {
+    animation: none;
+  }
+}
