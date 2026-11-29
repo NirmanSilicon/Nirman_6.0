@@ -1,354 +1,314 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
-import '../../../app/sahyog_controller.dart';
-import '../../../app/theme.dart';
 import '../../../core/api/models/hospital_models.dart';
+import '../../../core/api/repositories/hospital_repository.dart';
+import '../../../core/api/repositories/location_repository.dart';
 import '../../../core/location/location_models.dart';
-import '../../../shared/widgets/sahyog_brand.dart';
+import '../../../core/location/location_service.dart';
+import '../../../core/location/simulated_location_provider.dart';
 
-class LocationHospitalsScreen extends StatelessWidget {
-  const LocationHospitalsScreen({super.key, required this.controller});
+class LocationHospitalsScreen extends StatefulWidget {
+  const LocationHospitalsScreen({
+    super.key,
+    required this.hospitalRepository,
+    this.locationRepository,
+    this.subjectUserId,
+  });
 
-  final SahyogController controller;
+  final HospitalRepository hospitalRepository;
+  final LocationRepository? locationRepository;
+  final String? subjectUserId;
+
+  @override
+  State<LocationHospitalsScreen> createState() =>
+      _LocationHospitalsScreenState();
+}
+
+class _LocationHospitalsScreenState extends State<LocationHospitalsScreen> {
+  late final LocationService _locationService;
+  bool _isLoading = false;
+  String? _errorMessage;
+  LocationReading? _currentLocation;
+  List<NearbyHospital> _hospitals = [];
+  String? _hospitalDisclaimer;
+  String? _hospitalProvider;
+  String? _updateStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _locationService = LocationService(provider: SimulatedLocationProvider());
+    _resolveLocationAndFetchHospitals();
+  }
+
+  Future<void> _resolveLocationAndFetchHospitals() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _updateStatus = null;
+    });
+
+    try {
+      final resolution = await _locationService.resolve(
+        requestPermission: true,
+      );
+
+      if (resolution.isSuccess && resolution.reading != null) {
+        final reading = resolution.reading!;
+        setState(() {
+          _currentLocation = reading;
+        });
+
+        // Submit to backend if repository is available
+        if (widget.locationRepository != null && widget.subjectUserId != null) {
+          try {
+            await widget.locationRepository!.submitUpdate(
+              subjectUserId: widget.subjectUserId!,
+              latitude: reading.latitude,
+              longitude: reading.longitude,
+              accuracyMeters: reading.accuracyMeters,
+              sourceKind: 'SIMULATED',
+            );
+            setState(() {
+              _updateStatus = 'Location snapshot synchronized with backend.';
+            });
+          } catch (_) {
+            setState(() {
+              _updateStatus = 'Backend update unavailable (offline demo mode).';
+            });
+          }
+        }
+
+        // Fetch nearby hospitals
+        final response = await widget.hospitalRepository.getNearbyHospitals(
+          latitude: reading.latitude,
+          longitude: reading.longitude,
+          limit: 5,
+        );
+
+        setState(() {
+          _hospitals = response.hospitals;
+          _hospitalDisclaimer = response.disclaimer;
+          _hospitalProvider = response.provider;
+        });
+      } else {
+        setState(() {
+          _errorMessage =
+              resolution.failure?.message ?? 'Location resolution failed.';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Failed to load location or hospitals: $e';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final access = controller.locationAccessState;
-        final location = controller.deviceLocation;
-        final hospitalsResponse = controller.nearbyHospitals;
+    final theme = Theme.of(context);
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-          children: [
-            // Runtime Location Permission & Snapshot Card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.my_location, color: SahyogColors.teal),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'Subject Location',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                          ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Location & Nearby Hospitals'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh location and hospitals',
+            onPressed: _isLoading ? null : _resolveLocationAndFetchHospitals,
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (_errorMessage != null) ...[
+                  Card(
+                    color: theme.colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        _errorMessage!,
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
                         ),
-                        StatusPill(
-                          label: location != null ? location.sourceKind : 'PERMISSION NEEDED',
-                          foreground: SahyogColors.navy950,
-                          background: SahyogColors.cyanSoft,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (access == LocationAccessState.unrequested) ...[
-                      const Text(
-                        'Foreground location is requested only when you tap below so SAHYOG can display coordinates and query the seeded nearby hospital directory. Background location is never requested.',
-                        style: TextStyle(fontSize: 13, color: SahyogColors.inkMuted),
                       ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: controller.isLoadingLocation
-                                ? null
-                                : controller.requestLocationAndFetchHospitals,
-                            icon: const Icon(Icons.location_searching),
-                            label: Text(
-                              controller.isLoadingLocation
-                                  ? 'Resolving...'
-                                  : 'Allow & Fetch Location',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Location Card
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.my_location, color: Colors.blue),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Device Location',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const Spacer(),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'SIMULATED',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (_currentLocation != null) ...[
+                          Text(
+                            'Latitude: ${_currentLocation!.latitude.toStringAsFixed(5)}, Longitude: ${_currentLocation!.longitude.toStringAsFixed(5)}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          if (_currentLocation!.accuracyMeters != null)
+                            Text(
+                              'Accuracy: ±${_currentLocation!.accuracyMeters!.toStringAsFixed(1)} m',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.outline,
+                              ),
+                            ),
+                        ] else ...[
+                          const Text('Location reading unavailable.'),
+                        ],
+                        if (_updateStatus != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _updateStatus!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
                             ),
                           ),
-                          OutlinedButton(
-                            onPressed: controller.denyLocationPermission,
-                            child: const Text('Deny'),
-                          ),
                         ],
-                      ),
-                    ] else if (access == LocationAccessState.denied) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: SahyogColors.warningSoft,
-                          borderRadius: BorderRadius.circular(12),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Disclaimer Banner
+                Card(
+                  color: theme.colorScheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              color: theme.colorScheme.onTertiaryContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Hospital Directory Disclaimer',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onTertiaryContainer,
+                              ),
+                            ),
+                          ],
                         ),
-                        child: const Text(
-                          'Location permission denied. Coordinates and hospital lookup remain hidden until permission is granted.',
-                          style: TextStyle(fontSize: 12.5, color: Color(0xFF78350F)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: controller.isLoadingLocation
-                            ? null
-                            : controller.requestLocationAndFetchHospitals,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Grant Location Access'),
-                      ),
-                    ] else if (controller.isLoadingLocation && location == null) ...[
-                      const ShimmerSkeletonCard(height: 84),
-                    ] else if (location != null) ...[
-                      Text(
-                        '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Captured ${location.capturedAt.toUtc().toIso8601String().substring(11, 19)} UTC · Accuracy ${location.accuracyMeters?.toStringAsFixed(1) ?? 'N/A'} m',
-                        style: const TextStyle(fontSize: 12.5, color: SahyogColors.inkMuted),
-                      ),
-                      if (controller.backendLocation != null) ...[
                         const SizedBox(height: 6),
                         Text(
-                          'Synced with backend snapshot ${controller.backendLocation!.locationSnapshotId.substring(0, 8)}…',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: SahyogColors.teal,
-                            fontWeight: FontWeight.w700,
+                          _hospitalDisclaimer ?? 'Seeded demonstration hospital data only. No hospital has been contacted, is confirmed available, or has accepted an incident.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onTertiaryContainer,
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: controller.isLoadingLocation
-                            ? null
-                            : controller.requestLocationAndFetchHospitals,
-                        icon: const Icon(Icons.refresh, size: 17),
-                        label: const Text('Refresh Location & Hospitals'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            if (controller.locationError != null) ...[
-              const SizedBox(height: 12),
-              Card(
-                color: SahyogColors.dangerSoft,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    controller.locationError!,
-                    style: const TextStyle(
-                      color: Color(0xFF7F1D1D),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-
-            if (location != null) ...[
-              const SizedBox(height: 14),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Proximity Plot (Demo)',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        if (_hospitalProvider != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Provider: $_hospitalProvider',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onTertiaryContainer,
+                              fontStyle: FontStyle.italic,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          StatusPill(
-                            label: 'Relative Coordinates',
-                            foreground: SahyogColors.navy950,
-                            background: SahyogColors.surfaceAlt,
-                          ),
                         ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 200,
-                        width: double.infinity,
-                        child: CustomPaint(
-                          painter: _ProximityRadarPainter(
-                            location: location,
-                            hospitals: hospitalsResponse?.hospitals ?? const [],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 16),
-
-            // Seeded Nearby Hospitals
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Nearby Hospitals',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                ),
-                if (hospitalsResponse != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: StatusPill(
-                      label: hospitalsResponse.provider ?? 'SEEDED_DEMO_DIRECTORY',
-                      foreground: SahyogColors.navy950,
-                      background: SahyogColors.cyanSoft,
+                      ],
                     ),
                   ),
-                ],
+                ),
+
+                const SizedBox(height: 16),
+
+                Text(
+                  'Nearby Emergency Facilities',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                if (_hospitals.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'No hospital records returned for this location.',
+                      ),
+                    ),
+                  )
+                else
+                  for (final hospital in _hospitals)
+                    Card(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.local_hospital),
+                        ),
+                        title: Text(
+                          hospital.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(hospital.address),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Distance: ${(hospital.distanceMeters / 1000).toStringAsFixed(2)} km · [${hospital.sourceKind}]',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.outline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
               ],
             ),
-            const SizedBox(height: 8),
-
-            if (hospitalsResponse == null)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'Grant location access above to query seeded nearby hospitals from the backend.',
-                    style: TextStyle(color: SahyogColors.inkMuted),
-                  ),
-                ),
-              )
-            else ...[
-              ...hospitalsResponse.hospitals.map(
-                (hospital) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: SahyogColors.tealSoft,
-                        foregroundColor: SahyogColors.teal,
-                        child: const Icon(Icons.local_hospital),
-                      ),
-                      title: Text(
-                        hospital.name,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(
-                        '${hospital.address}\n${hospital.sourceKind} · ${hospital.latitude.toStringAsFixed(4)}, ${hospital.longitude.toStringAsFixed(4)}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      isThreeLine: true,
-                      trailing: Text(
-                        hospital.distanceMeters < 1000
-                            ? '${hospital.distanceMeters.round()} m'
-                            : '${(hospital.distanceMeters / 1000).toStringAsFixed(1)} km',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: SahyogColors.teal,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                hospitalsResponse.disclaimer,
-                style: const TextStyle(fontSize: 12, color: SahyogColors.inkMuted),
-              ),
-            ],
-          ],
-        );
-      },
     );
-  }
-}
-
-class _ProximityRadarPainter extends CustomPainter {
-  _ProximityRadarPainter({required this.location, required this.hospitals});
-
-  final LocationReading location;
-  final List<NearbyHospital> hospitals;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bg = Paint()..color = SahyogColors.navy950;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)),
-      bg,
-    );
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final ringPaint = Paint()
-      ..color = SahyogColors.tealBright.withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    for (final radius in [32.0, 62.0, 90.0]) {
-      canvas.drawCircle(center, radius, ringPaint);
-    }
-
-    var maxSpan = 0.045;
-    for (final h in hospitals) {
-      maxSpan = math.max(maxSpan, (h.latitude - location.latitude).abs() * 1.4);
-      maxSpan = math.max(maxSpan, (h.longitude - location.longitude).abs() * 1.4);
-    }
-
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    for (final h in hospitals) {
-      final dx = ((h.longitude - location.longitude) / maxSpan) * 76;
-      final dy = -((h.latitude - location.latitude) / maxSpan) * 76;
-      final pt = center + Offset(dx, dy);
-      canvas.drawLine(
-        center,
-        pt,
-        Paint()
-          ..color = SahyogColors.cyan.withValues(alpha: 0.35)
-          ..strokeWidth = 1.2,
-      );
-      canvas.drawCircle(pt, 5, Paint()..color = SahyogColors.cyan);
-
-      final shortName = h.name.replaceFirst('Sahyog Demo ', '');
-      textPainter.text = TextSpan(
-        text: shortName,
-        style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 10),
-      );
-      textPainter.layout();
-      textPainter.paint(
-        canvas,
-        Offset(
-          (pt.dx + 7).clamp(8.0, math.max(8.0, size.width - textPainter.width - 8)),
-          (pt.dy - 6).clamp(8.0, math.max(8.0, size.height - 16)),
-        ),
-      );
-    }
-
-    canvas.drawCircle(
-      center,
-      12,
-      Paint()..color = SahyogColors.tealBright.withValues(alpha: 0.25),
-    );
-    canvas.drawCircle(center, 5.5, Paint()..color = SahyogColors.tealBright);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ProximityRadarPainter oldDelegate) {
-    return oldDelegate.location != location || oldDelegate.hospitals != hospitals;
   }
 }

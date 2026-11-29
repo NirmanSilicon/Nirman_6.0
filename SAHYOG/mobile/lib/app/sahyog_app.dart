@@ -1,33 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../core/api/api_client.dart';
+import '../core/api/api_config.dart';
+import '../core/api/api_exception.dart';
 import '../core/api/api_session.dart';
 import '../core/api/repositories/authentication_repository.dart';
+import '../core/api/repositories/authorization_repository.dart';
 import '../core/api/repositories/dashboard_repository.dart';
 import '../core/api/repositories/demo_repository.dart';
-import '../core/api/repositories/health_repository.dart';
 import '../core/api/repositories/hospital_repository.dart';
 import '../core/api/repositories/incident_repository.dart';
 import '../core/api/repositories/location_repository.dart';
 import '../core/api/repositories/reading_repository.dart';
 import '../core/api/repositories/verification_repository.dart';
-import '../core/location/location_service.dart';
 import '../features/auth/presentation/auth_screen.dart';
-import '../features/history/presentation/activity_history_screen.dart';
-import '../features/home/presentation/home_screen.dart';
 import '../features/incident/presentation/incident_screen.dart';
 import '../features/location/presentation/location_screen.dart';
+import '../features/monitoring/presentation/dashboard_overview_controller.dart';
+import '../features/monitoring/presentation/dashboard_overview_panel.dart';
 import '../features/monitoring/presentation/monitoring_screen.dart';
-import '../features/profile/presentation/profile_about_screen.dart';
-import '../features/splash/presentation/splash_screen.dart';
-import 'sahyog_controller.dart';
-import 'theme.dart';
+import '../features/monitoring/presentation/preview_session_controller.dart';
+import '../features/verification/presentation/verification_screen.dart';
 
 class SahyogApp extends StatefulWidget {
   const SahyogApp({
     super.key,
-    this.showSplash = true,
-    this.autoInitialize = true,
-    this.controller,
     this.apiSession,
     this.dashboardRepository,
     this.authenticationRepository,
@@ -37,13 +34,10 @@ class SahyogApp extends StatefulWidget {
     this.verificationRepository,
     this.hospitalRepository,
     this.locationRepository,
-    this.healthRepository,
-    this.locationService,
+    this.authorizationRepository,
   });
 
-  final bool showSplash;
-  final bool autoInitialize;
-  final SahyogController? controller;
+  /// Optional seams for the host's in-memory authentication setup and tests.
   final ApiSession? apiSession;
   final DashboardRepository? dashboardRepository;
   final AuthenticationRepository? authenticationRepository;
@@ -53,207 +47,276 @@ class SahyogApp extends StatefulWidget {
   final VerificationRepository? verificationRepository;
   final HospitalRepository? hospitalRepository;
   final LocationRepository? locationRepository;
-  final HealthRepository? healthRepository;
-  final LocationService? locationService;
+  final AuthorizationRepository? authorizationRepository;
 
   @override
   State<SahyogApp> createState() => _SahyogAppState();
 }
 
 class _SahyogAppState extends State<SahyogApp> {
-  late final SahyogController _controller;
-  late final bool _ownsController;
-  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-
-  late bool _showingSplash;
   int _currentIndex = 0;
+  late final PreviewSessionController _previewController;
+  late final ApiSession _apiSession;
+  late final DashboardOverviewController _dashboardController;
+
+  ApiClient? _ownedApiClient;
+  AuthenticationRepository? _authRepository;
+  DemoRepository? _demoRepository;
+  ReadingRepository? _readingRepository;
+  IncidentRepository? _incidentRepository;
+  VerificationRepository? _verificationRepository;
+  HospitalRepository? _hospitalRepository;
+  LocationRepository? _locationRepository;
+  AuthorizationRepository? _authorizationRepository;
+  AuthorizationRepository? get authorizationRepository =>
+      _authorizationRepository;
+
+  bool _verificationAcknowledged = false;
 
   @override
   void initState() {
     super.initState();
-    _showingSplash = widget.showSplash;
-    if (widget.controller != null) {
-      _controller = widget.controller!;
-      _ownsController = false;
+    _apiSession =
+        widget.apiSession ??
+        widget.dashboardRepository?.session ??
+        ApiSession();
+
+    var dashboardRepository = widget.dashboardRepository;
+    String? configurationError;
+
+    if (dashboardRepository == null) {
+      try {
+        _ownedApiClient = ApiClient(config: ApiConfig.fromEnvironment());
+        dashboardRepository = DashboardRepository(
+          client: _ownedApiClient!,
+          session: _apiSession,
+        );
+        _authRepository =
+            widget.authenticationRepository ??
+            AuthenticationRepository(
+              client: _ownedApiClient!,
+              session: _apiSession,
+            );
+        _demoRepository =
+            widget.demoRepository ??
+            DemoRepository(client: _ownedApiClient!, session: _apiSession);
+        _readingRepository =
+            widget.readingRepository ??
+            ReadingRepository(client: _ownedApiClient!, session: _apiSession);
+        _incidentRepository =
+            widget.incidentRepository ??
+            IncidentRepository(client: _ownedApiClient!, session: _apiSession);
+        _verificationRepository =
+            widget.verificationRepository ??
+            VerificationRepository(
+              client: _ownedApiClient!,
+              session: _apiSession,
+            );
+        _hospitalRepository =
+            widget.hospitalRepository ??
+            HospitalRepository(client: _ownedApiClient!, session: _apiSession);
+        _locationRepository =
+            widget.locationRepository ??
+            LocationRepository(client: _ownedApiClient!, session: _apiSession);
+        _authorizationRepository =
+            widget.authorizationRepository ??
+            AuthorizationRepository(
+              client: _ownedApiClient!,
+              session: _apiSession,
+            );
+      } on ApiException catch (error) {
+        configurationError = error.message;
+      }
     } else {
-      _controller = SahyogController(
-        apiSession: widget.apiSession,
-        authRepository: widget.authenticationRepository,
-        demoRepository: widget.demoRepository,
-        readingRepository: widget.readingRepository,
-        incidentRepository: widget.incidentRepository,
-        verificationRepository: widget.verificationRepository,
-        dashboardRepository: widget.dashboardRepository,
-        hospitalRepository: widget.hospitalRepository,
-        locationRepository: widget.locationRepository,
-        healthRepository: widget.healthRepository,
-        locationService: widget.locationService,
-      );
-      _ownsController = true;
+      _authRepository = widget.authenticationRepository;
+      _demoRepository = widget.demoRepository;
+      _readingRepository = widget.readingRepository;
+      _incidentRepository = widget.incidentRepository;
+      _verificationRepository = widget.verificationRepository;
+      _hospitalRepository = widget.hospitalRepository;
+      _locationRepository = widget.locationRepository;
+      _authorizationRepository = widget.authorizationRepository;
     }
 
-    if (widget.autoInitialize) {
-      _controller.initialize();
-    }
+    _previewController = PreviewSessionController(
+      duration: const Duration(seconds: 60),
+      demoRepository: _demoRepository,
+      readingRepository: _readingRepository,
+      session: _apiSession,
+    );
+
+    _dashboardController = DashboardOverviewController(
+      session: _apiSession,
+      repository: dashboardRepository,
+      configurationError: configurationError,
+    )..load();
   }
 
   @override
   void dispose() {
-    if (_ownsController) {
-      _controller.dispose();
-    }
+    _previewController.dispose();
+    _dashboardController.dispose();
+    _ownedApiClient?.close();
     super.dispose();
   }
 
-  void _openHistory() {
-    _navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (context) => ActivityHistoryScreen(controller: _controller),
-      ),
-    );
+  void _onAcknowledgeVerification() {
+    setState(() {
+      _verificationAcknowledged = true;
+    });
   }
 
-  void _openAuth() {
-    _navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (context) => AuthScreen(
-          authRepository: _controller.authRepository,
-          session: _controller.session,
-          onAuthenticated: () => _controller.refreshAll(),
+  void _openDashboardOverview(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: FractionallySizedBox(
+          heightFactor: 0.8,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: DashboardOverviewPanel(controller: _dashboardController),
+          ),
         ),
       ),
     );
   }
 
-  static const _titles = [
-    'SAHYOG',
-    'Live Monitoring',
-    'Incidents',
-    'Location & Hospitals',
-    'Profile & About',
-  ];
+  void _openAuthScreen(BuildContext context) {
+    if (_authRepository == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'API configuration unavailable. Provide SAHYOG_API_BASE_URL to authenticate.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => AuthScreen(
+          authRepository: _authRepository!,
+          session: _apiSession,
+          onAuthenticated: () {
+            setState(() {});
+            _dashboardController.load();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openLocationScreen(BuildContext context) {
+    final client = _ownedApiClient ?? widget.dashboardRepository?.client;
+
+    final hospitalRepo =
+        _hospitalRepository ??
+        (client != null
+            ? HospitalRepository(client: client, session: _apiSession)
+            : null);
+
+    if (hospitalRepo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'API configuration unavailable. Provide SAHYOG_API_BASE_URL to view hospitals.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => LocationHospitalsScreen(
+          hospitalRepository: hospitalRepo,
+          locationRepository: _locationRepository,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      navigatorKey: _navigatorKey,
       title: 'SAHYOG',
       debugShowCheckedModeBanner: false,
-      theme: SahyogTheme.light(),
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: _showingSplash
-            ? SplashScreen(
-                onFinished: () {
-                  if (mounted) {
-                    setState(() => _showingSplash = false);
-                  }
-                },
-              )
-            : PopScope(
-                canPop: _currentIndex == 0,
-                onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop && _currentIndex != 0) {
-                    setState(() => _currentIndex = 0);
-                  }
-                },
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) {
-                    final activeCount = _controller.activeIncidentCount;
-                    return Scaffold(
-                      appBar: AppBar(
-                        title: Text(_titles[_currentIndex]),
-                        actions: [
-                          IconButton(
-                            tooltip: 'Activity History',
-                            onPressed: _openHistory,
-                            icon: const Icon(Icons.history),
-                          ),
-                          IconButton(
-                            tooltip: 'Refresh',
-                            onPressed: _controller.isRefreshing
-                                ? null
-                                : _controller.refreshAll,
-                            icon: const Icon(Icons.refresh),
-                          ),
-                        ],
-                      ),
-                      body: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: KeyedSubtree(
-                          key: ValueKey(_currentIndex),
-                          child: switch (_currentIndex) {
-                            0 => HomeScreen(
-                                controller: _controller,
-                                onNavigateTab: (index) =>
-                                    setState(() => _currentIndex = index),
-                                onOpenHistory: _openHistory,
-                              ),
-                            1 => MonitoringScreen(controller: _controller),
-                            2 => IncidentScreen(controller: _controller),
-                            3 => LocationHospitalsScreen(controller: _controller),
-                            _ => ProfileAboutScreen(
-                                controller: _controller,
-                                onOpenHistory: _openHistory,
-                                onOpenAuth: _openAuth,
-                              ),
-                          },
-                        ),
-                      ),
-                      bottomNavigationBar: MediaQuery(
-                        data: MediaQuery.of(context).copyWith(
-                          textScaler: TextScaler.linear(
-                            MediaQuery.textScalerOf(context)
-                                .scale(1.0)
-                                .clamp(1.0, 1.15),
-                          ),
-                        ),
-                        child: NavigationBar(
-                          selectedIndex: _currentIndex,
-                          onDestinationSelected: (index) =>
-                              setState(() => _currentIndex = index),
-                          destinations: [
-                            const NavigationDestination(
-                              icon: Icon(Icons.home_outlined),
-                              selectedIcon: Icon(Icons.home),
-                              label: 'Home',
-                            ),
-                            const NavigationDestination(
-                              icon: Icon(Icons.monitor_heart_outlined),
-                              selectedIcon: Icon(Icons.monitor_heart),
-                              label: 'Monitor',
-                            ),
-                            NavigationDestination(
-                              icon: Badge(
-                                isLabelVisible: activeCount > 0,
-                                label: Text('$activeCount'),
-                                child: const Icon(Icons.warning_amber_outlined),
-                              ),
-                              selectedIcon: Badge(
-                                isLabelVisible: activeCount > 0,
-                                label: Text('$activeCount'),
-                                child: const Icon(Icons.warning_amber),
-                              ),
-                              label: 'Incidents',
-                            ),
-                            const NavigationDestination(
-                              icon: Icon(Icons.location_on_outlined),
-                              selectedIcon: Icon(Icons.location_on),
-                              label: 'Location',
-                            ),
-                            const NavigationDestination(
-                              icon: Icon(Icons.info_outline),
-                              selectedIcon: Icon(Icons.info),
-                              label: 'About',
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF006688),
+          brightness: Brightness.light,
+        ),
+      ),
+      home: Scaffold(
+        appBar: AppBar(
+          title: const Text('SAHYOG'),
+          elevation: 1,
+          actions: [
+            IconButton(
+              tooltip: 'Location & Hospitals',
+              onPressed: () => _openLocationScreen(context),
+              icon: const Icon(Icons.local_hospital_outlined),
+            ),
+            IconButton(
+              tooltip: 'Account session',
+              onPressed: () => _openAuthScreen(context),
+              icon: Icon(
+                _apiSession.isAuthenticated
+                    ? Icons.account_circle
+                    : Icons.account_circle_outlined,
+                color: _apiSession.isAuthenticated ? Colors.green : null,
               ),
+            ),
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Backend dashboard',
+                onPressed: () => _openDashboardOverview(context),
+                icon: const Icon(Icons.dashboard_outlined),
+              ),
+            ),
+          ],
+        ),
+        body: switch (_currentIndex) {
+          0 => MonitoringScreen(controller: _previewController),
+          1 => VerificationScreen(
+            acknowledged: _verificationAcknowledged,
+            onAcknowledge: _onAcknowledgeVerification,
+            verificationRepository: _verificationRepository,
+            activeIncidentId: _previewController.activeIncidentId,
+          ),
+          _ => IncidentScreen(
+            incidentRepository: _incidentRepository,
+            activeIncidentId: _previewController.activeIncidentId,
+          ),
+        },
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.monitor_heart_outlined),
+              selectedIcon: Icon(Icons.monitor_heart),
+              label: 'Monitor',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.verified_outlined),
+              selectedIcon: Icon(Icons.verified),
+              label: 'Verify',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.warning_amber_outlined),
+              selectedIcon: Icon(Icons.warning_amber),
+              label: 'Incident',
+            ),
+          ],
+        ),
       ),
     );
   }

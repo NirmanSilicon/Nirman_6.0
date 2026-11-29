@@ -91,11 +91,7 @@ class LocationRepository {
       'source_kind': sourceKind,
     };
 
-    final response = await client.postJson(
-      'location/updates',
-      body: payload,
-      bearerToken: session.requireAccessToken(),
-    );
+    final response = await client.postJson('location/updates', body: payload);
     return parseApiObject(
       response,
       'location snapshot',
@@ -113,7 +109,6 @@ class LocationRepository {
 
     final response = await client.get(
       'location/latest?${Uri(queryParameters: query).query}',
-      bearerToken: session.requireAccessToken(),
     );
     return parseApiObject(
       response,

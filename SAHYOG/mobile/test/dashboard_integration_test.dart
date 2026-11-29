@@ -1,40 +1,17 @@
-import 'dart:convert';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyog_mobile/app/sahyog_app.dart';
-import 'package:sahyog_mobile/app/sahyog_controller.dart';
 import 'package:sahyog_mobile/core/api/api_client.dart';
 import 'package:sahyog_mobile/core/api/api_config.dart';
 import 'package:sahyog_mobile/core/api/api_session.dart';
-import 'package:sahyog_mobile/core/api/repositories/authentication_repository.dart';
 import 'package:sahyog_mobile/core/api/repositories/dashboard_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/demo_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/health_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/hospital_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/incident_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/location_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/reading_repository.dart';
-import 'package:sahyog_mobile/core/api/repositories/verification_repository.dart';
-
-class _StubHealthRepository extends HealthRepository {
-  _StubHealthRepository({this.healthy = true})
-    : super(config: ApiConfig.fromBaseUrl('https://backend.example.test/api/v1'));
-
-  final bool healthy;
-
-  @override
-  Future<BackendHealthStatus> check() async {
-    if (!healthy) {
-      throw Exception('Backend offline');
-    }
-    return const BackendHealthStatus(status: 'ok', service: 'sahyog-backend');
-  }
-}
 
 class _MockTransport implements ApiTransport {
-  final Map<String, ApiTransportResponse Function(String method, Uri uri, Object? body)>
-  handlers = {};
-  final List<String> calls = [];
+  final List<ApiTransportResponse> responses = [];
+  final requests = <Uri>[];
+  Completer<ApiTransportResponse>? pending;
 
   @override
   Future<ApiTransportResponse> send({
@@ -42,131 +19,200 @@ class _MockTransport implements ApiTransport {
     required Uri uri,
     required Map<String, String> headers,
     required List<int> bodyBytes,
-  }) async {
-    calls.add('$method ${uri.path}');
-    final handler = handlers[uri.path];
-    if (handler != null) {
-      Object? decoded;
-      if (bodyBytes.isNotEmpty) {
-        final raw = utf8.decode(bodyBytes);
-        try {
-          decoded = jsonDecode(raw);
-        } catch (_) {
-          decoded = raw;
-        }
-      }
-      return handler(method, uri, decoded);
-    }
-    return const ApiTransportResponse(statusCode: 200, body: '{}');
+  }) {
+    requests.add(uri);
+    if (pending != null) return pending!.future;
+    if (responses.isNotEmpty) return Future.value(responses.removeAt(0));
+    return Future.value(
+      const ApiTransportResponse(statusCode: 200, body: '{}'),
+    );
   }
 
   @override
   void close() {}
 }
 
+const _dashboardWithIncident = '''
+{"subject_user_id":"subject-123","monitoring_status":"INCIDENT_ACTIVE",
+"latest_reading":{"reading_id":"reading-1","heart_rate_bpm":86,
+"observed_at":"2026-11-28T10:00:00Z","source_kind":"SIMULATED"},
+"active_incident":"incident-456","incident_status":"PENDING_VERIFICATION",
+"latest_update_at":"2026-11-28T10:00:01Z"}
+''';
+
+const _dashboardWithoutOptionalData = '''
+{"subject_user_id":"subject-123","monitoring_status":"NORMAL",
+"latest_reading":null,"active_incident":null,"incident_status":null,
+"latest_update_at":null}
+''';
+
 void main() {
-  testWidgets(
-    'auto-provisions demo subject and renders flat backend overview & incidents',
-    (tester) async {
-      final transport = _MockTransport();
-      transport.handlers['/api/v1/auth/register'] = (_, _, _) =>
-          const ApiTransportResponse(
-            statusCode: 201,
-            body: '{"user_id":"subject-123","role":"SUBJECT"}',
-          );
-      transport.handlers['/api/v1/auth/token'] = (_, _, _) =>
-          const ApiTransportResponse(
-            statusCode: 200,
-            body: '{"access_token":"real-test-jwt","token_type":"bearer"}',
-          );
-      transport.handlers['/api/v1/dashboard/overview'] = (_, _, _) =>
-          const ApiTransportResponse(
-            statusCode: 200,
-            body:
-                '{"subject_user_id":"subject-123","monitoring_status":"INCIDENT_ACTIVE",'
-                '"latest_reading":{"reading_id":"reading-1","heart_rate_bpm":86,'
-                '"observed_at":"2026-11-28T10:00:00Z","source_kind":"SIMULATED"},'
-                '"active_incident":"incident-456","incident_status":"PENDING_VERIFICATION",'
-                '"latest_update_at":"2026-11-28T10:00:01Z"}',
-          );
-      transport.handlers['/api/v1/incidents'] = (_, _, _) =>
-          const ApiTransportResponse(
-            statusCode: 200,
-            body:
-                '[{"incident_id":"incident-456","subject_user_id":"subject-123",'
-                '"demo_run_id":"run-1","run_generation":1,'
-                '"status":"PENDING_VERIFICATION","created_at":"2026-11-28T10:00:00Z",'
-                '"updated_at":"2026-11-28T10:00:01Z","verification_deadline_at":null,"resolved_at":null}]',
-          );
+  late _MockTransport transport;
+  late ApiClient client;
+  late ApiSession session;
 
-      final client = ApiClient(
-        config: ApiConfig.fromBaseUrl('https://backend.example.test/api/v1'),
-        transport: transport,
-      );
-      final session = ApiSession();
-      final controller = SahyogController(
-        initialBaseUrl: 'https://backend.example.test/api/v1',
+  setUp(() {
+    transport = _MockTransport();
+    client = ApiClient(
+      config: ApiConfig.fromBaseUrl('https://backend.example.test/api/v1'),
+      transport: transport,
+      timeout: const Duration(minutes: 1),
+    );
+    session = ApiSession()..setAccessToken('in-memory-test-token');
+  });
+
+  Future<void> pumpIntegratedApp(WidgetTester tester) async {
+    await tester.pumpWidget(
+      SahyogApp(
         apiSession: session,
-        authRepository: AuthenticationRepository(client: client, session: session),
-        demoRepository: DemoRepository(client: client, session: session),
-        readingRepository: ReadingRepository(client: client, session: session),
-        incidentRepository: IncidentRepository(client: client, session: session),
-        verificationRepository: VerificationRepository(client: client, session: session),
-        dashboardRepository: DashboardRepository(client: client, session: session),
-        hospitalRepository: HospitalRepository(client: client, session: session),
-        locationRepository: LocationRepository(client: client, session: session),
-        healthRepository: _StubHealthRepository(healthy: true),
+        dashboardRepository: DashboardRepository(
+          client: client,
+          session: session,
+        ),
+      ),
+    );
+  }
+
+  Future<void> scrollToScenario(WidgetTester tester) async {
+    final scrollable = find.byType(Scrollable).first;
+    await tester.drag(scrollable, const Offset(0, 10000));
+    await tester.pumpAndSettle();
+    final scenario = find.text('Normal · NORMAL');
+    await tester.scrollUntilVisible(scenario, 280, scrollable: scrollable);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openDashboard(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Backend dashboard'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the backend dashboard fields from the flat response', (
+    tester,
+  ) async {
+    transport.responses.add(
+      const ApiTransportResponse(statusCode: 200, body: _dashboardWithIncident),
+    );
+    await pumpIntegratedApp(tester);
+    await tester.pumpAndSettle();
+    await openDashboard(tester);
+
+    expect(find.text('Backend dashboard response'), findsOneWidget);
+    expect(find.text('Subject ID: subject-123'), findsOneWidget);
+    expect(find.text('Monitoring status: INCIDENT_ACTIVE'), findsOneWidget);
+    expect(find.text('Latest reading: 86 bpm'), findsOneWidget);
+    expect(find.text('Reading source: SIMULATED'), findsOneWidget);
+    expect(find.text('Active incident: incident-456'), findsOneWidget);
+    expect(find.text('Incident status: PENDING_VERIFICATION'), findsOneWidget);
+    expect(transport.requests, hasLength(1));
+  });
+
+  testWidgets('handles nullable latest reading and incident fields safely', (
+    tester,
+  ) async {
+    transport.responses.add(
+      const ApiTransportResponse(
+        statusCode: 200,
+        body: _dashboardWithoutOptionalData,
+      ),
+    );
+    await pumpIntegratedApp(tester);
+    await tester.pumpAndSettle();
+    await openDashboard(tester);
+
+    expect(find.text('Latest reading: Unavailable'), findsOneWidget);
+    expect(
+      find.text('Active incident: None reported by backend'),
+      findsOneWidget,
+    );
+    expect(find.text('Incident status: Unavailable'), findsOneWidget);
+    expect(find.text('Latest update: Unavailable'), findsOneWidget);
+  });
+
+  testWidgets('shows loading while the dashboard request is pending', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 2400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    transport.pending = Completer<ApiTransportResponse>();
+    await pumpIntegratedApp(tester);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Backend dashboard'));
+    await tester.pump();
+
+    expect(find.text('Backend dashboard'), findsOneWidget);
+    expect(find.text('Loading the latest dashboard response…'), findsOneWidget);
+
+    transport.pending!.complete(
+      const ApiTransportResponse(statusCode: 200, body: _dashboardWithIncident),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Monitoring status: INCIDENT_ACTIVE'), findsOneWidget);
+  });
+
+  testWidgets('shows API error and retry reloads the dashboard', (
+    tester,
+  ) async {
+    transport.responses.addAll([
+      const ApiTransportResponse(
+        statusCode: 503,
+        body: '{"detail":"Dashboard service unavailable"}',
+      ),
+      const ApiTransportResponse(statusCode: 200, body: _dashboardWithIncident),
+    ]);
+    await pumpIntegratedApp(tester);
+    await tester.pumpAndSettle();
+    await openDashboard(tester);
+
+    expect(find.text('Dashboard unavailable'), findsOneWidget);
+    expect(find.text('Dashboard service unavailable'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monitoring status: INCIDENT_ACTIVE'), findsOneWidget);
+    expect(transport.requests, hasLength(2));
+  });
+
+  testWidgets(
+    'unauthenticated dashboard explains sign-in and sends no request',
+    (tester) async {
+      session.clear();
+      await pumpIntegratedApp(tester);
+      await tester.pumpAndSettle();
+      await openDashboard(tester);
+
+      expect(find.text('Sign-in required'), findsOneWidget);
+      expect(
+        find.text(
+          'Authenticate to load dashboard data. No protected API request was sent.',
+        ),
+        findsOneWidget,
       );
-
-      await tester.pumpWidget(SahyogApp(showSplash: false, controller: controller));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
-
-      expect(session.isAuthenticated, isTrue);
-      expect(find.text('Backend Connected'), findsOneWidget);
-      expect(find.text('86 bpm'), findsOneWidget);
-      expect(find.text('Incident Active'), findsOneWidget);
-      expect(find.text('1'), findsWidgets);
-      expect(transport.calls, contains('POST /api/v1/auth/register'));
-      expect(transport.calls, contains('POST /api/v1/auth/token'));
-      expect(transport.calls, contains('GET /api/v1/dashboard/overview'));
-      expect(transport.calls, contains('GET /api/v1/incidents'));
-
-      controller.dispose();
+      expect(transport.requests, isEmpty);
     },
   );
 
-  testWidgets('surfaces backend offline error and retry action cleanly', (
+  testWidgets('local preview data and scenario controls remain available', (
     tester,
   ) async {
-    final transport = _MockTransport();
-    final client = ApiClient(
-      config: ApiConfig.fromBaseUrl('https://backend.example.test/api/v1'),
-      transport: transport,
+    session.clear();
+    await pumpIntegratedApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('NOT LIVE DATA'), findsOneWidget);
+    expect(find.text('SAMPLE / DEMO DATA'), findsOneWidget);
+    await scrollToScenario(tester);
+    final scenario = find.text('Normal · NORMAL');
+    final scenarioCard = find
+        .ancestor(of: scenario, matching: find.byType(Card))
+        .first;
+    final playButton = find.descendant(
+      of: scenarioCard,
+      matching: find.widgetWithText(FilledButton, 'Play'),
     );
-    final session = ApiSession();
-    final controller = SahyogController(
-      initialBaseUrl: 'https://backend.example.test/api/v1',
-      apiSession: session,
-      authRepository: AuthenticationRepository(client: client, session: session),
-      demoRepository: DemoRepository(client: client, session: session),
-      readingRepository: ReadingRepository(client: client, session: session),
-      incidentRepository: IncidentRepository(client: client, session: session),
-      verificationRepository: VerificationRepository(client: client, session: session),
-      dashboardRepository: DashboardRepository(client: client, session: session),
-      hospitalRepository: HospitalRepository(client: client, session: session),
-      locationRepository: LocationRepository(client: client, session: session),
-      healthRepository: _StubHealthRepository(healthy: false),
-    );
-
-    await tester.pumpWidget(SahyogApp(showSplash: false, controller: controller));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-
-    expect(find.text('Backend Offline'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Unavailable'), findsOneWidget);
-
-    controller.dispose();
+    expect(playButton, findsOneWidget);
+    expect(tester.widget<FilledButton>(playButton).onPressed, isNotNull);
   });
 }

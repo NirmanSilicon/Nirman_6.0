@@ -1,402 +1,340 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/sahyog_controller.dart';
-import '../../../app/theme.dart';
-import '../../../shared/widgets/sahyog_brand.dart';
-import '../domain/sim_scenario.dart';
+import 'preview_session_controller.dart';
+import 'monitoring_reading_panel.dart';
 
 class MonitoringScreen extends StatelessWidget {
   const MonitoringScreen({super.key, required this.controller});
 
-  final SahyogController controller;
+  final PreviewSessionController controller;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final samples = controller.sessionSamples;
-        final latestSample = samples.isNotEmpty ? samples.last : null;
-        final overviewReading = controller.overview?.latestReading;
-        final displayBpm = latestSample?.hr ?? overviewReading?.heartRateBpm;
-        final pendingIncident = controller.activeVerificationIncident;
+        final activeScenario = controller.scenario;
+        final isRunning = controller.isRunning;
+        final isEnded = controller.isEnded;
 
-        return RefreshIndicator(
-          onRefresh: controller.refreshAll,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              // Simulated & Connectivity Banner
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          LivePulseDot(
-                            color: controller.isScenarioRunning
-                                ? SahyogColors.warning
-                                : SahyogColors.teal,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              controller.scenarioPhaseLabel,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          const StatusPill(
-                            label: 'SIMULATED DEMO DATA',
-                            foreground: SahyogColors.navy950,
-                            background: SahyogColors.cyanSoft,
-                            icon: Icons.sensors_off_outlined,
-                          ),
-                          StatusPill(
-                            label: controller.lastDetectionStatus ?? 'Detector Idle',
-                            foreground: controller.lastDetectionStatus == 'ANOMALY_DETECTED'
-                                ? SahyogColors.danger
-                                : SahyogColors.teal,
-                            background: controller.lastDetectionStatus == 'ANOMALY_DETECTED'
-                                ? SahyogColors.dangerSoft
-                                : SahyogColors.tealSoft,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'No physical smartwatch is connected. Readings are generated deterministically and evaluated exclusively by the backend Python detector.',
-                        style: TextStyle(fontSize: 12, color: SahyogColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // Active Verification Prompt if backend created PENDING_VERIFICATION
-              if (pendingIncident != null) ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: SahyogColors.warningSoft,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: SahyogColors.warning),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.health_and_safety_outlined, color: SahyogColors.warning),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Verification Requested — Are you okay?',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15.5,
-                                color: Color(0xFF78350F),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Incident ${pendingIncident.incidentId.substring(0, 8)}… is awaiting confirmation. Tap below to cancel escalation, or leave unanswered to test timeout escalation.',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF78350F)),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: controller.isVerifying
-                              ? null
-                              : () => controller.confirmIAmOk(pendingIncident.incidentId),
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: Text(
-                            controller.isVerifying
-                                ? 'Confirming with backend...'
-                                : 'I AM OK — Confirm Safety',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // Error banner
-              if (controller.scenarioError != null) ...[
-                Card(
-                  color: SahyogColors.dangerSoft,
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Text(
-                      controller.scenarioError!,
-                      style: const TextStyle(
-                        color: Color(0xFF7F1D1D),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // Latest Reading & Trend Chart
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Heart-Rate Telemetry',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                displayBpm != null
-                                    ? 'Latest: $displayBpm bpm · ${latestSample != null ? 'Session stream' : 'Backend overview'}'
-                                    : 'No readings returned yet',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: SahyogColors.inkMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (displayBpm != null)
-                            Text(
-                              '$displayBpm bpm',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: displayBpm >= 87
-                                    ? SahyogColors.danger
-                                    : SahyogColors.teal,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      HeartRateTrendChart(samples: samples),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Scenario Controls
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Demo Scenarios (Backend Pipeline)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                  if (controller.activeDemoRunId != null)
-                    TextButton.icon(
-                      onPressed: controller.resetCurrentScenario,
-                      icon: const Icon(Icons.refresh, size: 17),
-                      label: const Text('Reset'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              _ScenarioControlCard(
-                title: 'Normal Scenario',
-                wireLabel: 'NORMAL',
-                description:
-                    'Streams stable resting heart rate (~72 bpm). Backend detector produces 0 anomalies and 0 incidents.',
-                accent: SahyogColors.teal,
-                isRunning: controller.isScenarioRunning &&
-                    controller.activeScenario == SimScenario.normal,
-                disabled: controller.isScenarioRunning,
-                onStart: () => controller.runScenario(SimScenario.normal),
-              ),
-              const SizedBox(height: 10),
-              _ScenarioControlCard(
-                title: 'True Anomaly Scenario',
-                wireLabel: 'TRUE_ANOMALY',
-                description:
-                    'Streams sustained elevation (88+ bpm) -> Verification pending -> No-response timeout -> Backend escalation.',
-                accent: SahyogColors.danger,
-                isRunning: controller.isScenarioRunning &&
-                    controller.activeScenario == SimScenario.trueAnomaly,
-                disabled: controller.isScenarioRunning,
-                onStart: () => controller.runScenario(SimScenario.trueAnomaly),
-              ),
-              const SizedBox(height: 10),
-              _ScenarioControlCard(
-                title: 'False Alarm Scenario',
-                wireLabel: 'FALSE_ALARM',
-                description:
-                    'Streams sustained elevation -> Verification pending -> Tap "I AM OK" -> Backend resolves as false alarm.',
-                accent: SahyogColors.warning,
-                isRunning: controller.isScenarioRunning &&
-                    controller.activeScenario == SimScenario.falseAlarm,
-                disabled: controller.isScenarioRunning,
-                onStart: () => controller.runScenario(SimScenario.falseAlarm),
-              ),
-
-              const SizedBox(height: 18),
-
-              // Recent Readings Timeline
-              const Text(
-                'Recent Readings Timeline',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              if (samples.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'No simulated samples submitted yet in this session.',
-                      style: TextStyle(color: SahyogColors.inkMuted),
-                    ),
-                  ),
-                )
-              else
-                Card(
-                  child: Column(
-                    children: samples.reversed.take(8).map((sample) {
-                      final isElevated = sample.hr >= 87;
-                      return ListTile(
-                        dense: true,
-                        leading: Icon(
-                          Icons.favorite,
-                          size: 18,
-                          color: isElevated ? SahyogColors.warning : SahyogColors.teal,
-                        ),
-                        title: Text(
-                          '${sample.hr} bpm · SIMULATED',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          'Observed ${sample.ts.toIso8601String().substring(11, 19)} UTC',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        trailing: StatusPill(
-                          label: isElevated ? 'Elevated' : 'Baseline',
-                          foreground:
-                              isElevated ? SahyogColors.warning : SahyogColors.teal,
-                          background: isElevated
-                              ? SahyogColors.warningSoft
-                              : SahyogColors.tealSoft,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ScenarioControlCard extends StatelessWidget {
-  const _ScenarioControlCard({
-    required this.title,
-    required this.wireLabel,
-    required this.description,
-    required this.accent,
-    required this.isRunning,
-    required this.disabled,
-    required this.onStart,
-  });
-
-  final String title;
-  final String wireLabel;
-  final String description;
-  final Color accent;
-  final bool isRunning;
-  final bool disabled;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+        return ListView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
           children: [
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: SahyogColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          wireLabel,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: SahyogColors.inkMuted,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Good care starts with clarity.',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    description,
-                    style: const TextStyle(fontSize: 12.5, color: SahyogColors.inkMuted),
+                    'Local preview only · no sensor, simulator, or backend is connected.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: disabled ? null : onStart,
-              style: FilledButton.styleFrom(backgroundColor: accent),
-              child: Text(isRunning ? 'Running...' : 'Run'),
+            const SizedBox(height: 16),
+
+            // Sample reading banner clearly labeled NOT LIVE DATA
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          '72 bpm',
+                          style: theme.textTheme.headlineLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'NOT LIVE DATA',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onErrorContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'SAMPLE / DEMO DATA',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sample value only · not from a sensor, simulator, or backend.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+
+            // Reading Panel
+            MonitoringReadingPanel(
+              connectionState: ConnectionDisplayState.disconnected,
+              readingState: ReadingDisplayState.noReadings,
+            ),
+
+            const SizedBox(height: 16),
+
+            // Active / Idle preview status
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          'Preview Status',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (isRunning)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'PREVIEW RUNNING',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (isRunning && activeScenario != null) ...[
+                      Text(
+                        '${activeScenario.wireLabel} · ${activeScenario.title}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Running',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${controller.remainingSeconds}s remaining',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${controller.elapsedPercentage}% of local preview elapsed',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: controller.duration.inSeconds > 0
+                            ? (controller.duration.inSeconds -
+                                      controller.remainingSeconds) /
+                                  controller.duration.inSeconds
+                            : 0,
+                      ),
+                    ] else if (isEnded) ...[
+                      if (activeScenario != null)
+                        Text(
+                          '${activeScenario.wireLabel} · ${activeScenario.title}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Local preview timer ended',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.error,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Only the local preview timer ended. Monitoring and anomaly detection did not run, and no incident outcome was created.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        'No preview selected',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'IDLE',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.outline,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+
+                    if (controller.hasAnomalyAlert &&
+                        controller.anomalyAlertMessage != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: theme.colorScheme.error,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                controller.anomalyAlertMessage!,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onErrorContainer,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: (isRunning || isEnded)
+                          ? () => controller.reset()
+                          : null,
+                      child: const Text('Reset preview'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Scenario Cards
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Demo Scenarios',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            for (final scenario in DemoScenario.values)
+              Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${scenario.title} · ${scenario.wireLabel}',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '60-second fixed demonstration sequence.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (isEnded && activeScenario == scenario)
+                            FilledButton(
+                              onPressed: () => controller.replay(),
+                              child: const Text('Replay'),
+                            )
+                          else
+                            FilledButton(
+                              onPressed: isRunning
+                                  ? null
+                                  : () => controller.start(scenario),
+                              child: const Text('Play'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
