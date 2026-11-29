@@ -410,9 +410,6 @@ This project was collaboratively developed by:
 4. **Kashish** — [@kashish2312](https://github.com/kashish2312)
 5. **Samiksha** — [@Samik-sha](https://github.com/Samik-sha)
 
-**Project Repository:**  
-https://github.com/twinklee176/AGENTGUARD-5.0
-
 ---
 
 ## 📜 License
