@@ -133,7 +133,7 @@ class EndToEndPipelineTestCase(unittest.TestCase):
         self.assertEqual(tc_data["status"], "completed")
         self.assertEqual(tc_data["overall_status"], "completed")
         self.assertEqual(len(tc_data["successful_renditions"]), 3)
-        self.assertEqual(tc_data["skipped_renditions"], [])
+        self.assertEqual({s["rendition"] for s in tc_data["skipped_renditions"]}, {"1080p"})
         self.assertEqual(tc_data["failed_renditions"], [])
         self.assertGreaterEqual(tc_data["processing_duration"], 0.0)
 
@@ -181,8 +181,8 @@ class EndToEndPipelineTestCase(unittest.TestCase):
 
         self.assertEqual(tc_data["status"], "skipped")
         self.assertEqual(tc_data["successful_renditions"], [])
-        self.assertEqual(len(tc_data["skipped_renditions"]), 3)
-        self.assertEqual({s["rendition"] for s in tc_data["skipped_renditions"]}, {"360p", "480p", "720p"})
+        self.assertEqual(len(tc_data["skipped_renditions"]), 4)
+        self.assertEqual({s["rendition"] for s in tc_data["skipped_renditions"]}, {"360p", "480p", "720p", "1080p"})
 
         st_res = self.client.get(f"/api/videos/{video_id}/transcode/status")
         self.assertEqual(st_res.status_code, 200)

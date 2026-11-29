@@ -29,12 +29,12 @@ class RenditionProfile:
     """Configuration for a standardized video rendition quality tier.
 
     Attributes:
-        name: Rendition identifier (e.g. '360p', '480p', '720p').
-        target_height: Nominal target height in pixels (360, 480, 720).
-        max_width: Maximum permitted width in pixels (640, 854, 1280).
-        max_height: Maximum permitted height in pixels (360, 480, 720).
+        name: Rendition identifier (e.g. '360p', '480p', '720p', '1080p').
+        target_height: Nominal target height in pixels (360, 480, 720, 1080).
+        max_width: Maximum permitted width in pixels (640, 854, 1280, 1920).
+        max_height: Maximum permitted height in pixels (360, 480, 720, 1080).
         crf: Constant Rate Factor for x264 (lower = higher quality, 0-51).
-        audio_bitrate: Target AAC audio bitrate (e.g. '96k', '128k').
+        audio_bitrate: Target AAC audio bitrate (e.g. '96k', '128k', '192k').
         video_bitrate_max: Optional VBV maxrate limit.
         bufsize: Optional VBV buffer size.
     """
@@ -53,6 +53,7 @@ class RenditionProfile:
 # - 360p (max 640x360): CRF 26, audio 96k. Efficient baseline for bandwidth-constrained streaming.
 # - 480p (max 854x480): CRF 24, audio 128k. Standard definition balance between fidelity and size.
 # - 720p (max 1280x720): CRF 22, audio 128k. High-definition tier preserving sharp detail.
+# - 1080p (max 1920x1080): CRF 20, audio 192k. Full-HD tier for high-bandwidth playback.
 DEFAULT_RENDITION_PROFILES: List[RenditionProfile] = [
     RenditionProfile(
         name="360p",
@@ -77,6 +78,14 @@ DEFAULT_RENDITION_PROFILES: List[RenditionProfile] = [
         max_height=720,
         crf=22,
         audio_bitrate="128k",
+    ),
+    RenditionProfile(
+        name="1080p",
+        target_height=1080,
+        max_width=1920,
+        max_height=1080,
+        crf=20,
+        audio_bitrate="192k",
     ),
 ]
 

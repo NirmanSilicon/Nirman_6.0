@@ -81,8 +81,17 @@ def _resolve_playlist_entry(playlist_dir: Path, raw_uri: str, playlist_path: Pat
     return resolved
 
 
-def _parse_master_m3u8_variants(playlist_path: Path) -> List[Path]:
-    """Return variant media playlist paths from an HLS master playlist, highest quality first."""
+def _rendition_sort_key(height: int, bandwidth: int = 0, max_height: int = 720) -> Tuple[int, int, int]:
+    """Rank renditions preferring the highest quality at or below max_height (default 720p)."""
+    if 0 < height <= max_height:
+        return (0, -height, -bandwidth)
+    if height == 0:
+        return (1, 0, -bandwidth)
+    return (2, height, -bandwidth)
+
+
+def _parse_master_m3u8_variants(playlist_path: Path, max_height: int = 720) -> List[Path]:
+    """Return variant media playlist paths from an HLS master playlist, preferring <= max_height."""
     playlist_dir = playlist_path.parent.resolve()
     lines = playlist_path.read_text(encoding="utf-8", errors="ignore").splitlines()
     variants: List[Tuple[int, int, Path]] = []
@@ -109,7 +118,7 @@ def _parse_master_m3u8_variants(playlist_path: Path) -> List[Path]:
             pending_height = 0
             pending_bw = 0
 
-    variants.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    variants.sort(key=lambda item: _rendition_sort_key(item[0], item[1], max_height=max_height))
     return [item[2] for item in variants]
 
 
@@ -180,26 +189,27 @@ class ContentAnalyzer:
         return self.get_video_processed_dir(video_id) / self.config.metadata_filename
 
     def _discover_playlists_in_dir(self, directory: Path) -> Optional[List[SegmentInput]]:
-        """Discover segments from master or variant .m3u8 playlists, preferring highest quality."""
+        """Discover segments from master or variant .m3u8 playlists, capped at max_analysis_height."""
+        max_h = self.config.max_analysis_height
         top_playlists = sorted(
             directory.glob("*.m3u8"),
-            key=lambda p: (-_resolution_hint(p, directory), p.name),
+            key=lambda p: (*_rendition_sort_key(_resolution_hint(p, directory), max_height=max_h), p.name),
         )
         nested_playlists = sorted(
             (p for p in directory.rglob("*.m3u8") if p not in top_playlists),
-            key=lambda p: (-_resolution_hint(p, directory), str(p)),
+            key=lambda p: (*_rendition_sort_key(_resolution_hint(p, directory), max_height=max_h), str(p)),
         )
 
         for candidate_group in (top_playlists, nested_playlists):
-            # 1. Prefer master playlists so we select highest resolution/bandwidth variant
+            # 1. Prefer master playlists so we select highest variant <= max_analysis_height
             for playlist in candidate_group:
-                variants = _parse_master_m3u8_variants(playlist)
+                variants = _parse_master_m3u8_variants(playlist, max_height=max_h)
                 for variant in variants:
                     parsed = _parse_m3u8_segments_with_offsets(variant)
                     if parsed:
                         return self._build_segment_inputs(parsed)
 
-            # 2. Fall back to direct media playlists ordered by resolution hint descending
+            # 2. Fall back to direct media playlists ordered by max_analysis_height preference
             for playlist in candidate_group:
                 parsed = _parse_m3u8_segments_with_offsets(playlist)
                 if parsed:
@@ -232,12 +242,13 @@ class ContentAnalyzer:
             if from_playlist:
                 return from_playlist
 
-        # 2. Fallback to scanning segment files directly (prefer primary format & highest rendition dir)
+        # 2. Fallback to scanning segment files directly (prefer highest rendition <= max_analysis_height)
+        max_h = self.config.max_analysis_height
         raw_files: List[Path] = []
         for directory in existing_dirs:
             candidate_dirs = [directory] + sorted(
                 (sub for sub in directory.iterdir() if sub.is_dir()),
-                key=lambda sub: (-_resolution_hint(sub, directory), sub.name),
+                key=lambda sub: (*_rendition_sort_key(_resolution_hint(sub, directory), max_height=max_h), sub.name),
             )
             for cand_dir in candidate_dirs:
                 for ext in ("*.ts", "*.m4s", "*.mp4"):

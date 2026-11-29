@@ -205,7 +205,7 @@ export default function App() {
           const uploaded = await uploadVideo(file);
           videoId = uploaded.video_id;
 
-          setSetupStage("Transcoding renditions (360p/480p/720p)...");
+          setSetupStage("Transcoding renditions (360p/480p/720p/1080p)...");
           await transcodeVideo(videoId);
 
           setSetupStage("Packaging HLS playlists...");
@@ -382,7 +382,7 @@ export default function App() {
                         </div>
                       </div>
                     )}
-                    <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-imdb-silver"><CircleHelp size={14} className="mt-0.5 shrink-0" />Starting an experiment uploads the video once, transcodes 360p/480p/720p renditions, packages HLS, and analyzes segment complexity.</p>
+                    <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-imdb-silver"><CircleHelp size={14} className="mt-0.5 shrink-0" />Starting an experiment uploads the video once, transcodes 360p/480p/720p/1080p renditions, packages HLS, and analyzes segment complexity.</p>
                   </div>
                 </Panel>
 

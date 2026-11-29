@@ -52,7 +52,7 @@ async def upload_video(
     "/{video_id}/transcode",
     response_model=TranscodingResponse,
     summary="Transcode uploaded video into multi-resolution renditions",
-    description="Transcode an uploaded video into standardized quality renditions (360p, 480p, 720p) using H.264/AAC.",
+    description="Transcode an uploaded video into standardized quality renditions (360p, 480p, 720p, 1080p) using H.264/AAC.",
 )
 def transcode_video(
     video_id: str,

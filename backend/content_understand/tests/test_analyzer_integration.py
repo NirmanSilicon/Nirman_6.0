@@ -190,6 +190,46 @@ class AnalyzerIntegrationTests(unittest.TestCase):
         self.assertEqual(len(discovered), 3)
         self.assertTrue(all("720p" in str(seg.file_path) for seg in discovered))
 
+    def test_content_understanding_caps_selection_at_720p_when_1080p_present(self) -> None:
+        vid_dir = self.storage_dir / "processed" / "uhd_capped"
+        create_sample_educational_segments(vid_dir / "360p", sample_kind="lecture_slides", duration_sec=2.0)
+        create_sample_educational_segments(vid_dir / "720p", sample_kind="coding_tutorial", duration_sec=2.0)
+        create_sample_educational_segments(vid_dir / "1080p", sample_kind="animated_explainer", duration_sec=2.0)
+
+        master = vid_dir / "master.m3u8"
+        master.write_text(
+            "\n".join(
+                [
+                    "#EXTM3U",
+                    "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360",
+                    "360p/playlist.m3u8",
+                    "#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720",
+                    "720p/playlist.m3u8",
+                    "#EXT-X-STREAM-INF:BANDWIDTH=5500000,RESOLUTION=1920x1080",
+                    "1080p/playlist.m3u8",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+        discovered_master = self.analyzer.discover_segments("uhd_capped")
+        self.assertEqual(len(discovered_master), 3)
+        self.assertTrue(all("720p" in str(seg.file_path) for seg in discovered_master))
+
+        # Verify directory fallback also caps at 720p when master.m3u8 is removed
+        master.unlink()
+        discovered_dir = self.analyzer.discover_segments("uhd_capped")
+        self.assertEqual(len(discovered_dir), 3)
+        self.assertTrue(all("720p" in str(seg.file_path) for seg in discovered_dir))
+
+        # Verify fallback to 1080p only if no rendition <= 720p exists
+        only_1080_dir = self.storage_dir / "processed" / "only_1080p"
+        create_sample_educational_segments(only_1080_dir / "1080p", sample_kind="animated_explainer", duration_sec=2.0)
+        discovered_1080 = self.analyzer.discover_segments("only_1080p")
+        self.assertEqual(len(discovered_1080), 3)
+        self.assertTrue(all("1080p" in str(seg.file_path) for seg in discovered_1080))
+
 
 if __name__ == "__main__":
     unittest.main()

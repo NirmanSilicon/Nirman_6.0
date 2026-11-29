@@ -294,16 +294,20 @@ class VideoTranscodingTestCase(unittest.TestCase):
         self.assertIn("360p", successful)
         self.assertNotIn("480p", successful)
         self.assertNotIn("720p", successful)
+        self.assertNotIn("1080p", successful)
 
         skipped = {s["rendition"]: s["reason"] for s in data["skipped_renditions"]}
         self.assertIn("480p", skipped)
         self.assertIn("720p", skipped)
+        self.assertIn("1080p", skipped)
         self.assertIn("prohibited", skipped["480p"].lower())
         self.assertIn("prohibited", skipped["720p"].lower())
+        self.assertIn("prohibited", skipped["1080p"].lower())
 
         # Verify omitted rendition directories were not created
         self.assertFalse((self.processed_path / video_id / "480p").exists())
         self.assertFalse((self.processed_path / video_id / "720p").exists())
+        self.assertFalse((self.processed_path / video_id / "1080p").exists())
 
     def test_06_portrait_video_handling(self):
         """6. Verify portrait videos (e.g. 720x1280) scale with correct even dimensions."""
@@ -462,14 +466,22 @@ class VideoTranscodingTestCase(unittest.TestCase):
         p_360 = DEFAULT_RENDITION_PROFILES[0]
         p_480 = DEFAULT_RENDITION_PROFILES[1]
         p_720 = DEFAULT_RENDITION_PROFILES[2]
+        p_1080 = DEFAULT_RENDITION_PROFILES[3]
 
-        # 16:9 1080p source -> produces all 3
+        # 16:9 1080p source -> produces all 4
         dims, err = calculate_rendition_dimensions(1920, 1080, p_360)
         self.assertEqual(dims, (640, 360))
         dims, err = calculate_rendition_dimensions(1920, 1080, p_480)
         self.assertEqual(dims, (854, 480))
         dims, err = calculate_rendition_dimensions(1920, 1080, p_720)
         self.assertEqual(dims, (1280, 720))
+        dims, err = calculate_rendition_dimensions(1920, 1080, p_1080)
+        self.assertEqual(dims, (1920, 1080))
+
+        # 720p source cannot upscale to 1080p
+        dims, err = calculate_rendition_dimensions(1280, 720, p_1080)
+        self.assertIsNone(dims)
+        self.assertIn("upscaling prohibited", err.lower())
 
         # 4:3 1440x1080 source -> preserves 4:3
         dims, err = calculate_rendition_dimensions(1440, 1080, p_720)

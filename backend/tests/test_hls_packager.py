@@ -244,12 +244,13 @@ class HLSPackagingTestCase(unittest.TestCase):
 
         self.assertEqual(data["status"], "completed")
         self.assertEqual([r["rendition"] for r in data["renditions"]], ["360p"])
-        self.assertEqual({s["rendition"] for s in data["skipped_renditions"]}, {"480p", "720p"})
+        self.assertEqual({s["rendition"] for s in data["skipped_renditions"]}, {"480p", "720p", "1080p"})
 
         master_text = (self.processed_path / video_id / "hls" / "master.m3u8").read_text(encoding="utf-8")
         self.assertIn("360p/playlist.m3u8", master_text)
         self.assertNotIn("480p/playlist.m3u8", master_text)
         self.assertNotIn("720p/playlist.m3u8", master_text)
+        self.assertNotIn("1080p/playlist.m3u8", master_text)
 
     def test_04_partial_hls_failure_excludes_failed_rendition(self):
         """4. Verify corrupted 480p MP4 fails independently while 360p & 720p still package."""

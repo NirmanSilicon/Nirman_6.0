@@ -271,6 +271,61 @@ class IntegratedDecisionsAPITestCase(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(len(res.json()["decisions"]), 1)
 
+    def test_07_1080p_ladder_with_720p_content_understanding_cap(self):
+        """7. 1080p upload produces 360p/480p/720p/1080p HLS while Content Understanding analyzes max 720p."""
+        if not self.ffmpeg_bin:
+            self.skipTest("FFmpeg unavailable.")
+
+        fixture_1080 = self.temp_path / "fixture_1080p.mp4"
+        subprocess.run(
+            [
+                self.ffmpeg_bin, "-nostdin", "-v", "error",
+                "-f", "lavfi", "-i", "testsrc=duration=5:size=1920x1080:rate=24",
+                "-f", "lavfi", "-i", "sine=frequency=880:duration=5",
+                "-c:v", "libx264", "-preset", "ultrafast",
+                "-c:a", "aac", "-t", "5",
+                str(fixture_1080), "-y",
+            ],
+            check=True,
+            timeout=30,
+        )
+
+        up = self.client.post(
+            "/api/videos/upload",
+            files={"file": ("lecture_1080p.mp4", io.BytesIO(fixture_1080.read_bytes()), "video/mp4")},
+        )
+        self.assertEqual(up.status_code, 200, up.text)
+        vid = up.json()["video_id"]
+
+        tc = self.client.post(f"/api/videos/{vid}/transcode")
+        self.assertEqual(tc.status_code, 200, tc.text)
+        self.assertEqual(
+            {r["rendition"] for r in tc.json()["successful_renditions"]},
+            {"360p", "480p", "720p", "1080p"},
+        )
+
+        hls = self.client.post(f"/api/videos/{vid}/hls")
+        self.assertEqual(hls.status_code, 200, hls.text)
+        self.assertEqual(
+            {r["rendition"] for r in hls.json()["renditions"]},
+            {"360p", "480p", "720p", "1080p"},
+        )
+
+        an = self.client.post(f"/analysis/analyze/{vid}")
+        self.assertEqual(an.status_code, 200, an.text)
+
+        dec = self.client.post(
+            f"/api/videos/{vid}/decisions",
+            json={
+                "network": {"throughput_estimate_kbps": 8000.0, "safety_margin": 0.8},
+                "player": {"buffer_s": 12.0, "min_buffer_s": 5.0, "max_buffer_s": 30.0},
+                "viewer": {"mode": "quality_first"},
+            },
+        )
+        self.assertEqual(dec.status_code, 200, dec.text)
+        rendition_ids = {r["id"] for r in dec.json()["adapted_segments"][0]["renditions"]}
+        self.assertEqual(rendition_ids, {"360p", "480p", "720p", "1080p"})
+
 
 if __name__ == "__main__":
     unittest.main()

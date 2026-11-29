@@ -79,6 +79,7 @@ class AnalysisConfig(BaseModel):
     diagram_complexity_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
 
     # Pipeline resource limits
+    max_analysis_height: int = Field(default=720, ge=144, le=4320)
     max_segments: int = Field(default=500, ge=1)
     analysis_timeout_sec: float = Field(default=600.0, gt=0.0)
 
