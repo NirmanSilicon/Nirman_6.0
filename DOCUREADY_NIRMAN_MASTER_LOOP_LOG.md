@@ -70,3 +70,7 @@
 ## Loop 7 & 8 — 2026-11-29T08:17–08:22 IST (Release Qualification & PR Reconciliation)
 - **Loop 7 (`858a9ab`):** Desktop `tsc --noEmit` `0` errors, Vite build pass (`760ms`), `npm test` `59 passed, 0 failed, 0 skipped`, `npm run package` pass; `0` secrets in `git grep`; `C-LIC-01` (`pymupdf==2.1` AGPLv3) `BLOCKED`; clean-VM Windows & upgrade `NOT RUN`; corpus `DOC_EXT_01_MOSPI_NADA_GUIDE.pdf` (5×) & `screenshots/` `UNVERIFIED`.
 - **Loop 8:** Verified fork PR #7 (`Smarak` → `algoryxz`, `DRAFT`, `MERGEABLE`) and organizer PR #115 (`integration/final-release-stabilization` → `NirmanSilicon:algoryxz`, `DRAFT`, `MERGEABLE`, `fbeaf29`); documented post-PR-#7 upstream reconciliation path without force-push or premature merge.
+
+## Loops 9–10 — 2026-11-29T08:23–08:26 IST (Final Release Closure & Submission Synchronization)
+- **Loop 9:** Verified `858a9ab` ↔ `256b27e` identical application-code tree (docs-only diff); reused `858a9ab` full Python (`1,182/1,182` pass); executed fresh `npm ci` (`241` packages, `0` vulnerabilities, `25s`), `tsc --noEmit` (`0` errors), Vite build, `npm test` (`59/59` pass), and `npm run package` (`PASS`); recorded Windows clean-VM (`NOT RUN`), upgrade (`NOT APPLICABLE`), `C-LIC-01` (`BLOCKED`), corpus (`UNVERIFIED`), Deeptiman A7 (`BLOCKED` / `IN PROGRESS`).
+- **Loop 10:** Verified PR #7 (`DRAFT`, `MERGEABLE`) and upstream PR #115 (`DRAFT`, `MERGEABLE`, `fbeaf29` on `NirmanSilicon/Nirman_6.0:algoryxz` `06c65b4`); added Loop 9–10 reports and pushed to `origin/Smarak`.
