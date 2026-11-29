@@ -357,25 +357,21 @@ const seedDemoData = async () => {
       { key: 'SEED-RFID-D3-3', w: 'W-104', uid: '4A100104', dev: dev1, z: zoneF, st: 'SUCCESS', minsAgo: 4320 + 150 },
     ];
 
-    for (const s of demoRfidScans) {
-      const ts = new Date(now.getTime() - s.minsAgo * 60 * 1000);
-      const wDoc = s.w ? workersByCode[s.w] : null;
-      await RfidLog.findOneAndUpdate(
-        { idempotencyKey: s.key },
-        {
-          $set: {
-            idempotencyKey: s.key,
-            deviceId: s.dev._id,
-            deviceCode: s.dev.deviceCode,
-            zoneId: s.z._id,
-            rfidUid: s.uid,
-            workerId: wDoc ? wDoc._id : null,
-            scanStatus: s.st,
-            occurredAt: ts,
-          },
-        },
-        { new: true, upsert: true }
-      );
+    const existingRfidCount = await RfidLog.countDocuments();
+    if (existingRfidCount < 15) {
+      for (const s of demoRfidScans) {
+        const ts = new Date(now.getTime() - s.minsAgo * 60 * 1000);
+        const wDoc = s.w ? workersByCode[s.w] : null;
+        await RfidLog.create({
+          deviceId: s.dev._id,
+          deviceCode: s.dev.deviceCode,
+          zoneId: s.z._id,
+          rfidUid: s.uid,
+          workerId: wDoc ? wDoc._id : null,
+          scanStatus: s.st,
+          occurredAt: ts,
+        });
+      }
     }
 
     // 8. Seed Rich AI Camera Detections (for #rec-videos & #live)
