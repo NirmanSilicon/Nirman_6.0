@@ -11,6 +11,8 @@ os.environ["DEMO_TODAY"] = "2026-12-01"
 os.environ["OLLAMA_URL"] = "http://127.0.0.1:9"  # nothing listens here: tests use the templates
 os.environ["ORCHESTRATOR_URL"] = "http://orchestrator.invalid"
 os.environ["QUARANTINE_DIR"] = f"{_tmp}/quarantine"
+os.environ["LIVE_SIGNALS"] = "false"  # tests never touch the internet
+os.environ["FEED_REFRESH_MINUTES"] = "0"
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "orchestrator"))

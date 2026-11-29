@@ -288,8 +288,9 @@ class OutboundLog(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-
-# --- Finance & Accounting models ---------------------------------------------------
+# --- Finance ledgers (revenue invoices and expenses) --------------------------------
+# Same tables as the team's Finance module, plus `import_id` so every figure traces back
+# to the file it was imported from (provenance, OPS-5).
 
 class RevenueTransaction(Base):
     __tablename__ = "revenue_transaction"
@@ -308,6 +309,7 @@ class RevenueTransaction(Base):
     payment_status: Mapped[str] = mapped_column(String(20), default="Paid")
     payment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    import_id: Mapped[int | None] = mapped_column(ForeignKey("import_record.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -317,7 +319,7 @@ class ExpenseRecord(Base):
     expense_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     date: Mapped[date] = mapped_column(Date)
     category: Mapped[str] = mapped_column(String(80))
-    classification: Mapped[str] = mapped_column(String(20))
+    classification: Mapped[str] = mapped_column(String(20))  # COGS | Operating
     vendor_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
     vendor_name: Mapped[str] = mapped_column(String(160))
     description: Mapped[str] = mapped_column(String(255))
@@ -326,4 +328,5 @@ class ExpenseRecord(Base):
     payment_status: Mapped[str] = mapped_column(String(20), default="Paid")
     payment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    import_id: Mapped[int | None] = mapped_column(ForeignKey("import_record.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

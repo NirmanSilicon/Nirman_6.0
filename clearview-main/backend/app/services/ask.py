@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .. import models as m
 from ..config import today as today_fn
-from . import engine, llm
+from . import engine, finance, llm
 from . import twin as tw
 from .fmt import day, inr, qty
 from .impact import analyse_material
@@ -349,8 +349,14 @@ def _overview_facts(db: Session, t: tw.Twin, today: date, lang: str) -> tuple[li
     lines.append(f"Open orders: {len(open_orders)}, worth {inr(sum(o.value or 0 for o in open_orders))} in total")
     if f.get("cash_for_purchases") is not None:
         lines.append(f"Cash the owner said is available for urgent purchases: {inr(f['cash_for_purchases'])}")
-    lines.append("ClearView has NO data on profit, debt, bank balance, sales trends or long-term finances, "
-                 "so it cannot judge whether the business will survive or grow long term")
+    fin = finance.summary_lines(db)
+    lines += fin
+    if fin:
+        lines.append("ClearView has this year's invoices and expenses only. It has NO data on loans, debt, bank balance "
+                     "or earlier years, so it cannot promise whether the business will survive long term")
+    else:
+        lines.append("ClearView has NO data on profit, debt, bank balance, sales trends or long-term finances, "
+                     "so it cannot judge whether the business will survive or grow long term")
     if lang == "hi":
         tmpl = (f"आज की स्थिति: {len(open_orders)} खुले ऑर्डर, कुल {inr(sum(o.value or 0 for o in open_orders), 'hi')}। "
                 + (f"जोखिम: {', '.join(short_names)} समय से पहले खत्म हो सकता है। " if short_names else "अभी किसी माल की कमी का जोखिम नहीं है। ")
@@ -360,7 +366,12 @@ def _overview_facts(db: Session, t: tw.Twin, today: date, lang: str) -> tuple[li
                 + (f"The one risk right now: {', '.join(short_names)} may run out before your orders are done. " if short_names
                    else "No material is at risk of running out right now. ")
                 + (f"{len(ok_names)} other materials are covered. " if ok_names else "")
-                + "I don't have your profit, debt or bank figures, so I can't judge the long-term picture.")
+                + ("I don't have your loans, debt or bank balance, so I can't judge the long-term picture." if fin else
+                   "I don't have your profit, debt or bank figures, so I can't judge the long-term picture."))
+    if fin:
+        d = finance.dashboard(db)["actual"]
+        tmpl += (f" This year so far: turnover {inr(d['annualTurnover'], lang)}, estimated net profit {inr(d['netProfit'], lang)}."
+                 if lang != "hi" else f" इस साल अब तक: टर्नओवर {inr(d['annualTurnover'], 'hi')}, अनुमानित शुद्ध लाभ {inr(d['netProfit'], 'hi')}।")
     if short_names:
         lines.insert(0, f"MOST IMPORTANT TODAY: {', '.join(short_names)} may run out before current orders are done")
     else:

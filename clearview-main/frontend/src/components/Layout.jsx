@@ -1,4 +1,4 @@
-import { Building2, CircleHelp, Cpu, IndianRupee, LayoutDashboard, LogOut, MessageSquareText, Newspaper, Scale, Settings as Cog, ShieldCheck, Workflow } from 'lucide-react'
+import { Building2, CircleHelp, CloudSun, Cpu, IndianRupee, LayoutDashboard, LogOut, MessageSquareText, Newspaper, Scale, Settings as Cog, ShieldCheck, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { api } from '../api.js'
@@ -7,13 +7,9 @@ import { useT } from '../i18n.jsx'
 import { Drawer } from './ui.jsx'
 
 const CRUMBS = {
-  '/today': ['group_home', 'nav_today'],
-  '/operations': ['group_ops', 'nav_operations'],
-  '/finance': ['group_ops', 'nav_finance'],
-  '/setup': ['group_ops', 'nav_setup'],
-  '/ask': ['group_advice', 'nav_ask'],
-  '/decisions': ['group_advice', 'nav_decisions'],
-  '/settings': ['group_workspace', 'nav_settings'],
+  '/today': ['group_home', 'nav_today'], '/operations': ['group_ops', 'nav_operations'], '/finance': ['group_ops', 'nav_finance'], '/setup': ['group_ops', 'nav_setup'],
+  '/signals': ['group_home', 'nav_signals'],
+  '/ask': ['group_advice', 'nav_ask'], '/decisions': ['group_advice', 'nav_decisions'], '/settings': ['group_workspace', 'nav_settings'],
 }
 
 export default function Layout({ children, onSignout }) {
@@ -58,6 +54,7 @@ export default function Layout({ children, onSignout }) {
         <div className="nav-group">
           <div className="nav-label">{t('group_home')}</div>
           {item('/today', <LayoutDashboard size={17} />, 'nav_today', alerts)}
+          {item('/signals', <CloudSun size={17} />, 'nav_signals')}
         </div>
         <div className="nav-group">
           <div className="nav-label">{t('group_ops')}</div>

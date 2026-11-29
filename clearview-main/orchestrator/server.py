@@ -13,7 +13,11 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import hashlib
+
 from fastapi import FastAPI
+
+import live
 from pydantic import BaseModel, Field
 
 DATA = Path(os.environ.get("SCOUT_DATA", Path(__file__).parent / "data" / "scout_output.json"))
@@ -108,7 +112,11 @@ def build_snapshot() -> dict:
             "synthetic": True,
         })
 
-    version = f"{today:%Y%m%d}-{slot}"
+    # Live signals (Open-Meteo + RSS): real, unscripted, the same for everyone.
+    live_items = live.feed_items()
+    items += live_items
+    digest = hashlib.sha1(",".join(sorted(i["event_id"] for i in items)).encode()).hexdigest()[:6]
+    version = f"{today:%Y%m%d}-{slot}-{digest}"
     types = sorted({i["event_type"] for i in items})
     return {
         "feed_version": version,
@@ -121,10 +129,19 @@ def build_snapshot() -> dict:
             "items_published": len(items),
             "held_back": held_back,
             "freshness_window_days": FRESHNESS_DAYS,
-            "mode": "cached demo feed",
-            "synthetic": True,
+            "mode": "cached demo feed + live signals" if live.ENABLED else "cached demo feed",
+            "synthetic": not live_items,           # True only when every item is from the scripted demo feed
+            "demo_items_synthetic": True,
+            "live_items": len(live_items),
+            "live_sources": live.STATE.sources,
         },
     }
+
+
+@app.get("/signals")
+def signals():
+    """Live weather for the fixed hub list and corroborated headlines. No business data in or out."""
+    return live.snapshot()
 
 
 @app.get("/health")

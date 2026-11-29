@@ -90,6 +90,7 @@ cp .env.example .env        # Windows PowerShell: copy .env.example .env
 | `OLLAMA_MODEL` | `llama3.2:3b` | You want a different local AI model |
 | `OLLAMA_URL` | the `ollama` container | You already run Ollama on the computer (see [Faster AI](#faster-ai-a-gpu-or-an-ollama-already-on-the-computer)) |
 | `LLM_HINDI` | `false` | You want the AI to write Hindi. Pair it with a stronger model such as `qwen2.5:7b`. |
+| `LIVE_SIGNALS` | `true` | Set `false` for an offline demo (no live weather or headlines) |
 | `DEMO_TODAY` | today's date | You want fixed demo dates, e.g. `2026-12-01` for rehearsals |
 | `SESSION_TIMEOUT_MINUTES` | `30` | You want a longer or shorter auto sign-out |
 | `POSTGRES_PASSWORD` | `clearview-local` | Set it before the first start; changing it later needs a reset |
@@ -122,11 +123,13 @@ Each computer starts with an empty workspace, and you create the passcode the fi
 1. **Welcome screen:** pick English or हिंदी and set a passcode of 8 or more characters. Write it down: the only way to reset it is to wipe the data (see [Day-to-day use](#day-to-day-use)).
 2. **My business:** answer the onboarding questions, or click **Use the demo business** to load the synthetic Shakti Polypack company in a few seconds.
 3. To show the import screens instead, click **Download the demo workbook**, then drag the file back into the drop area. Walk through column mapping, the units choice (the *Incoming POs* sheet is in tonnes), the three rejected rows and the preview, then click **Save**.
-4. **Today:** one priority alert. HDPE stock lasts 18 days instead of 30, production could stop for 7 days, and ₹8.4 lakh of orders are at risk. Click **Show how sure we are** for the sources and labels.
+4. **Today:** one priority alert. HDPE stock lasts 18 days instead of 30, production could stop for 7 days, and ₹10.8 lakh of orders are at risk. Click **Show how sure we are** for the sources and labels.
 5. **See details and decide:** open **See the calculation**, compare the four options, and accept one with a reason. A draft purchase request appears; ClearView never sends anything.
 6. **Operations:** click the four stages, then any row, to see its source file and what depends on it.
 7. **Ask ClearView:** try *How long will HDPE last?*, *What happens if I do nothing?* and *Gujarat Polychem says they will shut down in six months*.
-8. **Decisions** and **Settings & privacy:** decision history, the suggested preference, the feed status and the privacy explanation.
+8. **Finance & P&L:** turnover, margins and estimated profit from the demo invoices and expenses. **Reset Demo Data** restores the demo ledgers.
+9. **News & weather:** live weather where the suppliers and factory are, and today's headlines. This page needs internet; if a source is down it says so.
+10. **Decisions** and **Settings & privacy:** decision history, the suggested preference, the feed status and the privacy explanation.
 
 To run the demo again from a clean start, use **Settings & privacy → Delete workspace** (type `DELETE`), then set a new passcode.
 
@@ -229,6 +232,7 @@ All 23 tests should pass. They cover the calculation formulas, including the SRS
 | Downloads fail with timeouts or TLS errors | Office or college network blocks Docker Hub | Use another network (a phone hotspot works) for the first start |
 | `git clone` asks for a password and fails | Private repo; GitHub does not accept account passwords here | Sign in through the browser prompt, or use a personal access token |
 | Wrong passcode, locked out | Passcode forgotten | Wipe business data (see [Day-to-day use](#day-to-day-use)) and set a new passcode |
+| **News & weather** says sources are not reachable | No internet, or a news site is down | Check the connection; the rest of ClearView works offline. Set `LIVE_SIGNALS=false` for an offline demo |
 | Demo dates look a day off | Computer clock or time zone is wrong | Fix the system clock, or set `DEMO_TODAY` in `.env` |
 
 Still stuck? Run `docker compose ps` and `docker compose logs --tail 50 api`, and send both outputs to the team.

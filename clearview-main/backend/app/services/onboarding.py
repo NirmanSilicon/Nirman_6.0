@@ -242,6 +242,8 @@ def records_status(db: Session) -> dict:
         "orders": db.scalar(select(m.CustomerOrder.id).limit(1)) is not None,
         "production_plan": db.scalar(select(m.ProductionPlan.id).limit(1)) is not None,
         "incoming": db.scalar(select(m.IncomingDelivery.id).limit(1)) is not None,
+        "revenue": db.scalar(select(m.RevenueTransaction.id).limit(1)) is not None,
+        "expenses": db.scalar(select(m.ExpenseRecord.id).limit(1)) is not None,
     }
     return present
 
@@ -283,7 +285,7 @@ def state(db: Session, lang: str) -> dict:
         items.append({"key": it["key"], "required": it["required"], "status": status,
                       "value": f.value if f else None, "display": display_value(it["key"], f.value if f else None, lang)})
     recs = records_status(db)
-    for cat in ["inventory", "suppliers", "quotes", "bom", "orders", "production_plan", "incoming"]:
+    for cat in ["inventory", "suppliers", "quotes", "bom", "orders", "production_plan", "incoming", "revenue", "expenses"]:
         items.append({"key": f"records:{cat}", "required": cat in REQUIRED_RECORD_CATEGORIES,
                       "status": "confirmed" if recs[cat] else "missing", "value": None, "display": ""})
 

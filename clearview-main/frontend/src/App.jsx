@@ -10,6 +10,7 @@ import Today from './pages/Today.jsx'
 import ImpactPage from './pages/Impact.jsx'
 import Operations from './pages/Operations.jsx'
 import Finance from './pages/Finance.jsx'
+import Signals from './pages/Signals.jsx'
 import Ask from './pages/Ask.jsx'
 import Decisions from './pages/Decisions.jsx'
 import Settings from './pages/Settings.jsx'
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/impact/:id" element={<ImpactPage />} />
         <Route path="/operations" element={<Operations />} />
         <Route path="/finance" element={<Finance />} />
+        <Route path="/signals" element={<Signals />} />
         <Route path="/ask" element={<Ask />} />
         <Route path="/decisions" element={<Decisions />} />
         <Route path="/settings" element={<Settings />} />

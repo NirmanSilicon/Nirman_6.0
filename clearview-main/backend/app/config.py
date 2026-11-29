@@ -18,6 +18,7 @@ class Settings:
     # Small local models write weak Hindi; Hindi uses fixed wording unless this is turned on.
     llm_hindi: bool = (_env("LLM_HINDI", "false") or "").lower() in ("1", "true", "yes")
     llm_timeout: float = float(_env("LLM_TIMEOUT_SECONDS", "90"))
+    feed_refresh_minutes: float = float(_env("FEED_REFRESH_MINUTES", "15"))
     session_minutes: int = int(_env("SESSION_TIMEOUT_MINUTES", "30"))
     demo_today: str | None = _env("DEMO_TODAY")  # YYYY-MM-DD, optional
     upload_max_mb: int = int(_env("UPLOAD_MAX_MB", "10"))

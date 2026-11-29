@@ -86,7 +86,27 @@ def match_item(item: dict, t: tw.Twin, f: dict) -> dict:
             res["materials"] = sorted(hits)
             res["reasons"] = [{"code": "uses_material", "value": t.materials[c].canonical} for c in hits]
 
-    if kind == "logistics_delay" or item.get("event_type") == "weather":
+    if kind in ("news_notice", "weather_notice"):
+        # Live headlines and non-freight weather: they can inform, never quantify, so at most a notice.
+        mats = expand_materials(item.get("affected_materials", []))
+        hits = sorted(c for c, mat in t.materials.items() if mat.canonical in mats)
+        if hits:
+            res["reasons"] += [{"code": "uses_material", "value": t.materials[c].canonical} for c in hits]
+        sectors = {s.lower() for s in item.get("sectors", [])} & _business_sectors(f)
+        if sectors:
+            res["reasons"].append({"code": "your_sector", "value": sorted(sectors)[0]})
+        for scode, sup in t.suppliers.items():
+            places = norm_place(sup.city) | norm_place(sup.state)
+            if places & geo:
+                res["reasons"].append({"code": "supplier_in_area", "supplier": scode, "name": sup.name,
+                                       "place": ", ".join(sorted(places & geo))})
+        loc = f.get("location") or {}
+        if geo & (norm_place(loc.get("city")) | norm_place(loc.get("state"))):
+            res["reasons"].append({"code": "your_location"})
+        res["status"] = "notice" if res["reasons"] else "no_link"
+        return res
+
+    if kind == "logistics_delay":
         for scode, sup in t.suppliers.items():
             places = norm_place(sup.city) | norm_place(sup.state)
             if places & geo:

@@ -73,8 +73,8 @@ def sheets(today: date) -> dict[str, list[list]]:
             ["Product Code", "Product", "Sold Per", "Rate per Unit (Rs)", "Material Code", "Qty per Unit"],
             ["P-HB100", "HDPE Pharma Bottle 100 ml", "1000 pcs", 2400, "HDPE-01", 12],
             ["P-HB100", "HDPE Pharma Bottle 100 ml", "1000 pcs", 2400, "MB-W", 0.3],
-            ["P-JC5L", "HDPE Jerry Can 5 L", "1000 pcs", 20000, "HDPE-01", 250],
-            ["P-JC5L", "HDPE Jerry Can 5 L", "1000 pcs", 20000, "MB-W", 2],
+            ["P-JC5L", "HDPE Jerry Can 5 L", "1000 pcs", 40000, "HDPE-01", 250],
+            ["P-JC5L", "HDPE Jerry Can 5 L", "1000 pcs", 40000, "MB-W", 2],
             ["P-FP1K", "Laminated Food Pouch 1 kg", "1000 pcs", 4500, "LDPE-01", 6],
             ["P-FP1K", "Laminated Food Pouch 1 kg", "1000 pcs", 4500, "INK-01", 0.4],
             ["P-FP1K", "Laminated Food Pouch 1 kg", "1000 pcs", 4500, "ADH-01", 0.5],
@@ -84,8 +84,8 @@ def sheets(today: date) -> dict[str, list[list]]:
         "Sales Orders": [
             ["SO No", "Customer", "Segment", "Product Code", "Qty (1000 pcs)", "Delivery Due", "Order Value (Rs)", "Status"],
             ["SO-2411", "PharmaCare Labs", "Pharma", "P-HB100", 250, T(8), 600000, "Open"],
-            ["SO-2412", "Coastal Agro Chemicals", "FMCG", "P-JC5L", 14, T(14), 280000, "Open"],
-            ["SO-2413", "Utkal Edible Oils", "Food", "P-JC5L", 12, T(19), 240000, "Open"],
+            ["SO-2412", "Coastal Agro Chemicals", "FMCG", "P-JC5L", 14, T(14), 560000, "Open"],
+            ["SO-2413", "Utkal Edible Oils", "Food", "P-JC5L", 12, T(19), 480000, "Open"],
             ["SO-2420", "MediLife Pharma", "Pharma", "P-HB100", 250, T(25), 600000, "Open"],
             ["SO-2415", "FreshDairy Foods", "Food", "P-FP1K", 120, T(12), 540000, "Open"],
             ["SO-2419", "SnackWell Foods", "Food", "P-FP1K", 150, T(20), 675000, "Open"],
@@ -113,10 +113,74 @@ def sheets(today: date) -> dict[str, list[list]]:
     }
 
 
-def workbook_bytes(today: date) -> bytes:
+def _months_back(today: date, k: int, day: int) -> date:
+    """`day` of the month that is `k` months before today's month, never after today."""
+    y, mth = today.year, today.month - k
+    while mth <= 0:
+        y, mth = y - 1, mth + 12
+    d = date(y, mth, min(day, 28))
+    return min(d, today - timedelta(days=1)) if k == 0 else d
+
+
+def finance_sheets(today: date) -> dict[str, list[list]]:
+    """The team's demo ledger (Shakti Polypack), dated in the months up to today.
+
+    Invoices are paid about two weeks after billing; the latest one is still unpaid,
+    which shows up as a receivable."""
+    M = lambda k, d: _months_back(today, k, d)  # noqa: E731
+    paid = lambda k, d, after: min(M(k, d) + timedelta(days=after), today)  # noqa: E731
+    inv = [
+        # (months back, day, invoice, customer, product, description, qty, rate, discount, notes)
+        (7, 18, "INV-001", "PharmaCare Labs", "P-HB100", "HDPE Pharma Bottle 100 ml (100k pcs)", 100, 2400, 0, "Delivered against PO-PC-441"),
+        (6, 12, "INV-002", "Coastal Agro Chemicals", "P-JC5L", "HDPE Jerry Can 5 L (15k pcs)", 15, 40000, 12000, "Prompt payment discount 2%"),
+        (5, 25, "INV-003", "Utkal Edible Oils", "P-JC5L", "HDPE Jerry Can 5 L (20k pcs)", 20, 40000, 16000, "Direct dispatch to Paradeep depot"),
+        (4, 19, "INV-004", "MediLife Pharma", "P-HB100", "HDPE Pharma Bottle 100 ml (150k pcs)", 150, 2400, 0, "Repeat pharma grade order"),
+        (3, 14, "INV-005", "FreshDairy Foods", "P-FP1K", "Laminated Food Pouch 1 kg (100k pcs)", 100, 4500, 9000, "High barrier pouches for dairy"),
+        (2, 22, "INV-006", "SnackWell Foods", "P-FP1K", "Laminated Food Pouch 1 kg (120k pcs)", 120, 4500, 10800, "Pre-festive retail batch"),
+        (1, 18, "INV-007", "HomeKart Retail", "P-PC500", "PP Container 500 ml (100k pcs)", 100, 5200, 10400, "FMCG containers dispatch"),
+        (0, 10, "INV-008", "HomeKart Retail", "P-CAP28", "PP Cap 28 mm (1500k pcs)", 1500, 600, 6000, "High volume cap run"),
+    ]
+    sales = [["Invoice No", "Invoice Date", "Customer", "Product Code", "Description", "Qty (1000 pcs)",
+              "Rate per Unit (Rs)", "Gross Amount (Rs)", "Discount (Rs)", "Net Amount (Rs)", "GST (Rs)",
+              "Payment Status", "Payment Date", "Remarks"]]
+    for i, (k, d, no, cust, prod, desc, q, rate, disc, note) in enumerate(inv):
+        gross = q * rate
+        net = gross - disc
+        last = i == len(inv) - 1
+        sales.append([no, M(k, d), cust, prod, desc, q, rate, gross, disc, net, round(net * 0.18),
+                      "Pending" if last else "Paid", None if last else paid(k, d, 14), note])
+
+    exp = [
+        # (months back, day, id, category, type, vendor code, vendor, description, amount, gst, notes)
+        (7, 5, "EXP-001", "Raw Materials", "COGS", "SUP-01", "Gujarat Polychem Traders", "HDPE Resin Blow Moulding Grade (10 MT)", 1120000, 201600, "Raw material purchase"),
+        (7, 10, "EXP-002", "Direct Labour", "COGS", None, "Plant Payroll", "Blow moulding line operators and helpers", 120000, 0, "Wages for 14 shop-floor staff"),
+        (7, 12, "EXP-003", "Electricity", "Operating", None, "State power utility (HT tariff)", "Industrial high-tension power bill", 68000, 0, "Grid electricity, Jagatpur plant"),
+        (6, 8, "EXP-004", "Raw Materials", "COGS", "SUP-05", "Vizag Petro Supplies", "PP Homopolymer Injection Grade (5 MT)", 520000, 93600, "Advance purchase for HomeKart run"),
+        (6, 15, "EXP-005", "Factory Rent", "Operating", None, "Jagatpur Industrial Estate", "Factory shed lease rental", 45000, 8100, "Monthly lease"),
+        (5, 10, "EXP-006", "Direct Labour", "COGS", None, "Plant Payroll", "Extrusion and pouching operators", 125000, 0, "Wages including overtime"),
+        (4, 4, "EXP-007", "Packaging", "COGS", "SUP-PKG", "Coastal Corrugators", "Corrugated boxes, strapping tape, shrink film", 86000, 15480, "Packing consumables"),
+        (4, 15, "EXP-008", "Maintenance", "Operating", "SUP-MNT", "Jagatpur Engineering Works", "Blow moulding Line 1 overhaul", 52000, 9360, "Preventive maintenance"),
+        (3, 10, "EXP-009", "Freight", "Operating", "LOG-01", "Express Cargo Carriers", "Outbound freight to Cuttack and Bhubaneswar", 95000, 4750, "Customer deliveries"),
+        (2, 5, "EXP-010", "Raw Materials", "COGS", "SUP-04", "Kalinga Colour & Chem", "White masterbatch (350 kg) and flexo inks (200 kg)", 90000, 16200, "Additives"),
+        (2, 12, "EXP-011", "Electricity", "Operating", None, "State power utility (HT tariff)", "Industrial high-tension power bill", 74000, 0, "Peak load for festive build"),
+        (1, 15, "EXP-012", "Admin", "Operating", None, "Office Administration", "Compliance, software and audit fees", 42000, 0, "Pollution board and inspectorate fees"),
+    ]
+    expenses = [["Voucher No", "Date", "Expense Head", "Type", "Vendor Code", "Paid To", "Narration",
+                 "Amount (Rs)", "GST (Rs)", "Payment Status", "Paid On", "Remarks"]]
+    for (k, d, eid, cat, typ, vcode, vendor, desc, amt, gst, note) in exp:
+        expenses.append([eid, M(k, d), cat, typ, vcode, vendor, desc, amt, gst, "Paid", paid(k, d, 15), note])
+    # One bad row to show validation: "Capex" is neither COGS nor Operating.
+    expenses.append(["EXP-013", M(1, 20), "Machinery", "Capex", None, "Toolroom Supplies", "New mould set", 210000, 37800, "Paid", M(1, 25), "Not an expense type ClearView knows"])
+    return {"Sales Invoices": sales, "Expenses": expenses}
+
+
+def workbook_bytes(today: date, include: tuple[str, ...] | None = None) -> bytes:
     wb = Workbook()
     wb.remove(wb.active)
-    for name, rows in sheets(today).items():
+    all_sheets = {**sheets(today), **finance_sheets(today)}
+    for name, rows in all_sheets.items():
+        if include and name not in include:
+            continue
         ws = wb.create_sheet(name)
         for row in rows:
             ws.append(row)

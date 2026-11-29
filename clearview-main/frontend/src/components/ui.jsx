@@ -29,7 +29,7 @@ export function Label({ kind }) {
 
 export function Verification({ status }) {
   const { t } = useT()
-  const map = { confirmed: 'confirmed', corroborated: 'corroborated', stale: 'stale', unverified: 'unverified', contradicted: 'unverified' }
+  const map = { confirmed: 'confirmed', corroborated: 'corroborated', forecast: 'forecast', stale: 'stale', unverified: 'unverified', contradicted: 'unverified' }
   return <span className={`label-tag ${map[status] || 'stale'}`}>{t(`vs_${status}`)}</span>
 }
 

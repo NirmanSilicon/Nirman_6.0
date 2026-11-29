@@ -50,6 +50,14 @@ def fetch_feed(since_version: str | None) -> dict:
         return r.json()
 
 
+def fetch_signals() -> dict:
+    """Live weather and headlines from the Orchestrator. Same request for every business: no parameters."""
+    with httpx.Client(timeout=20.0) as client:
+        r = client.get(f"{settings.orchestrator_url}/signals")
+        r.raise_for_status()
+        return r.json()
+
+
 def propose_targeted_search(db: Session, purpose: str, fields: dict) -> m.OutboundLog:
     clean = _check_payload(fields)
     row = m.OutboundLog(purpose=purpose, fields=clean, status="proposed")

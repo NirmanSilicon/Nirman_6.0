@@ -24,11 +24,14 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # Stands in for the team-run server that publishes the shared, cached news feed.
+  # Stands in for the team-run server that publishes the shared feed: the cached demo story
+  # plus live Open-Meteo weather and RSS headlines (the same for every business).
   orchestrator:
     build: ./orchestrator
     environment:
       DEMO_TODAY: ${DEMO_TODAY:-}
+      LIVE_SIGNALS: ${LIVE_SIGNALS:-true}
+      LIVE_REFRESH_MINUTES: ${LIVE_REFRESH_MINUTES:-15}
     restart: unless-stopped
 
   ollama:

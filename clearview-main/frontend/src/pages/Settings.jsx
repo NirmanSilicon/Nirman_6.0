@@ -75,7 +75,7 @@ export default function Settings() {
             <div style={{ gridColumn: 'span 3' }}><div className="muted">{t('coverage')}</div>
               {cov.event_types.join(', ')} · {cov.region} · {cov.sources.join(', ')}
               <div className="tiny muted mt-1">{t('held_back', { n: (cov.held_back?.unverified || 0) + (cov.held_back?.contradicted || 0) + (cov.held_back?.withdrawn || 0) })}
-                {cov.synthetic ? ` · ${t('synthetic_feed')}` : ''}</div></div>
+                {cov.synthetic ? ` · ${t('synthetic_feed')}` : cov.demo_items_synthetic ? ` · ${t('synthetic_feed_mixed')}` : ''}</div></div>
           </div>
         ) : <div className="small muted mt-2">{t('feed_none')}</div>}
 

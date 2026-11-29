@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 const en = {
   // Navigation
-  nav_today: 'Today', nav_operations: 'Operations', nav_finance: 'Finance & P&L', nav_ask: 'Ask ClearView', nav_decisions: 'Decisions',
+  nav_today: 'Today', nav_operations: 'Operations', nav_finance: 'Finance & P&L', nav_signals: 'News & weather', nav_ask: 'Ask ClearView', nav_decisions: 'Decisions',
   nav_setup: 'My business', nav_settings: 'Settings & privacy',
   group_home: 'Home', group_ops: 'Your business', group_advice: 'Advice', group_workspace: 'Workspace',
   privacy_pill: 'Your business data stays on this computer.',
@@ -34,7 +34,9 @@ const en = {
 
   // Categories and fields
   cat_inventory: 'Stock', cat_suppliers: 'Suppliers', cat_quotes: 'Rate quotes', cat_bom: 'Product recipes (BOM)',
-  cat_orders: 'Sales orders', cat_production_plan: 'Production plan', cat_incoming: 'Incoming purchase orders',
+  cat_orders: 'Sales orders', cat_production_plan: 'Production plan', cat_incoming: 'Incoming purchase orders', cat_revenue: 'Sales invoices', cat_expenses: 'Expenses',
+  f_invoice_no: 'Invoice no.', f_date: 'Date', f_description: 'Description', f_unit_price: 'Rate per unit', f_gross_amount: 'Gross amount', f_discount: 'Discount', f_net_amount: 'Net amount', f_gst_collected: 'GST collected', f_payment_status: 'Payment status', f_payment_date: 'Payment date', f_notes: 'Notes', f_expense_id: 'Voucher no.', f_classification: 'COGS or operating', f_vendor_code: 'Vendor code', f_vendor_name: 'Paid to', f_amount: 'Amount', f_gst_paid: 'GST paid',
+  e_bad_classification: 'must be COGS or Operating',
   f_material_code: 'Material code', f_material_name: 'Material name', f_category: 'Type', f_unit: 'Unit', f_quantity: 'Quantity',
   f_site: 'Warehouse', f_as_of: 'Stock date', f_supplier_code: 'Supplier code', f_supplier_name: 'Supplier name', f_city: 'City',
   f_state: 'State', f_lead_time_days: 'Delivery time (days)', f_materials: 'Materials supplied', f_price: 'Price', f_moq: 'Minimum order',
@@ -179,7 +181,7 @@ const en = {
   feed_offline: "Couldn't reach the news feed. Using the last news downloaded.", synthetic_feed: 'Demo feed: all news items are synthetic.',
   sec_signin: 'Signed in', sec_signin_failed: 'Wrong passcode entered', sec_import_staged: 'File received', sec_import_committed: 'Records saved',
   sec_import_rejected: 'File refused', sec_workspace_created: 'Workspace created', sec_passcode_changed: 'Passcode changed',
-  sec_decision_recorded: 'Decision recorded', sec_outbound_targeted_query: 'Outside search', sec_workspace_exported: 'Data downloaded',
+  sec_decision_recorded: 'Decision recorded', sec_outbound_targeted_query: 'Outside search', sec_workspace_exported: 'Data downloaded', sec_finance_entry: 'Finance entry changed',
 
   // Help
   help_title: 'Using ClearView', help_1: 'Today shows the one thing that most needs your attention, then the rest.',
@@ -187,11 +189,26 @@ const en = {
   help_3: 'Labels tell you how sure we are: Confirmed record, Forecast, Assumption, Unverified.',
   help_4: 'ClearView never buys, pays or sends anything. You decide, and it records your decision.',
   help_5: 'Ask ClearView anything about your stock, suppliers, orders and news, in English or Hindi.',
+
+  // News & weather (live signals)
+  sig_title: 'News & weather', sig_sub: "Live weather for India's main industrial hubs and today's business headlines. Everyone gets the same data; matching to your business happens on this computer.",
+  sig_offline: 'Could not reach the live news and weather service. Showing nothing rather than old data.',
+  sig_weather_mine: 'Weather where your suppliers and factory are', sig_source_meteo: 'Open-Meteo forecast',
+  sig_no_hubs: 'None of the tracked hubs is near your suppliers or factory.', sig_show_hubs: 'Show {n} other industrial hubs', sig_hide_hubs: 'Hide other hubs',
+  sig_weather_rule: 'Warning levels follow IMD rainfall categories: heavy 64.5 mm, very heavy 115.6 mm, extremely heavy 204.5 mm in a day; gale gusts 62 km/h; heat wave 45°C. A warning near a supplier can delay its deliveries.',
+  sig_news: 'Business headlines', sig_for_you: 'For you', sig_no_news_mine: 'No headline today mentions your materials, suppliers or places.', sig_no_news: 'No headlines fetched.',
+  sig_news_rule: 'Confirmed = official source. Corroborated = two or more different publishers. Unverified = one publisher only: shown for awareness, never used for alerts.',
+  sig_sources: 'Live sources ({ok} of {n} working)', sig_items: '{n} items', sig_failed: 'not reachable',
+  sig_privacy: 'ClearView fetches the same weather and headlines for every business. Nothing about your business is sent to get them.',
+  sig_place: 'Place', sig_r_uses_material: 'Mentions {value}', sig_r_your_sector: 'Your sector', sig_r_feedstock: 'Affects resin feedstock', sig_r_your_places: 'Near {value}',
+  sig_t_weather: 'Weather', sig_t_logistics: 'Logistics', sig_t_policy: 'Policy', sig_t_price: 'Prices', sig_t_msme: 'Industry',
+  lvl_normal: 'Normal', lvl_heavy_rain: 'Heavy rain', lvl_very_heavy_rain: 'Very heavy rain', lvl_extremely_heavy_rain: 'Extreme rain', lvl_gale: 'Gale', lvl_heat_wave: 'Heat wave',
+  vs_forecast: 'Forecast', synthetic_feed_mixed: 'Demo story items are synthetic; live items come from Open-Meteo and news sites.',
   close: 'Close',
 }
 
 const hi = {
-  nav_today: 'आज', nav_operations: 'संचालन', nav_ask: 'ClearView से पूछें', nav_decisions: 'फ़ैसले',
+  nav_today: 'आज', nav_operations: 'संचालन', nav_finance: 'वित्त व लाभ-हानि', nav_signals: 'खबरें व मौसम', nav_ask: 'ClearView से पूछें', nav_decisions: 'फ़ैसले',
   nav_setup: 'मेरा व्यवसाय', nav_settings: 'सेटिंग्स व गोपनीयता',
   group_home: 'होम', group_ops: 'आपका व्यवसाय', group_advice: 'सलाह', group_workspace: 'वर्कस्पेस',
   privacy_pill: 'आपके व्यवसाय का डेटा इसी कंप्यूटर पर रहता है।',
@@ -220,7 +237,9 @@ const hi = {
   required: 'ज़रूरी', optional: 'वैकल्पिक', choose_several: 'एक या ज़्यादा चुनें, फिर भेजें।',
 
   cat_inventory: 'स्टॉक', cat_suppliers: 'सप्लायर', cat_quotes: 'रेट कोटेशन', cat_bom: 'उत्पाद की सामग्री (BOM)',
-  cat_orders: 'बिक्री ऑर्डर', cat_production_plan: 'उत्पादन योजना', cat_incoming: 'आने वाले खरीद ऑर्डर',
+  cat_orders: 'बिक्री ऑर्डर', cat_production_plan: 'उत्पादन योजना', cat_incoming: 'आने वाले खरीद ऑर्डर', cat_revenue: 'बिक्री बिल', cat_expenses: 'खर्च',
+  f_invoice_no: 'बिल नं.', f_date: 'तारीख़', f_description: 'विवरण', f_unit_price: 'प्रति इकाई दर', f_gross_amount: 'कुल राशि', f_discount: 'छूट', f_net_amount: 'शुद्ध राशि', f_gst_collected: 'वसूला GST', f_payment_status: 'भुगतान स्थिति', f_payment_date: 'भुगतान तारीख़', f_notes: 'टिप्पणी', f_expense_id: 'वाउचर नं.', f_classification: 'COGS या परिचालन', f_vendor_code: 'विक्रेता कोड', f_vendor_name: 'किसे दिया', f_amount: 'राशि', f_gst_paid: 'दिया GST',
+  e_bad_classification: 'COGS या Operating होना चाहिए',
   f_material_code: 'माल कोड', f_material_name: 'माल का नाम', f_category: 'प्रकार', f_unit: 'इकाई', f_quantity: 'मात्रा',
   f_site: 'गोदाम', f_as_of: 'स्टॉक की तारीख़', f_supplier_code: 'सप्लायर कोड', f_supplier_name: 'सप्लायर का नाम', f_city: 'शहर',
   f_state: 'राज्य', f_lead_time_days: 'डिलीवरी समय (दिन)', f_materials: 'दिया जाने वाला माल', f_price: 'दाम', f_moq: 'न्यूनतम ऑर्डर',
@@ -358,13 +377,27 @@ const hi = {
   feed_offline: 'खबर फ़ीड तक नहीं पहुँच सके। पिछली डाउनलोड की गई खबरें इस्तेमाल हो रही हैं।', synthetic_feed: 'डेमो फ़ीड: सभी खबरें काल्पनिक हैं।',
   sec_signin: 'साइन इन', sec_signin_failed: 'गलत पासकोड डाला गया', sec_import_staged: 'फ़ाइल मिली', sec_import_committed: 'रिकॉर्ड सेव हुए',
   sec_import_rejected: 'फ़ाइल अस्वीकार', sec_workspace_created: 'वर्कस्पेस बना', sec_passcode_changed: 'पासकोड बदला',
-  sec_decision_recorded: 'फ़ैसला दर्ज', sec_outbound_targeted_query: 'बाहरी खोज', sec_workspace_exported: 'डेटा डाउनलोड',
+  sec_decision_recorded: 'फ़ैसला दर्ज', sec_outbound_targeted_query: 'बाहरी खोज', sec_workspace_exported: 'डेटा डाउनलोड', sec_finance_entry: 'वित्त प्रविष्टि बदली',
 
   help_title: 'ClearView का इस्तेमाल', help_1: '"आज" पर सबसे पहले वह बात दिखती है जिस पर सबसे ज़्यादा ध्यान चाहिए, फिर बाकी।',
   help_2: 'हर संख्या आपके अपने रिकॉर्ड और तय फ़ॉर्मूलों से आती है। जाँचने के लिए "हिसाब देखें" पर क्लिक करें।',
   help_3: 'लेबल बताते हैं कि हम कितने पक्के हैं: पुष्ट रिकॉर्ड, अनुमान, मान्यता, अपुष्ट।',
   help_4: 'ClearView कभी कुछ नहीं खरीदता, भुगतान नहीं करता और कुछ नहीं भेजता। फ़ैसला आप करते हैं, वह सिर्फ़ उसे दर्ज करता है।',
   help_5: 'अपने स्टॉक, सप्लायर, ऑर्डर और खबरों के बारे में अंग्रेज़ी या हिंदी में कुछ भी पूछें।',
+
+  sig_title: 'खबरें व मौसम', sig_sub: 'भारत के मुख्य औद्योगिक केंद्रों का ताज़ा मौसम और आज की कारोबारी खबरें। सबको एक जैसा डेटा मिलता है; आपके व्यवसाय से मिलान इसी कंप्यूटर पर होता है।',
+  sig_offline: 'लाइव खबर और मौसम सेवा से संपर्क नहीं हो सका। पुराना डेटा दिखाने के बजाय कुछ नहीं दिखा रहे।',
+  sig_weather_mine: 'आपके सप्लायरों और फ़ैक्टरी वाली जगहों का मौसम', sig_source_meteo: 'Open-Meteo पूर्वानुमान',
+  sig_no_hubs: 'कोई भी केंद्र आपके सप्लायरों या फ़ैक्टरी के पास नहीं है।', sig_show_hubs: '{n} अन्य औद्योगिक केंद्र दिखाएँ', sig_hide_hubs: 'अन्य केंद्र छिपाएँ',
+  sig_weather_rule: 'चेतावनी स्तर IMD के वर्षा मानकों पर: भारी 64.5 मिमी, बहुत भारी 115.6 मिमी, अत्यधिक भारी 204.5 मिमी प्रतिदिन; तेज़ हवा 62 किमी/घंटा; लू 45°C। सप्लायर के पास चेतावनी से डिलीवरी में देरी हो सकती है।',
+  sig_news: 'कारोबारी खबरें', sig_for_you: 'आपके लिए', sig_no_news_mine: 'आज की किसी खबर में आपका माल, सप्लायर या जगह नहीं है।', sig_no_news: 'कोई खबर नहीं मिली।',
+  sig_news_rule: 'पुष्ट = आधिकारिक स्रोत। कई स्रोतों से = दो या ज़्यादा अलग प्रकाशक। अपुष्ट = सिर्फ़ एक प्रकाशक: जानकारी के लिए, अलर्ट के लिए कभी नहीं।',
+  sig_sources: 'लाइव स्रोत ({n} में से {ok} चालू)', sig_items: '{n} खबरें', sig_failed: 'पहुँच नहीं',
+  sig_privacy: 'ClearView हर व्यवसाय के लिए एक जैसा मौसम और खबरें लाता है। इन्हें लाने के लिए आपके व्यवसाय की कोई जानकारी नहीं भेजी जाती।',
+  sig_place: 'जगह', sig_r_uses_material: '{value} का ज़िक्र', sig_r_your_sector: 'आपका क्षेत्र', sig_r_feedstock: 'कच्चे माल की लागत पर असर', sig_r_your_places: '{value} के पास',
+  sig_t_weather: 'मौसम', sig_t_logistics: 'परिवहन', sig_t_policy: 'नीति', sig_t_price: 'दाम', sig_t_msme: 'उद्योग',
+  lvl_normal: 'सामान्य', lvl_heavy_rain: 'भारी बारिश', lvl_very_heavy_rain: 'बहुत भारी बारिश', lvl_extremely_heavy_rain: 'अत्यधिक बारिश', lvl_gale: 'तेज़ हवा', lvl_heat_wave: 'लू',
+  vs_forecast: 'पूर्वानुमान', synthetic_feed_mixed: 'डेमो कहानी की खबरें काल्पनिक हैं; लाइव खबरें Open-Meteo और समाचार साइटों से आती हैं।',
   close: 'बंद करें',
 }
 

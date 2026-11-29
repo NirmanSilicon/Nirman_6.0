@@ -29,7 +29,7 @@ def test_demo_alert_numbers(demo):
     assert p["stock_cover_days"] == 18
     assert p["stockout_date"] == "2026-12-19"
     assert p["shortfall_days"] == 7
-    assert p["order_value_exposed"] == 840000
+    assert p["order_value_exposed"] == 1080000
     assert p["extra_cost_buying_later"] == 45500
     assert p["baseline_cover_days"] == 30
     assert {e["event_id"] for e in p["events"]} == {"EV-WX-GJ-01", "EV-PR-PE-01"}  # rain + price batched (IMP-7)
@@ -56,7 +56,7 @@ def test_options_are_from_quotes_only(demo):
     assert opts["split"]["total_cost"] == 2000 * 114 + 1500 * 116
     # The flooded regular supplier is never offered as an alternative.
     assert all(s["code"] != "SUP-01" for o in opts.values() for s in o["suppliers"])
-    assert opts["do_nothing"]["consequences"]["order_value_exposed"] == 840000
+    assert opts["do_nothing"]["consequences"]["order_value_exposed"] == 1080000
     assert imp["data"]["recommended"] == "split"
     assert imp["data"]["provisional"] is False
 
@@ -150,7 +150,7 @@ def _ask(c, text):
 
 def test_ask_stock_uses_engine_numbers(demo):
     answer, events = _ask(demo, "How long will HDPE last?")
-    assert "18 days" in answer and "₹8.4 lakh" in answer
+    assert "18 days" in answer and "₹10.8 lakh" in answer
     assert events[0]["card"]["stock_cover_days"] == 18
 
 

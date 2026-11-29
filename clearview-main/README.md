@@ -29,13 +29,15 @@ The first start downloads the local AI model (`llama3.2:3b`, about 2 GB) in the 
 
 1. Choose English or हिंदी and set a passcode (at least 8 characters).
 2. **My business**: answer the onboarding questions, or click **Use the demo business**. To show the import screens, click **Download the demo workbook**, then drop it back in. You'll see column mapping, units (one sheet is in tonnes), three rejected rows and the preview before saving.
-3. **Today**: one priority alert. Flooding in south Gujarat delays the HDPE delivery, and a polyethylene price rise is coming. HDPE stock lasts 18 days instead of 30, production could stop for 7 days, and ₹8.4 lakh of orders are at risk.
+3. **Today**: one priority alert. Flooding in south Gujarat delays the HDPE delivery, and a polyethylene price rise is coming. HDPE stock lasts 18 days instead of 30, production could stop for 7 days, and ₹10.8 lakh of orders are at risk.
 4. Click **Show how sure we are** to see the evidence, sources and verification labels.
 5. **See details and decide**: open the calculation, compare the four options (do nothing, buy now, split between suppliers, wait and review), then accept one with a reason. A draft purchase request appears; ClearView never sends it.
 6. **Operations**: Supply chain → Warehouse → Production → Orders, with risk markers. Click any row to see its source and what depends on it.
 7. **Ask ClearView**: try "How long will HDPE last?", "What happens if I do nothing?", or "Gujarat Polychem says they will shut down in six months". That last one is recorded as an *unverified* statement and analysed as a scenario. "Search online for other HDPE suppliers" shows the approval step for outside searches.
-8. **Decisions**: your history, including one earlier demo decision. After two similar choices, ClearView *suggests* a preference for you to confirm.
-9. **Settings & privacy**: what stays private, the feed version, the log of outside searches, alert thresholds, export and delete.
+8. **Finance & P&L**: this year's turnover, margins and estimated profit from the imported invoices and expenses, the money still to collect, and material margin per order. The HDPE price rise shows up here as a margin risk on open orders.
+9. **News & weather**: live Open-Meteo forecasts for the places your suppliers and factory are, and today's business headlines from Indian news sites, with the ones that mention your materials or places first.
+10. **Decisions**: your history, including one earlier demo decision. After two similar choices, ClearView *suggests* a preference for you to confirm.
+11. **Settings & privacy**: what stays private, the feed version, the log of outside searches, alert thresholds, export and delete.
 
 ### Options
 
@@ -101,7 +103,9 @@ API docs: http://localhost:8000/docs when running the API directly.
 | `backend/app/services/ask.py` | Intent → local context → engine numbers → AI wording → number check → fallback |
 | `backend/app/services/outbound.py` | The only code that talks to the outside. Field whitelist for targeted searches. |
 | `backend/app/services/demo_data.py` | The synthetic demo business, as a deliberately messy Excel workbook |
-| `orchestrator/` | Verification labels, de-duplication and the versioned shared feed (cached Scout output) |
+| `backend/app/services/finance.py` | Profit and loss, cash, receivables and order margins from imported invoices and expenses (the team's Finance page) |
+| `orchestrator/server.py` | Verification labels, de-duplication and the versioned shared feed |
+| `orchestrator/live.py` | Live signals: Open-Meteo weather for 16 industrial hubs (IMD rainfall categories) and RSS headlines, cross-checked across publishers |
 | `frontend/src/` | React UI; all English/Hindi text is in `i18n.jsx` |
 
 ### Rules the code enforces
@@ -109,9 +113,10 @@ API docs: http://localhost:8000/docs when running the API directly.
 - **Numbers come from code, not the AI.** Every figure in an AI reply is checked against the computed facts. If any number doesn't match, or the reply is cut off or too long, the app shows fixed wording instead.
 - **Owner in control.** Nothing is bought or sent. Decisions are recorded, and drafts are for the owner to send.
 - **Nothing imported silently.** Every file goes through mapping review and a row preview. Rejected rows are listed and can be downloaded.
+- **Live signals are labelled.** A headline from one publisher is "unverified" and never raises an alert; two different publishers make it "corroborated". Weather is a "forecast". Headlines carry no quantified effect, so they can inform but never trigger a stock-out alert on their own.
 - **Unverified isn't fact.** Unverified and contradicted news never raises an alert. Owner statements are stored as `user_statement / unverified` and only drive labelled scenarios.
 - **Privacy.** Feed requests carry only the last feed version. Targeted searches send only whitelisted fields (material type, state), and only after approval. Every one is logged.
 
 ### Not built for the hackathon (from the SRS future scope / "should" items)
 
-Live Scout calls to Gemini (the demo uses the cached, pre-verified feed), voice input, PDF/DOC/PPT parsing (CSV and XLSX only), ERP connectors, multiple users, and outcome learning beyond recording outcomes. Retrieval uses keyword and dependency lookup over the owner's own records; the SRS's ChromaDB/FAISS vector store is not included. Database tables are created at start-up; there are no migrations yet.
+Live Scout calls to Gemini (the demo story uses a cached, pre-verified feed; live weather and headlines come from Open-Meteo and RSS instead), voice input, PDF/DOC/PPT parsing (CSV and XLSX only), ERP connectors, multiple users, and outcome learning beyond recording outcomes. Retrieval uses keyword and dependency lookup over the owner's own records; the SRS's ChromaDB/FAISS vector store is not included. Database tables are created at start-up; there are no migrations yet.

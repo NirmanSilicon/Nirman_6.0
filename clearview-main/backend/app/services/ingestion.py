@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import difflib
+import functools
 import hashlib
 import io
 import json
@@ -30,7 +31,7 @@ ALLOWED_MIME = {
 }
 
 # Import order matters: later categories reference codes from earlier ones.
-ORDER = ["inventory", "suppliers", "quotes", "bom", "orders", "production_plan", "incoming"]
+ORDER = ["inventory", "suppliers", "quotes", "bom", "orders", "production_plan", "incoming", "revenue", "expenses"]
 
 F = lambda name, req, typ, syn: {"name": name, "required": req, "type": typ, "synonyms": syn}  # noqa: E731
 
@@ -124,6 +125,44 @@ CATEGORIES: dict[str, dict] = {
             F("status", False, "str", ["status"]),
         ],
         "key": ["po_ref"],
+    },
+    "revenue": {
+        "sheet_words": ["invoice", "sales register", "revenue", "billing"],
+        "fields": [
+            F("invoice_no", True, "str", ["invoice no", "invoice number", "bill no", "inv no"]),
+            F("date", True, "date", ["invoice date", "date", "bill date"]),
+            F("customer", True, "str", ["customer", "party", "buyer", "billed to"]),
+            F("product_code", False, "str", ["product code", "item code"]),
+            F("description", False, "str", ["description", "particulars", "item"]),
+            F("quantity", False, "num", ["qty 1000 pcs", "qty", "quantity"]),
+            F("unit_price", False, "num", ["rate per unit rs", "rate", "unit price", "price"]),
+            F("gross_amount", False, "num", ["gross amount rs", "gross amount", "gross", "taxable value"]),
+            F("discount", False, "num", ["discount rs", "discount"]),
+            F("net_amount", False, "num", ["net amount rs", "net amount", "net"]),
+            F("gst_collected", False, "num", ["gst rs", "gst", "gst collected", "output gst"]),
+            F("payment_status", False, "str", ["payment status", "status", "paid"]),
+            F("payment_date", False, "date", ["payment date", "received on", "paid on"]),
+            F("notes", False, "str", ["notes", "remarks"]),
+        ],
+        "key": ["invoice_no"],
+    },
+    "expenses": {
+        "sheet_words": ["expense", "expenses", "purchase register", "costs"],
+        "fields": [
+            F("expense_id", True, "str", ["expense id", "voucher no", "voucher", "bill no", "expense no"]),
+            F("date", True, "date", ["date", "voucher date", "bill date"]),
+            F("category", True, "str", ["category", "head", "expense head", "ledger"]),
+            F("classification", True, "str", ["type", "classification", "cogs or operating", "nature"]),
+            F("vendor_code", False, "str", ["vendor code", "supplier code"]),
+            F("vendor_name", True, "str", ["vendor", "vendor name", "paid to", "party"]),
+            F("description", False, "str", ["description", "particulars", "narration"]),
+            F("amount", True, "num", ["amount rs", "amount", "value"]),
+            F("gst_paid", False, "num", ["gst rs", "gst", "gst paid", "input gst"]),
+            F("payment_status", False, "str", ["payment status", "status"]),
+            F("payment_date", False, "date", ["payment date", "paid on"]),
+            F("notes", False, "str", ["notes", "remarks"]),
+        ],
+        "key": ["expense_id"],
     },
 }
 
@@ -228,16 +267,22 @@ def _guess_type(values: list) -> str:
 # --- Mapping suggestions ---------------------------------------------------------------
 
 def _field_score(header: str, field: dict) -> float:
-    h = _norm(header)
+    return _score(_norm(header), tuple(field["synonyms"]) + (field["name"].replace("_", " "),))
+
+
+@functools.lru_cache(maxsize=8192)
+def _score(h: str, synonyms: tuple[str, ...]) -> float:
     if not h:
         return 0.0
     best = 0.0
-    for syn in field["synonyms"] + [field["name"].replace("_", " ")]:
+    for syn in synonyms:
         if h == syn:
             return 1.0
-        if re.search(rf"\b{re.escape(syn)}\b", h):
+        if re.search(rf"{re.escape(syn)}", h):
             best = max(best, 0.85)
-        best = max(best, difflib.SequenceMatcher(None, h, syn).ratio() * 0.9)
+        sm = difflib.SequenceMatcher(None, h, syn)
+        if sm.real_quick_ratio() * 0.9 > best and sm.quick_ratio() * 0.9 > best:  # cheap upper bounds first
+            best = max(best, sm.ratio() * 0.9)
     return best
 
 
@@ -488,7 +533,7 @@ def _row_rules(cat, row, opts, known, errs, warnings, ri, t: date):
             errs.append({"field": code_field, "code": f"unknown_{kind}", "value": code})
 
     far_past, far_future = t - timedelta(days=365), t + timedelta(days=730)
-    for f in ("due_date", "expected_date", "start_date", "end_date", "quote_date", "as_of"):
+    for f in ("due_date", "expected_date", "start_date", "end_date", "quote_date", "as_of", "date", "payment_date"):
         d = row.get(f)
         if d and not (far_past <= d <= far_future):
             errs.append({"field": f, "code": "date_out_of_range", "value": d.isoformat()})
@@ -516,6 +561,17 @@ def _row_rules(cat, row, opts, known, errs, warnings, ri, t: date):
             errs.append({"field": "end_date", "code": "end_before_start"})
         if row.get("order_ref") and row["order_ref"] not in known["order"]:
             warnings.append({"row": ri, "field": "order_ref", "code": "unknown_order_link"})
+    elif cat == "expenses":
+        cl = (row.get("classification") or "").strip().lower()
+        if cl in ("cogs", "direct", "cost of goods sold"):
+            row["classification"] = "COGS"
+        elif cl in ("operating", "opex", "indirect", "overhead"):
+            row["classification"] = "Operating"
+        elif cl:
+            errs.append({"field": "classification", "code": "bad_classification", "value": row["classification"]})
+    elif cat == "revenue":
+        if row.get("net_amount") is None and row.get("gross_amount") is None and not (row.get("quantity") and row.get("unit_price")):
+            errs.append({"field": "net_amount", "code": "required_missing"})
     elif cat == "incoming":
         need("supplier", "supplier_code")
         need("material", "material_code")
@@ -688,10 +744,41 @@ def _commit_incoming(db, rows, opts, import_id):
         })
 
 
+def _status(v) -> str:
+    return "Pending" if str(v or "").strip().lower() in ("pending", "unpaid", "due", "outstanding") else "Paid"
+
+
+def _commit_revenue(db, rows, opts, import_id):
+    for r in rows:
+        qty_, price = r.get("quantity") or 1.0, r.get("unit_price") or 0.0
+        gross = r.get("gross_amount") if r.get("gross_amount") is not None else qty_ * price
+        disc = r.get("discount") or 0.0
+        net = r.get("net_amount") if r.get("net_amount") is not None else gross - disc
+        _upsert(db, m.RevenueTransaction, {"invoice_no": r["invoice_no"]}, {
+            "date": _d(r["date"]), "customer": r["customer"], "product_code": r.get("product_code"),
+            "description": r.get("description"), "quantity": qty_, "unit_price": price, "gross_amount": gross,
+            "discount": disc, "net_amount": net,
+            "gst_collected": r.get("gst_collected") if r.get("gst_collected") is not None else round(net * 0.18, 2),
+            "payment_status": _status(r.get("payment_status")), "payment_date": _d(r.get("payment_date")),
+            "notes": r.get("notes"), "import_id": import_id,
+        })
+
+
+def _commit_expenses(db, rows, opts, import_id):
+    for r in rows:
+        _upsert(db, m.ExpenseRecord, {"expense_id": r["expense_id"]}, {
+            "date": _d(r["date"]), "category": r["category"], "classification": r["classification"],
+            "vendor_code": r.get("vendor_code"), "vendor_name": r["vendor_name"],
+            "description": r.get("description") or r["category"], "amount": r["amount"],
+            "gst_paid": r.get("gst_paid") or 0.0, "payment_status": _status(r.get("payment_status")),
+            "payment_date": _d(r.get("payment_date")), "notes": r.get("notes"), "import_id": import_id,
+        })
+
+
 _COMMITTERS = {
     "inventory": _commit_inventory, "suppliers": _commit_suppliers, "quotes": _commit_quotes,
     "bom": _commit_bom, "orders": _commit_orders, "production_plan": _commit_plans,
-    "incoming": _commit_incoming,
+    "incoming": _commit_incoming, "revenue": _commit_revenue, "expenses": _commit_expenses,
 }
 
 
