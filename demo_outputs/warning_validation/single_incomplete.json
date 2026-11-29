@@ -1,0 +1,66 @@
+{
+  "packet_id": "pkt-single_incomplete",
+  "scheme_name": "Single Document Check",
+  "readiness_score": 70,
+  "overall_status": "NEEDS_CHECKS",
+  "findings": [
+    {
+      "rule_id": "RULE-FLD-01",
+      "rule_name": "Mandatory Field Completeness (Evidence Inconclusive)",
+      "status": "REVIEW",
+      "severity": "REVIEW",
+      "penalty": 10,
+      "field": "ISSUE_DATE",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "[SAFETY INTERCEPT: Statutory FAIL downgraded to REVIEW because supporting evidence is uncertain: INCOME_CERT.annual_income has evidence state '[REDACTED]' (calibrated conf: 75.0%). Direct applicant rejection is legally impermissible on unconfirmed evidence.] Mandatory field '[REDACTED]' is missing or unextracted in INCOME_CERT.",
+      "evidence": [],
+      "remediation": "Inspect original document scan manually. Ensure that issue_date is clearly visible and legible on INCOME_CERT.",
+      "statutory_reference": "NSP Common Application Standards 2024",
+      "reason_code": "INSUFFICIENT_DATA"
+    },
+    {
+      "rule_id": "RULE-INC-03",
+      "rule_name": "Income Extraction",
+      "status": "REVIEW",
+      "severity": "CRITICAL",
+      "penalty": 20,
+      "field": "INCOME_VALUE",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "Could not parse valid numerical income from Income Certificate ('[REDACTED]').",
+      "evidence": [
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "10_incomplete_income_declaration_synthetic.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            149.9,
+            217.8,
+            271.3,
+            230.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "annual_income",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "Verify income figure on certificate is not smudged or obscured.",
+      "statutory_reference": "Odisha Misc Cert Rules 2019",
+      "reason_code": "INSUFFICIENT_DATA"
+    }
+  ],
+  "summary_counts": {
+    "FAIL": 0,
+    "WARN": 0,
+    "REVIEW": 2,
+    "PASS": 0,
+    "MISSING": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "readiness": "NEEDS_CHECKS",
+  "as_of": "2026-11-29"
+}
