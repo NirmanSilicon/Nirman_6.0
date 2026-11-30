@@ -74,3 +74,13 @@
 ## Loops 9–10 — 2026-11-29T08:23–08:26 IST (Final Release Closure & Submission Synchronization)
 - **Loop 9:** Verified `858a9ab` ↔ `256b27e` identical application-code tree (docs-only diff); reused `858a9ab` full Python (`1,182/1,182` pass); executed fresh `npm ci` (`241` packages, `0` vulnerabilities, `25s`), `tsc --noEmit` (`0` errors), Vite build, `npm test` (`59/59` pass), and `npm run package` (`PASS`); recorded Windows clean-VM (`NOT RUN`), upgrade (`NOT APPLICABLE`), `C-LIC-01` (`BLOCKED`), corpus (`UNVERIFIED`), Deeptiman A7 (`BLOCKED` / `IN PROGRESS`).
 - **Loop 10:** Verified PR #7 (`DRAFT`, `MERGEABLE`) and upstream PR #115 (`DRAFT`, `MERGEABLE`, `fbeaf29` on `NirmanSilicon/Nirman_6.0:algoryxz` `06c65b4`); added Loop 9–10 reports and pushed to `origin/Smarak`.
+
+## Loop 11 — 2026-11-29T08:29–08:47 IST (Demo Assets, Live UI/Sidecar QA & Fixes)
+- **Feature Audit:** `NIRMAN_LOOP11_DEMO_FEATURE_AUDIT.md`.
+- **Demo Assets & Outputs:** Created synthetic watermarked `demo_assets/` (12 single PDFs, 5 OCR samples, 3 grouped bundles, 2 welfare packets, 3 negative samples), 10 live `DocuReady.exe` screenshots (`demo_evidence/`), and 12 real `.md`/`.json` outputs (`demo_outputs/`).
+- **Fixes (`8d16f8d`):** Removed duplicate `corrections:record` IPC handler in `apps/desktop/src/main/ipc.ts`; registered all 9 missing `*_advisory` UI scheme IDs in `sidecar/docuready_sidecar.py`; added `tests/test_loop11_sidecar_schemes.py`.
+- **Verification (`8d16f8d`):** `pytest` sidecar+Loop11 `28 passed`; Desktop `tsc` `0` errors, `npm test` `59 passed`, `npm run package` `PASS`.
+
+## Loop 12 — 2026-11-29T08:50–09:02 IST (Final Hackathon Release Verification & Upstream PR Update)
+- **Final Python Checkpoint (`8d16f8d`):** `python -m pytest -q --tb=short` -> **1,197 passed, 0 failed, 0 skipped, 3 warnings in 409.36s**.
+- **Upstream PR #115:** Fast-forwarded fork branch `integration/final-release-stabilization` from `Smarak`, updated PR #115 title/body for `NIRMAN 6.0 — Final Integration & Hackathon Release`, and documented upstream maintainer merge/tag handoff (`Smarak-padhi` has `pull: true, push: false` on `NirmanSilicon/Nirman_6.0`).
