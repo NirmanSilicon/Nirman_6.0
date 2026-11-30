@@ -1,0 +1,50 @@
+{
+  "packet_id": "pkt-single_income_valid",
+  "scheme_name": "Single Document Check",
+  "readiness_score": 100,
+  "overall_status": "NO_ISSUES_FOUND",
+  "findings": [
+    {
+      "rule_id": "RULE-EXP-PASS",
+      "rule_name": "Income Certificate Statutory Validity Period",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "CERTIFICATE_VALIDITY",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "Income Certificate is valid (issued 2026-09-15, age 0.2 years <= 3 years).",
+      "evidence": [
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "03_income_certificate_valid_synthetic.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            101.3,
+            289.8,
+            148.9,
+            302.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "issue_date",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Odisha Misc Cert Rules 2019, Rule 8(2)",
+      "reason_code": "CONFIRMED_OK"
+    }
+  ],
+  "summary_counts": {
+    "FAIL": 0,
+    "WARN": 0,
+    "REVIEW": 0,
+    "PASS": 1,
+    "MISSING": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "readiness": "NO_ISSUES_FOUND",
+  "as_of": "2026-11-29"
+}

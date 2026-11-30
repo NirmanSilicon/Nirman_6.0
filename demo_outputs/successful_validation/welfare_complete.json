@@ -1,0 +1,329 @@
+{
+  "packet_id": "pkt-welfare_complete",
+  "scheme_name": "Odisha Post-Matric Scholarship (SC/ST/OBC)",
+  "readiness_score": 100,
+  "overall_status": "NO_ISSUES_FOUND",
+  "findings": [
+    {
+      "rule_id": "RULE-NAME-PASS",
+      "rule_name": "Cross-Document Applicant Name Consistency",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "APPLICANT_NAME",
+      "documents_involved": [
+        "APPLICATION_FORM",
+        "INCOME_CERT",
+        "CASTE_CERT",
+        "RESIDENCE_CERT",
+        "MARKSHEET",
+        "BANK_PASSBOOK"
+      ],
+      "message": "Applicant name matches consistently across all verified documents.",
+      "evidence": [
+        {
+          "document_type": "APPLICATION_FORM",
+          "file_name": "application_form.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            123.0,
+            169.8,
+            174.7,
+            182.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "applicant_name",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        },
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "income_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            123.0,
+            169.8,
+            174.7,
+            182.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "applicant_name",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "MeitY Demographic Verification Standards 2023",
+      "reason_code": "CONFIRMED_OK",
+      "match_grade": "EXACT"
+    },
+    {
+      "rule_id": "RULE-DOB-PASS",
+      "rule_name": "Date of Birth Consistency",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "DATE_OF_BIRTH",
+      "documents_involved": [
+        "APPLICATION_FORM",
+        "MARKSHEET"
+      ],
+      "message": "Date of Birth matches consistently (2004-05-14).",
+      "evidence": [
+        {
+          "document_type": "APPLICATION_FORM",
+          "file_name": "application_form.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            108.7,
+            193.8,
+            156.3,
+            206.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "dob",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        },
+        {
+          "document_type": "MARKSHEET",
+          "file_name": "marksheet.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            108.7,
+            169.8,
+            157.3,
+            182.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "dob",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "HSC Board Verification Guidelines",
+      "reason_code": "CONFIRMED_OK",
+      "match_grade": "EXACT"
+    },
+    {
+      "rule_id": "RULE-INC-CEIL-PASS",
+      "rule_name": "Statutory Income Ceiling Compliance",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "INCOME_CEILING",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "Certified annual income ₹[REDACTED] is within statutory ceiling (₹[REDACTED]).",
+      "evidence": [
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "income_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            149.9,
+            265.8,
+            203.8,
+            278.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "annual_income",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Post-Matric Scholarship Guidelines Clause 5.2",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-INC-MATCH-PASS",
+      "rule_name": "Income Consistency (Declared vs Certified)",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "INCOME_MATCH",
+      "documents_involved": [
+        "INCOME_CERT",
+        "APPLICATION_FORM"
+      ],
+      "message": "Declared income (₹[REDACTED]) matches certified income exactly.",
+      "evidence": [
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "income_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            149.9,
+            265.8,
+            203.8,
+            278.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "annual_income",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        },
+        {
+          "document_type": "APPLICATION_FORM",
+          "file_name": "application_form.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            159.9,
+            265.8,
+            213.8,
+            278.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "annual_income",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "NSP Guidelines",
+      "reason_code": "CONFIRMED_OK",
+      "match_grade": "EXACT"
+    },
+    {
+      "rule_id": "RULE-EXP-PASS",
+      "rule_name": "Income Certificate Statutory Validity Period",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "CERTIFICATE_VALIDITY",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "Income Certificate is valid (issued 2026-09-15, age 0.2 years <= 3 years).",
+      "evidence": [
+        {
+          "document_type": "INCOME_CERT",
+          "file_name": "income_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            101.3,
+            289.8,
+            148.9,
+            302.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "issue_date",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Odisha Misc Cert Rules 2019, Rule 8(2)",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-BNK-IFSC-PASS",
+      "rule_name": "Bank IFSC Code Format",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "IFSC_FORMAT",
+      "documents_involved": [
+        "BANK_PASSBOOK"
+      ],
+      "message": "Bank IFSC code '[REDACTED]' is valid per RBI standard.",
+      "evidence": [
+        {
+          "document_type": "BANK_PASSBOOK",
+          "file_name": "bank_passbook.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            77.6,
+            241.8,
+            136.7,
+            254.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "ifsc",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "RBI Master Direction",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-DOM-PASS",
+      "rule_name": "State Domicile Requirement",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "DOMICILE_STATE",
+      "documents_involved": [
+        "RESIDENCE_CERT"
+      ],
+      "message": "Applicant residence state '[REDACTED]' matches scheme requirements.",
+      "evidence": [
+        {
+          "document_type": "RESIDENCE_CERT",
+          "file_name": "residence_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            78.1,
+            241.8,
+            114.5,
+            254.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "state",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "State Scholarship Rules Clause 2(a)",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-MRK-PASS",
+      "rule_name": "Academic Cutoff Compliance",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "MERIT_PERCENTAGE",
+      "documents_involved": [
+        "MARKSHEET"
+      ],
+      "message": "Aggregate marks (81.0%) satisfies the minimum cutoff (50.0%).",
+      "evidence": [
+        {
+          "document_type": "MARKSHEET",
+          "file_name": "marksheet.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            104.5,
+            265.8,
+            123.0,
+            278.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "percentage",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Scheme Academic Criteria Notification",
+      "reason_code": "CONFIRMED_OK"
+    }
+  ],
+  "summary_counts": {
+    "FAIL": 0,
+    "WARN": 0,
+    "REVIEW": 0,
+    "PASS": 8,
+    "MISSING": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "readiness": "NO_ISSUES_FOUND",
+  "as_of": "2026-11-29"
+}

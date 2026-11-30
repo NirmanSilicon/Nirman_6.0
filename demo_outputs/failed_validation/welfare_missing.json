@@ -1,0 +1,223 @@
+{
+  "packet_id": "pkt-welfare_missing",
+  "scheme_name": "Odisha Post-Matric Scholarship (SC/ST/OBC)",
+  "readiness_score": 20,
+  "overall_status": "NOT_READY",
+  "findings": [
+    {
+      "rule_id": "RULE-DOC-01",
+      "rule_name": "Mandatory Document Completeness",
+      "status": "MISSING",
+      "severity": "FATAL",
+      "penalty": 35,
+      "field": "MANDATORY_DOCUMENT",
+      "documents_involved": [
+        "INCOME_CERT"
+      ],
+      "message": "Mandatory document 'INCOME_CERT' is missing from the application packet.",
+      "evidence": [],
+      "remediation": "Obtain and upload a valid INCOME_CERT before portal submission.",
+      "statutory_reference": "OSSP Guidelines 2024-25, Section 3.1 & NSP Common Framework",
+      "reason_code": "DOC_ABSENT"
+    },
+    {
+      "rule_id": "RULE-DOC-01",
+      "rule_name": "Mandatory Document Completeness",
+      "status": "MISSING",
+      "severity": "FATAL",
+      "penalty": 35,
+      "field": "MANDATORY_DOCUMENT",
+      "documents_involved": [
+        "CASTE_CERT"
+      ],
+      "message": "Mandatory document 'CASTE_CERT' is missing from the application packet.",
+      "evidence": [],
+      "remediation": "Obtain and upload a valid CASTE_CERT before portal submission.",
+      "statutory_reference": "OSSP Guidelines 2024-25, Section 3.1 & NSP Common Framework",
+      "reason_code": "DOC_ABSENT"
+    },
+    {
+      "rule_id": "RULE-SLOT-01",
+      "rule_name": "Document Slot Verification",
+      "status": "REVIEW",
+      "severity": "REVIEW",
+      "penalty": 10,
+      "field": "DOCUMENT_SLOT",
+      "documents_involved": [
+        "APPLICATION_FORM"
+      ],
+      "message": "Slot verification uncertain: Document in slot 'APPLICATION_FORM' cannot be verified as Scheme Application Form: Corroborating terms (4) present but authoritative primary title anchors are missing; supporting terms alone cannot establish document identity (supporting terms found: ['[REDACTED]', '[REDACTED]', '[REDACTED]']).",
+      "evidence": [
+        {
+          "document_type": "APPLICATION_FORM",
+          "file_name": "application_form.pdf",
+          "page_number": null,
+          "bounding_box": null,
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "DOCUMENT_SLOT",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "Ensure an authoritative, legible Scheme Application Form with clear title headers is uploaded.",
+      "statutory_reference": "NSP Upload Guidelines & Document Slot Standards",
+      "reason_code": "EVIDENCE_UNCERTAIN"
+    },
+    {
+      "rule_id": "RULE-NAME-PASS",
+      "rule_name": "Cross-Document Applicant Name Consistency",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "APPLICANT_NAME",
+      "documents_involved": [
+        "RESIDENCE_CERT",
+        "MARKSHEET",
+        "BANK_PASSBOOK"
+      ],
+      "message": "Applicant name matches consistently across all verified documents.",
+      "evidence": [
+        {
+          "document_type": "RESIDENCE_CERT",
+          "file_name": "residence_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            123.0,
+            169.8,
+            176.3,
+            182.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "applicant_name",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        },
+        {
+          "document_type": "MARKSHEET",
+          "file_name": "marksheet.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            116.6,
+            145.8,
+            170.0,
+            158.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "applicant_name",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "MeitY Demographic Verification Standards 2023",
+      "reason_code": "CONFIRMED_OK",
+      "match_grade": "EXACT"
+    },
+    {
+      "rule_id": "RULE-BNK-IFSC-PASS",
+      "rule_name": "Bank IFSC Code Format",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "IFSC_FORMAT",
+      "documents_involved": [
+        "BANK_PASSBOOK"
+      ],
+      "message": "Bank IFSC code '[REDACTED]' is valid per RBI standard.",
+      "evidence": [
+        {
+          "document_type": "BANK_PASSBOOK",
+          "file_name": "bank_passbook.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            77.6,
+            193.8,
+            136.7,
+            206.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "ifsc",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "RBI Master Direction",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-DOM-PASS",
+      "rule_name": "State Domicile Requirement",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "DOMICILE_STATE",
+      "documents_involved": [
+        "RESIDENCE_CERT"
+      ],
+      "message": "Applicant residence state '[REDACTED]' matches scheme requirements.",
+      "evidence": [
+        {
+          "document_type": "RESIDENCE_CERT",
+          "file_name": "residence_certificate.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            78.1,
+            193.8,
+            114.5,
+            206.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "state",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "State Scholarship Rules Clause 2(a)",
+      "reason_code": "CONFIRMED_OK"
+    },
+    {
+      "rule_id": "RULE-MRK-PASS",
+      "rule_name": "Academic Cutoff Compliance",
+      "status": "PASS",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "MERIT_PERCENTAGE",
+      "documents_involved": [
+        "MARKSHEET"
+      ],
+      "message": "Aggregate marks (74.5%) satisfies the minimum cutoff (50.0%).",
+      "evidence": [
+        {
+          "document_type": "MARKSHEET",
+          "file_name": "marksheet.pdf",
+          "page_number": 1,
+          "bounding_box": [
+            104.5,
+            193.8,
+            123.0,
+            206.8
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "percentage",
+          "extraction_method": "NATIVE_VECTOR",
+          "ocr_confidence": null
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Scheme Academic Criteria Notification",
+      "reason_code": "CONFIRMED_OK"
+    }
+  ],
+  "summary_counts": {
+    "FAIL": 0,
+    "WARN": 0,
+    "REVIEW": 1,
+    "PASS": 4,
+    "MISSING": 2,
+    "NOT_APPLICABLE": 0
+  },
+  "readiness": "NOT_READY",
+  "as_of": "2026-11-29"
+}

@@ -1,0 +1,82 @@
+{
+  "packet_id": "pkt-ocr_low_res_png",
+  "scheme_name": "Single Document Check",
+  "readiness_score": 60,
+  "overall_status": "NEEDS_CHECKS",
+  "findings": [
+    {
+      "rule_id": "RULE-FLD-01",
+      "rule_name": "Mandatory Field Completeness",
+      "status": "REVIEW",
+      "severity": "CRITICAL",
+      "penalty": 20,
+      "field": "APPLICANT_NAME",
+      "documents_involved": [
+        "MARKSHEET"
+      ],
+      "message": "Mandatory field '[REDACTED]' is missing or unextracted in MARKSHEET.",
+      "evidence": [],
+      "remediation": "Ensure that applicant_name is clearly visible and legible on MARKSHEET.",
+      "statutory_reference": "NSP Common Application Standards 2024",
+      "reason_code": "EVIDENCE_UNCERTAIN"
+    },
+    {
+      "rule_id": "RULE-FLD-01",
+      "rule_name": "Mandatory Field Completeness",
+      "status": "REVIEW",
+      "severity": "CRITICAL",
+      "penalty": 20,
+      "field": "DOB",
+      "documents_involved": [
+        "MARKSHEET"
+      ],
+      "message": "Mandatory field '[REDACTED]' is missing or unextracted in MARKSHEET.",
+      "evidence": [],
+      "remediation": "Ensure that dob is clearly visible and legible on MARKSHEET.",
+      "statutory_reference": "NSP Common Application Standards 2024",
+      "reason_code": "EVIDENCE_UNCERTAIN"
+    },
+    {
+      "rule_id": "RULE-MRK-PASS",
+      "rule_name": "Academic Cutoff Compliance",
+      "status": "REVIEW",
+      "severity": "INFO",
+      "penalty": 0,
+      "field": "MERIT_PERCENTAGE",
+      "documents_involved": [
+        "MARKSHEET"
+      ],
+      "message": "Aggregate marks (81.0%) satisfies the minimum cutoff (50.0%).",
+      "evidence": [
+        {
+          "document_type": "MARKSHEET",
+          "file_name": "03_low_res_marksheet.png",
+          "page_number": 1,
+          "bounding_box": [
+            45.4,
+            252.0,
+            123.1,
+            261.0
+          ],
+          "raw_snippet": "[REDACTED EVIDENCE SNIPPET]",
+          "extracted_field": "percentage",
+          "extraction_method": "LOCAL_OCR",
+          "ocr_confidence": 0.94
+        }
+      ],
+      "remediation": "No action required.",
+      "statutory_reference": "Scheme Academic Criteria Notification",
+      "reason_code": "CANNOT_CONFIRM"
+    }
+  ],
+  "summary_counts": {
+    "FAIL": 0,
+    "WARN": 0,
+    "REVIEW": 3,
+    "PASS": 0,
+    "MISSING": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "readiness": "NEEDS_CHECKS",
+  "as_of": "2026-11-29"
+}
