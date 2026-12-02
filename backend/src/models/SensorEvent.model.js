@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const SENSOR_TYPES = ['SMOKE', 'FLAME'];
 const SENSOR_ALERT_STATUSES = ['NORMAL', 'WARNING', 'CRITICAL'];

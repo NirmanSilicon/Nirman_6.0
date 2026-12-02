@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const EVIDENCE_TYPES = ['IMAGE', 'VIDEO', 'DETECTION_PAYLOAD', 'SENSOR_PAYLOAD'];
 

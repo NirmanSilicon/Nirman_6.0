@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { SyncOutbox } = require('../models/SyncOutbox.model');
 const { Incident } = require('../models/Incident.model');
 const { RfidLog } = require('../models/RfidLog.model');

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const RFID_SCAN_STATUSES = ['SUCCESS', 'UNKNOWN_CARD', 'DUPLICATE_IGNORED', 'REJECTED'];
 

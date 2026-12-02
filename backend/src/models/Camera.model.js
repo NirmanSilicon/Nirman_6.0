@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const CAMERA_STATUSES = ['ONLINE', 'OFFLINE', 'STREAM_ERROR', 'MAINTENANCE'];
 const STREAM_TYPES = ['SMARTPHONE_WIFI', 'LOCAL_USB', 'RTSP', 'IP_HTTP'];

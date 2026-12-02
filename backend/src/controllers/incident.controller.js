@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { Incident, INCIDENT_STATUSES, INCIDENT_TYPES, INCIDENT_SEVERITIES } = require('../models/Incident.model');
 const { IncidentEvidence } = require('../models/IncidentEvidence.model');
 const { Worker } = require('../models/Worker.model');

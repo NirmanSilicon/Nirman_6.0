@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { Device } = require('../models/Device.model');
 const { Zone } = require('../models/Zone.model');
 const { generateDeviceApiKey, hashDeviceApiKey } = require('../middleware/deviceAuth.middleware');

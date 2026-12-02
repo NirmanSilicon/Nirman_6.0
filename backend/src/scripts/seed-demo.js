@@ -35,9 +35,9 @@ const { sealIncidentHash } = require('../utils/hashChain.util');
 
 const DEV_ESP32_001_RAW_KEY = 'esp32_dev_local_node_001_key';
 
-const seedDemoData = async () => {
+const seedDemoData = async ({ standalone = true } = {}) => {
   try {
-    await connectDB();
+    if (standalone) await connectDB();
     const { bcryptSaltRounds } = getEnv();
 
     console.log('======================================================================');
@@ -315,7 +315,7 @@ const seedDemoData = async () => {
           cameraName: 'Storage Aisle High-Rack Cam',
           zoneId: zoneD._id,
           locationDescription: 'Aisle D-4 Material Racks',
-          streamType: 'HTTP_MJPEG',
+          streamType: 'IP_HTTP',
           status: 'ONLINE',
           lastHeartbeat: new Date(now.getTime() - 35000),
         },
@@ -759,12 +759,19 @@ const seedDemoData = async () => {
     console.log('  - Safety Incidents : 8 SHA-256 sealed incidents across all workflow states');
     console.log('======================================================================');
 
-    await disconnectDB();
-    process.exit(0);
+    if (standalone) {
+      await disconnectDB();
+      process.exit(0);
+    }
   } catch (error) {
-    console.error(`[Seed] Error seeding database: ${error.message}`);
-    process.exit(1);
+    console.error(`[Seed] Error seeding data store: ${error.message}`);
+    if (standalone) process.exit(1);
+    throw error;
   }
 };
 
-seedDemoData();
+if (require.main === module) {
+  seedDemoData({ standalone: true });
+}
+
+module.exports = { seedDemoData };

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { Camera } = require('../models/Camera.model');
 const { Zone } = require('../models/Zone.model');
 const { sweepStaleCameras, reconcileCameraStatus } = require('../services/heartbeatMonitor.service');

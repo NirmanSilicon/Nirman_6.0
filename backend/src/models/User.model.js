@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const USER_ROLES = ['WORKER', 'SUPERVISOR', 'ADMINISTRATOR'];
 const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'];

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const bcrypt = require('bcryptjs');
 const { getEnv } = require('../config/env');
 const { User } = require('../models/User.model');

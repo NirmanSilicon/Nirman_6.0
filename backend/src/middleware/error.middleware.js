@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { getEnv } = require('../config/env');
 const { AppError } = require('../utils/AppError');
 const { sendError } = require('../utils/apiResponse');

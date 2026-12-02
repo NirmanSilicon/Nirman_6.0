@@ -277,7 +277,7 @@ async function subscribeBrowserWebPush(){
        headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},
        body:JSON.stringify(sub.toJSON())
       });
-      return {ok:true,message:"Web Push + Desktop OS Notifications enabled and saved in MongoDB Atlas!"};
+      return {ok:true,message:"Web Push + Desktop OS Notifications enabled and saved in Local JSON Store!"};
      }
     }
    }
@@ -337,7 +337,7 @@ function SignIn({onAuthSuccess,existingUser,onLogout}){
  {err&&<div style={{background:"var(--rl)",color:"var(--red)",padding:"8px 12px",borderRadius:8,fontSize:14,fontWeight:600}}>{err}</div>}
  <div className="lg-in"><span className="i"><Ic n="mail"/></span><input className="in" placeholder={role==="Higher Authority"?"Higher Authority Email / ID":"Supervisor Login ID or Email"} value={u} onChange={e=>setU(e.target.value)} aria-label="User ID or Email" autoComplete="username" required/></div>
  <div className="lg-in pw"><span className="i"><Ic n="lock"/></span><input className="in" type={show?"text":"password"} placeholder="Enter Password" value={p} onChange={e=>setP(e.target.value)} aria-label="Password" autoComplete="current-password" required/><button type="button" aria-label="Show or hide password" onClick={()=>setShow(!show)}><PwEye off={!show}/></button></div>
- <button className="btn red" style={{height:48,fontSize:17}} disabled={loading}>{loading?"Verifying with MongoDB Atlas...":`Sign In as ${role}`} <Ic n="arrow"/></button>
+ <button className="btn red" style={{height:48,fontSize:17}} disabled={loading}>{loading?"Verifying with Local JSON Store...":`Sign In as ${role}`} <Ic n="arrow"/></button>
  <div className="lg-or">quick demo credentials</div>
  <div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap"}}>
   <button type="button" className="btn" style={{fontSize:12,padding:"5px 10px"}} onClick={()=>fillDemo("Higher Authority")}>Fill Demo Higher Authority</button>
@@ -434,7 +434,7 @@ function Live({zones}){
     body:JSON.stringify(body)
    });
    const j=await r.json();
-   if(r.ok)setIotMsg(`✓ ESP32_001 ${kind} Hazard recorded in MongoDB Atlas & dispatched to Phone Siren!`);
+   if(r.ok)setIotMsg(`✓ ESP32_001 ${kind} Hazard recorded in Local JSON Store & dispatched to Phone Siren!`);
    else setIotMsg(j.message||"Sensor event notice");
   }catch(_e){}finally{setCtrlBusy(false)}
  };
@@ -500,7 +500,7 @@ function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
       const ts=latest.occurredAt||latest.createdAt;
       const wName=latest.workerId?.name||(latest.scanStatus==="UNKNOWN_CARD"?"Unregistered RFID Card":"Worker");
       const tStr=ts?new Date(ts).toLocaleTimeString("en-GB"):"Now";
-      setScan(`[MongoDB Atlas · ${latest.deviceCode||"ESP32_001"}] ${wName} scanned UID ${latest.rfidUid} (${latest.scanStatus}) at ${tStr}`);
+      setScan(`[Local JSON Store · ${latest.deviceCode||"ESP32_001"}] ${wName} scanned UID ${latest.rfidUid} (${latest.scanStatus}) at ${tStr}`);
      }
      const mapped=j.data.logs.map((lg,idx)=>{
       const ts=lg.occurredAt||lg.createdAt;
@@ -571,7 +571,7 @@ function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
    });
    const j=await r.json();
    if(r.ok){
-    setScan(`[Saved to MongoDB Atlas] ${pick.name} scanned UID ${uid} (${j.data?.scanStatus||"SUCCESS"}) at ${new Date().toLocaleTimeString("en-GB")}`);
+    setScan(`[Saved to Local JSON Store] ${pick.name} scanned UID ${uid} (${j.data?.scanStatus||"SUCCESS"}) at ${new Date().toLocaleTimeString("en-GB")}`);
     await loadRfid();
     if(reloadDb)reloadDb();
    }else{
@@ -598,7 +598,7 @@ function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
    });
    const j=await r.json();
    if(r.ok){
-    setWMsg(`✓ Worker ${wForm.name} (${wForm.employeeCode.toUpperCase()}) saved to MongoDB Atlas!`);
+    setWMsg(`✓ Worker ${wForm.name} (${wForm.employeeCode.toUpperCase()}) saved to Local JSON Store!`);
     setWForm({employeeCode:"",name:"",department:"Assembly",designation:"Operator",rfidUid:"",zoneId:""});
     setAddOpen(false);
     if(reloadDb)await reloadDb();
@@ -611,7 +611,7 @@ function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
   const bdy=rows.map(w=>[w.id,`"${w.name}"`,w.rfid,`"${w.dateLabel}"`,w.in,`"${w.out}"`,w.st].join(",")).join("\n");
   const a=document.createElement("a");a.href="data:text/csv,"+encodeURIComponent(hdr+bdy);a.download=`attendance-${selIso}.csv`;a.click();
  };
- return <div className="grid" style={{gap:16}}><div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}><label style={{display:"inline-flex",gap:10,alignItems:"center",fontWeight:500}}>Select date<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(sel)} onChange={e=>{const v=e.target.value;if(!v)return;const[y,m,d]=v.split("-").map(Number);setSel(new Date(y,m-1,d))}}/></label><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span className="bd g">MongoDB Atlas · {dbWorkers.length} Workers · {liveLogs.length} Total Scans</span>{isAdmin&&<button className="btn red" onClick={()=>setAddOpen(true)}><Ic n="plus"/>Register Worker &amp; RFID</button>}<button className="btn grn" onClick={exportCsv}><Ic n="dl"/>Export CSV</button><button className="btn" onClick={()=>go("rec-attendance")}>Attendance History →</button></div></div>
+ return <div className="grid" style={{gap:16}}><div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}><label style={{display:"inline-flex",gap:10,alignItems:"center",fontWeight:500}}>Select date<input type="date" className="in" style={{width:"auto"}} max={iso(today)} value={iso(sel)} onChange={e=>{const v=e.target.value;if(!v)return;const[y,m,d]=v.split("-").map(Number);setSel(new Date(y,m-1,d))}}/></label><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span className="bd g">Local JSON Store · {dbWorkers.length} Workers · {liveLogs.length} Total Scans</span>{isAdmin&&<button className="btn red" onClick={()=>setAddOpen(true)}><Ic n="plus"/>Register Worker &amp; RFID</button>}<button className="btn grn" onClick={exportCsv}><Ic n="dl"/>Export CSV</button><button className="btn" onClick={()=>go("rec-attendance")}>Attendance History →</button></div></div>
  {wMsg&&<div className="card" style={{borderLeft:"4px solid var(--grn)",padding:"10px 14px"}}><b>{wMsg}</b></div>}
  <div className="card row" style={{flexWrap:"wrap"}}><span className="live"><span className="dot"/> ESP32 RC522 RFID reader online. {scan||"Waiting for a card scan."}</span><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><select className="in" style={{width:"auto",minWidth:220}} value={selUid} onChange={e=>setSelUid(e.target.value)}><option value="RANDOM">Random Registered Worker</option>{dbWorkers.filter(w=>w.rfidUid).map(w=><option key={w.rfidUid} value={w.rfidUid}>{w.name} ({w.employeeCode} · {w.rfidUid})</option>)}<option value="UNKNOWN">⚠️ Unregistered Card (DEADBEEF)</option></select><button className="btn grn" onClick={sim}>Simulate RFID Scan → MongoDB</button></div></div>
  <div className="bar"><div className="tabs">{["Daily","Weekly","Monthly"].map(x=><button key={x} className={r===x?"on":""} onClick={()=>setR(x)}>{x}</button>)}</div><input className="in" placeholder="Search name, ID, or RFID UID" value={q} onChange={e=>setQ(e.target.value)}/><select className="in" style={{flex:"0 0 140px"}} value={f} onChange={e=>setF(e.target.value)}>{["All","Present","Late","Absent"].map(x=><option key={x}>{x}</option>)}</select></div>
@@ -626,7 +626,7 @@ function Attend({dbWorkers=[],zones=[],curUser,reloadDb}){
   </div>
   <label>13.56 MHz RFID Card UID (8–20 Hex chars)<input className="in" placeholder="e.g. 5F8A9C12" pattern="[0-9A-Fa-f]{8,20}" value={wForm.rfidUid} onChange={e=>setWForm({...wForm,rfidUid:e.target.value})} required/></label>
   <label>Assigned Workplace Zone<select className="in" value={wForm.zoneId} onChange={e=>setWForm({...wForm,zoneId:e.target.value})}>{zones.filter(z=>z.mongoId).map(z=><option key={z.mongoId} value={z.mongoId}>{z.name} ({z.code})</option>)}</select></label>
-  <button className="btn red">Save Worker to MongoDB Atlas</button>
+  <button className="btn red">Save Worker to Local JSON Store</button>
  </form></div>}</div>}
 function Reports({zones}){
  const [q,setQ]=useState("");const [z,setZ]=useState("All");const [s,setS]=useState("All");const [sel,setSel]=useState(null);const [liveInc,setLiveInc]=useState([]);const [sosData,setSosData]=useState(null);const [actMsg,setActMsg]=useState("");
@@ -666,7 +666,7 @@ function Reports({zones}){
  },[]);
  const doIncidentAction=async(inc,type)=>{
   if(!inc.mongoId)return;
-  setActMsg("Updating MongoDB Atlas...");
+  setActMsg("Updating Local JSON Store...");
   try{
    const tok=localStorage.getItem("we-token");
    let url=`${API_BASE}/supervisor/incidents/${inc.mongoId}/${type}`;
@@ -675,7 +675,7 @@ function Reports({zones}){
    if(type==="resolve")body={resolutionNotes:"Resolved via Warden's Eye Web Console"};
    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},body:JSON.stringify(body)});
    const j=await r.json();
-   setActMsg(j.message||"Updated in MongoDB Atlas!");
+   setActMsg(j.message||"Updated in Local JSON Store!");
    await loadInc();
    if(type==="resolve")setSel(null);
   }catch(e){setActMsg("Error updating incident")}
@@ -691,9 +691,9 @@ function Reports({zones}){
  };
  const rows=liveInc.filter(r=>(z==="All"||r.zone===z||r.zone.includes(z))&&(s==="All"||r.st===s)&&(r.w+r.id+r.d).toLowerCase().includes(q.toLowerCase()));
  const dl=r=>{const a=document.createElement("a");a.href="data:text/plain,"+encodeURIComponent(Object.values(r).join("\n"));a.download=r.id+".txt";a.click()};
- return <div><div className="bar"><input className="in" placeholder="Search MongoDB Atlas incidents & AI reports" value={q} onChange={e=>setQ(e.target.value)}/><select className="in" style={{flex:"0 0 170px"}} value={z} onChange={e=>setZ(e.target.value)}><option>All</option>{zones.map(x=><option key={x.id}>{x.name}</option>)}</select><select className="in" style={{flex:"0 0 150px"}} value={s} onChange={e=>setS(e.target.value)}>{["All","Pending","In Progress","Resolved"].map(x=><option key={x}>{x}</option>)}</select><span className="bd g">MongoDB Incidents: {liveInc.length}</span><button className="btn" onClick={()=>go("rec-reports")}>Incident Archive →</button></div>
+ return <div><div className="bar"><input className="in" placeholder="Search Local JSON Store incidents & AI reports" value={q} onChange={e=>setQ(e.target.value)}/><select className="in" style={{flex:"0 0 170px"}} value={z} onChange={e=>setZ(e.target.value)}><option>All</option>{zones.map(x=><option key={x.id}>{x.name}</option>)}</select><select className="in" style={{flex:"0 0 150px"}} value={s} onChange={e=>setS(e.target.value)}>{["All","Pending","In Progress","Resolved"].map(x=><option key={x}>{x}</option>)}</select><span className="bd g">Stored Incidents: {liveInc.length}</span><button className="btn" onClick={()=>go("rec-reports")}>Incident Archive →</button></div>
  <div className="card tw"><table><thead><tr><th>Report</th><th>Worker</th><th>ID / Source</th><th>Zone</th><th>Description</th><th>Date and time</th><th>Status</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.mongoId||r.id}><td><b>{r.id}</b></td><td>{r.w}</td><td>{r.wid}</td><td>{r.zone}</td><td style={{maxWidth:280,overflow:"hidden",textOverflow:"ellipsis"}}>{r.d}</td><td>{r.t}</td><td><Badge s={r.st}/></td><td><button className="btn" onClick={()=>{setSel(r);setSosData(null);setActMsg("")}}>View / Act</button> <button className="btn" aria-label="Download" onClick={()=>dl(r)}><Ic n="dl"/></button></td></tr>)}{!rows.length&&<tr><td colSpan="8">No incidents recorded in your assigned workplace zones for these filters.</td></tr>}</tbody></table></div>
- {sel&&<div className="modal" onClick={()=>setSel(null)}><div className="card" style={{maxWidth:620}} onClick={e=>e.stopPropagation()}><div className="row"><h3>{sel.id}</h3><Badge s={sel.st}/></div><p><b>{sel.w}</b> ({sel.wid}) in {sel.zone}</p><p>{sel.d}</p><small style={{color:"var(--mut)"}}>{sel.t}{sel.rawStatus?` · MongoDB State: ${sel.rawStatus}`:""}{sel.recordHash?` · SHA-256: ${sel.recordHash.slice(0,16)}...`:""}</small>
+ {sel&&<div className="modal" onClick={()=>setSel(null)}><div className="card" style={{maxWidth:620}} onClick={e=>e.stopPropagation()}><div className="row"><h3>{sel.id}</h3><Badge s={sel.st}/></div><p><b>{sel.w}</b> ({sel.wid}) in {sel.zone}</p><p>{sel.d}</p><small style={{color:"var(--mut)"}}>{sel.t}{sel.rawStatus?` · Store State: ${sel.rawStatus}`:""}{sel.recordHash?` · SHA-256: ${sel.recordHash.slice(0,16)}...`:""}</small>
  {actMsg&&<div className="bd g" style={{padding:8}}>{actMsg}</div>}
  {sosData&&<pre style={{background:"var(--surf)",padding:10,borderRadius:8,fontSize:12,overflowX:"auto",margin:0}}>{JSON.stringify(sosData,null,2)}</pre>}
  <div className="row" style={{flexWrap:"wrap",gap:8}}>
@@ -727,7 +727,7 @@ function Zones({zones,setZones,dbWorkers=[],reloadDb,curUser}){
   setM(null);
  };
  const removeZone=async z=>{
-  if(!confirm("Remove "+z.name+" from MongoDB?"))return;
+  if(!confirm("Remove "+z.name+" from Local Store?"))return;
   const tok=localStorage.getItem("we-token");
   try{
    if(tok&&z.mongoId){
@@ -750,14 +750,14 @@ function Zones({zones,setZones,dbWorkers=[],reloadDb,curUser}){
   }catch(_e){}
  };
  const workersList=dbWorkers.map(w=>({id:w.employeeCode,mongoId:w.workerId||w._id,name:w.name,zone:w.zoneId?.zoneName||"Zone A",zoneMongoId:w.zoneId?.zoneId||w.zoneId?._id||w.zoneId}));
- return <div><div className="bar" style={{justifyContent:"space-between"}}><span style={{color:"var(--mut)"}}>MongoDB Atlas Zones: {zones.length} accessible, {zones.filter(z=>z.on).length} active {!isAdmin&&"(Supervisor Assigned Scope)"}</span>{isAdmin&&<button className="btn red" onClick={()=>setM({})}><Ic n="plus"/>Add zone to MongoDB</button>}</div>
+ return <div><div className="bar" style={{justifyContent:"space-between"}}><span style={{color:"var(--mut)"}}>Local JSON Store Zones: {zones.length} accessible, {zones.filter(z=>z.on).length} active {!isAdmin&&"(Supervisor Assigned Scope)"}</span>{isAdmin&&<button className="btn red" onClick={()=>setM({})}><Ic n="plus"/>Add zone to Local Store</button>}</div>
  <div className="grid g3">{zones.map(z=>{
   const inThisZone=workersList.filter(w=>(z.mongoId&&w.zoneMongoId===z.mongoId)||w.zone===z.name);
   const notInThisZone=workersList.filter(w=>!inThisZone.some(x=>x.id===w.id));
   return <div className="card" key={z.id}><div className="row"><h3>{z.name}</h3><Badge s={z.mon}/></div><p style={{margin:"10px 0"}}><Ic n="users"/> {inThisZone.length} workers assigned {inThisZone.length>0?`(${inThisZone.map(w=>w.name).join(", ")})`:""}</p>
   {isAdmin&&<select className="in" value="" onChange={e=>assign(z,e.target.value)} aria-label="Assign worker"><option value="">Assign a worker (MongoDB)…</option>{notInThisZone.map(w=><option key={w.id} value={w.mongoId||w.id}>{w.name} ({w.id})</option>)}</select>}
   {isAdmin&&<div style={{display:"flex",gap:8,marginTop:12}}><button className="btn" onClick={()=>setM(z)}><Ic n="edit"/>Edit</button><button className="btn" onClick={()=>removeZone(z)}><Ic n="trash"/>Remove</button></div>}</div>})}</div>
- {m&&<div className="modal"><form className="card" onSubmit={save}><div className="row"><h3>{m.id?"Edit zone in MongoDB":"Add zone to MongoDB"}</h3><button type="button" className="btn" aria-label="Close" onClick={()=>setM(null)}><Ic n="x"/></button></div><label>Zone name<input className="in" name="name" defaultValue={m.name||""} required autoFocus/></label><label>Monitoring<select className="in" name="on" defaultValue={m.id&&!m.on?"0":"1"}><option value="1">Active</option><option value="0">Inactive</option></select></label><button className="btn red">{m.id?"Save changes to MongoDB":"Add zone to MongoDB"}</button></form></div>}</div>}
+ {m&&<div className="modal"><form className="card" onSubmit={save}><div className="row"><h3>{m.id?"Edit zone in Local Store":"Add zone to Local Store"}</h3><button type="button" className="btn" aria-label="Close" onClick={()=>setM(null)}><Ic n="x"/></button></div><label>Zone name<input className="in" name="name" defaultValue={m.name||""} required autoFocus/></label><label>Monitoring<select className="in" name="on" defaultValue={m.id&&!m.on?"0":"1"}><option value="1">Active</option><option value="0">Inactive</option></select></label><button className="btn red">{m.id?"Save changes to Local Store":"Add zone to Local Store"}</button></form></div>}</div>}
 
 function Chat({curUser}){
  const [channels,setChannels]=useState([
@@ -813,7 +813,7 @@ function Chat({curUser}){
  useEffect(()=>{if(box.current)box.current.scrollTop=1e6},[chMsgs.length,selCh]);
  return <div className="grid" style={{gap:12}}>
   <div className="card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10,padding:"12px 16px"}}>
-   <div><b>Real-Time Workplace Safety Coordination Chat (MongoDB Atlas + Socket.IO)</b><p style={{margin:0,fontSize:13,color:"var(--mut)"}}>Broadcast zone safety instructions, shift handovers, and PPE compliance updates across Higher Authority, Supervisors, and Zone Leads.</p></div>
+   <div><b>Real-Time Workplace Safety Coordination Chat (Local JSON Store + Socket.IO)</b><p style={{margin:0,fontSize:13,color:"var(--mut)"}}>Broadcast zone safety instructions, shift handovers, and PPE compliance updates across Higher Authority, Supervisors, and Zone Leads.</p></div>
    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
     {["All zones PPE inspection verified.","Requesting supervisor check at Assembly Gate 1.","120s grace helmet warning resolved on site."].map(preset=><button key={preset} type="button" className="btn" style={{fontSize:12,padding:"5px 10px"}} onClick={()=>sendText(preset)}>⚡ "{preset}"</button>)}
    </div>
@@ -867,7 +867,7 @@ function HistoryNav({active}){
   <div className="tabs">
    {HIST.map(([h,ic,label])=><button key={h} className={active===h?"on":""} onClick={()=>go(h)} style={{display:"inline-flex",gap:6,alignItems:"center"}}><Ic n={ic}/>{label}</button>)}
   </div>
-  <span className="bd g">MongoDB Atlas Historical Archive</span>
+  <span className="bd g">Local JSON Store Historical Archive</span>
  </div>;
 }
 
@@ -950,7 +950,7 @@ function RecVideos(){
    <button className="btn grn" onClick={exportCsv}><Ic n="dl"/>Export CSV ({filtered.length})</button>
    <span className="bd g">{filtered.length} Recorded AI Frames</span>
   </div>
-  {loading?<div className="card">Loading recorded AI camera detections from MongoDB Atlas...</div>:filtered.length?<div className="grid g3">{filtered.map(d=>{
+  {loading?<div className="card">Loading recorded AI camera detections from Local JSON Store...</div>:filtered.length?<div className="grid g3">{filtered.map(d=>{
    const ts=d.occurredAt||d.createdAt;
    const dtStr=ts?new Date(ts).toLocaleString("en-GB"):"Recorded";
    const isViol=d.detectionState==="VIOLATION";
@@ -967,7 +967,7 @@ function RecVideos(){
      <button className="btn red" onClick={()=>setPlay(d)}>Inspect</button>
     </div>
    </div>;
-  })}</div>:<div className="card">No recorded AI camera detections match this date/camera filter in MongoDB Atlas.</div>}
+  })}</div>:<div className="card">No recorded AI camera detections match this date/camera filter in Local JSON Store.</div>}
   {play&&<div className="modal" onClick={()=>setPlay(null)}><div className="card" style={{maxWidth:840}} onClick={e=>e.stopPropagation()}>
    <div className="row"><h3>{play.cameraCode} · Recorded AI Frame ({play.detectionState})</h3><button className="btn" onClick={()=>setPlay(null)}><Ic n="x"/>Close</button></div>
    <div className="feed" style={{borderRadius:10}}><DetectionBoxPreview det={play}/><div className="scan"/>
@@ -1054,13 +1054,13 @@ function RecAttend({dbWorkers=[]}){
    <button className="btn grn" onClick={csv}><Ic n="dl"/>Export CSV ({filtered.length})</button>
   </div>
   {summaryRows.length>0&&<div className="card tw">
-   <h3 style={{marginBottom:10}}>Daily RFID Attendance Summary (MongoDB Atlas)</h3>
+   <h3 style={{marginBottom:10}}>Daily RFID Attendance Summary (Local JSON Store)</h3>
    <table><thead><tr><th>Date</th><th>Registered Workers</th><th>Unique Workers Present</th><th>Total RFID Scans</th><th>Unknown Card Alerts</th><th>Attendance Rate</th></tr></thead>
    <tbody>{summaryRows.map(r=><tr key={r.dateIso}><td><b>{r.dateIso}</b></td><td>{dbWorkers.length||"—"}</td><td><Badge s="Present"/> {r.workers.size}</td><td>{r.totalScans}</td><td><Badge s={r.unknown>0?"Absent":"Resolved"}/> {r.unknown}</td><td>{Math.min(100,Math.round(r.workers.size/totalReg*100))}%</td></tr>)}</tbody></table>
   </div>}
   <div className="card tw">
    <h3 style={{marginBottom:10}}>Recorded ESP32 RFID Scan History ({filtered.length} records)</h3>
-   {loading?<p>Loading RFID history from MongoDB Atlas...</p>:<table><thead><tr><th>Timestamp</th><th>Worker ID</th><th>Worker Name</th><th>RFID UID</th><th>Device</th><th>Workplace Zone</th><th>Scan Status</th></tr></thead>
+   {loading?<p>Loading RFID history from Local JSON Store...</p>:<table><thead><tr><th>Timestamp</th><th>Worker ID</th><th>Worker Name</th><th>RFID UID</th><th>Device</th><th>Workplace Zone</th><th>Scan Status</th></tr></thead>
    <tbody>{filtered.map((lg,i)=><tr key={lg.logId||lg._id||i}>
     <td>{(lg.occurredAt||lg.createdAt)?new Date(lg.occurredAt||lg.createdAt).toLocaleString("en-GB"):"—"}</td>
     <td><b>{lg.workerId?.employeeCode||"—"}</b></td>
@@ -1163,7 +1163,7 @@ function RecReports({curUser}){
   </div>
   {verifyMsg&&<div className="card" style={{borderLeft:"4px solid var(--grn)",padding:"10px 14px"}}><b>{verifyMsg}</b></div>}
   {tab==="incidents"?(
-   <div className="card tw"><table><thead><tr><th>Report</th><th>Worker</th><th>Zone</th><th>Description</th><th>Date and time</th><th>Workflow State</th><th>SHA-256 Hash</th><th>Status</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.mongoId||r.id}><td><b>{r.id}</b></td><td>{r.w}</td><td>{r.zone}</td><td style={{maxWidth:250,overflow:"hidden",textOverflow:"ellipsis"}}>{r.d}</td><td>{r.t}</td><td><small><code>{r.rawStatus}</code></small></td><td><code>{r.hash}</code></td><td><Badge s={r.st}/></td><td><button className="btn" onClick={()=>verifyHash(r)}>Verify Hash</button> <button className="btn" aria-label="Download" onClick={()=>dl(r)}><Ic n="dl"/></button></td></tr>)}{!rows.length&&<tr><td colSpan="9">No recorded incidents match your search/date filter in MongoDB Atlas.</td></tr>}</tbody></table></div>
+   <div className="card tw"><table><thead><tr><th>Report</th><th>Worker</th><th>Zone</th><th>Description</th><th>Date and time</th><th>Workflow State</th><th>SHA-256 Hash</th><th>Status</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.mongoId||r.id}><td><b>{r.id}</b></td><td>{r.w}</td><td>{r.zone}</td><td style={{maxWidth:250,overflow:"hidden",textOverflow:"ellipsis"}}>{r.d}</td><td>{r.t}</td><td><small><code>{r.rawStatus}</code></small></td><td><code>{r.hash}</code></td><td><Badge s={r.st}/></td><td><button className="btn" onClick={()=>verifyHash(r)}>Verify Hash</button> <button className="btn" aria-label="Download" onClick={()=>dl(r)}><Ic n="dl"/></button></td></tr>)}{!rows.length&&<tr><td colSpan="9">No recorded incidents match your search/date filter in Local JSON Store.</td></tr>}</tbody></table></div>
   ):(
    <div className="card tw"><table><thead><tr><th>Timestamp</th><th>Actor Role</th><th>Action</th><th>Entity Type</th><th>Entity ID</th></tr></thead><tbody>{audits.filter(a=>JSON.stringify(a).toLowerCase().includes(q.toLowerCase())).map((a,i)=><tr key={a.auditId||a._id||i}><td>{(a.occurredAt||a.createdAt)?new Date(a.occurredAt||a.createdAt).toLocaleString("en-GB"):"—"}</td><td><span className="bd">{a.actorRole}</span></td><td><b>{a.action}</b></td><td>{a.entityType}</td><td><code>{(a.entityId||"").slice(-10)}</code></td></tr>)}{!audits.length&&<tr><td colSpan="5">No audit logs found.</td></tr>}</tbody></table></div>
   )}
@@ -1198,7 +1198,7 @@ function SupervisorsPage({zones,curUser}){
    });
    const j=await r.json();
    if(r.ok){
-    setMsg(`✓ Supervisor Created in MongoDB Atlas! Login ID: ${loginId.trim().toLowerCase()} | Password: ${pass}`);
+    setMsg(`✓ Supervisor Created in Local JSON Store! Login ID: ${loginId.trim().toLowerCase()} | Password: ${pass}`);
     setName("");setLoginId("");setPass("");setSelZone("ALL_ACTIVE");
     await loadSups();
    }else{
@@ -1217,7 +1217,7 @@ function SupervisorsPage({zones,curUser}){
    });
    const j=await r.json();
    if(r.ok){
-    setMsg(`✓ Password updated for ${editSup.email} in MongoDB Atlas!`);
+    setMsg(`✓ Password updated for ${editSup.email} in Local JSON Store!`);
     setEditSup(null);setNewPass("");await loadSups();
    }else{setErr(j.message||"Could not update password")}
   }catch(_e){setErr("Error updating password")}
@@ -1231,7 +1231,7 @@ function SupervisorsPage({zones,curUser}){
     headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},
     body:JSON.stringify({supervisorId:supId})
    });
-   if(r.ok){setMsg("✓ Zone assigned to Supervisor in MongoDB Atlas");await loadSups()}
+   if(r.ok){setMsg("✓ Zone assigned to Supervisor in Local JSON Store");await loadSups()}
   }catch(_e){}
  };
  const removeSup=async sup=>{
@@ -1251,7 +1251,7 @@ function SupervisorsPage({zones,curUser}){
  }
  return <div className="grid" style={{gap:16}}>
   <div className="card" style={{borderLeft:"4px solid var(--red)"}}>
-   <div className="row"><h3>Higher Authority — Create Supervisor ID &amp; Password (MongoDB Atlas)</h3><span className="bd g">Role: Higher Authority</span></div>
+   <div className="row"><h3>Higher Authority — Create Supervisor ID &amp; Password (Local JSON Store)</h3><span className="bd g">Role: Higher Authority</span></div>
    <p style={{margin:"4px 0 12px",fontSize:14,color:"var(--mut)"}}>Create a new Supervisor Login ID (e.g. <code>sup01@smartppe.local</code> or <code>sup_zone_b</code>) and Password. The Supervisor can immediately sign in on the Sign-In page using these credentials.</p>
    {msg&&<div className="bd g" style={{padding:"8px 12px",marginBottom:10,fontSize:14}}>{msg}</div>}
    {err&&<div className="bd r" style={{padding:"8px 12px",marginBottom:10,fontSize:14}}>{err}</div>}
@@ -1260,11 +1260,11 @@ function SupervisorsPage({zones,curUser}){
     <label>Supervisor Login ID / Email<input className="in" placeholder="e.g. sup01 or sup.bikash@smartppe.local" value={loginId} onChange={e=>setLoginId(e.target.value)} required/></label>
     <label>Set Password (min 6 chars)<input className="in" type="text" placeholder="e.g. Sup@2026!" value={pass} onChange={e=>setPass(e.target.value)} minLength={6} required/></label>
     <label>Initial Workplace Zone<select className="in" value={selZone} onChange={e=>setSelZone(e.target.value)}><option value="ALL_ACTIVE">All Active Zones (Recommended)</option>{zones.filter(z=>z.mongoId&&z.on).map(z=><option key={z.mongoId} value={z.mongoId}>{z.name} ({z.code})</option>)}<option value="NONE">No initial zone</option></select></label>
-    <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"flex-end"}}><button className="btn red" disabled={busy}><Ic n="plus"/>{busy?"Creating in MongoDB Atlas...":"Create Supervisor ID & Password"}</button></div>
+    <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"flex-end"}}><button className="btn red" disabled={busy}><Ic n="plus"/>{busy?"Creating in Local JSON Store...":"Create Supervisor ID & Password"}</button></div>
    </form>
   </div>
   <div className="card tw">
-   <div className="row" style={{marginBottom:10}}><h3>Registered Supervisors in MongoDB Atlas ({sups.length})</h3><button className="btn" onClick={loadSups}>Refresh List</button></div>
+   <div className="row" style={{marginBottom:10}}><h3>Registered Supervisors in Local JSON Store ({sups.length})</h3><button className="btn" onClick={loadSups}>Refresh List</button></div>
    <table><thead><tr><th>Supervisor Name</th><th>Supervisor Login ID / Email</th><th>Role</th><th>Assigned Zones</th><th>Assign Zone</th><th>Status</th><th>Actions</th></tr></thead>
    <tbody>
     {sups.map(s=><tr key={s.userId||s._id}>
@@ -1279,7 +1279,7 @@ function SupervisorsPage({zones,curUser}){
     {!sups.length&&<tr><td colSpan="7">No supervisors found. Use the form above to create a Supervisor ID and Password.</td></tr>}
    </tbody></table>
   </div>
-  {editSup&&<div className="modal" onClick={()=>setEditSup(null)}><form className="card" onSubmit={resetPass} onClick={e=>e.stopPropagation()}><div className="row"><h3>Reset Password for {editSup.name}</h3><button type="button" className="btn" onClick={()=>setEditSup(null)}><Ic n="x"/></button></div><p style={{margin:0,color:"var(--mut)"}}>Supervisor ID: <code>{editSup.email}</code></p><label>New Password (min 6 chars)<input className="in" type="text" placeholder="Enter new password" value={newPass} onChange={e=>setNewPass(e.target.value)} minLength={6} required autoFocus/></label><button className="btn red">Update Supervisor Password in MongoDB</button></form></div>}
+  {editSup&&<div className="modal" onClick={()=>setEditSup(null)}><form className="card" onSubmit={resetPass} onClick={e=>e.stopPropagation()}><div className="row"><h3>Reset Password for {editSup.name}</h3><button type="button" className="btn" onClick={()=>setEditSup(null)}><Ic n="x"/></button></div><p style={{margin:0,color:"var(--mut)"}}>Supervisor ID: <code>{editSup.email}</code></p><label>New Password (min 6 chars)<input className="in" type="text" placeholder="Enter new password" value={newPass} onChange={e=>setNewPass(e.target.value)} minLength={6} required autoFocus/></label><button className="btn red">Update Supervisor Password in Local Store</button></form></div>}
  </div>}
 
 function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive,pushSub,setPushSub,mobileCfg,setMobileCfg,reloadNotifs}){
@@ -1352,7 +1352,7 @@ function NotificationsPage({notifs=[],readIds={},markRead,markAllRead,socketLive
    await fetch(`${API_BASE}/supervisor/incidents/${n.incidentId}/acknowledge`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${tok}`},body:"{}"});
    markRead(n.notificationId);
    if(reloadNotifs)await reloadNotifs();
-   setStatusMsg(`✓ Incident ${(n.incidentId||"").slice(-5).toUpperCase()} acknowledged in MongoDB Atlas.`);
+   setStatusMsg(`✓ Incident ${(n.incidentId||"").slice(-5).toUpperCase()} acknowledged in Local JSON Store.`);
   }catch(_e){}
  };
  const shown=notifs.filter(n=>{
@@ -1500,7 +1500,7 @@ function CloudConsole(){
      <button className="btn grn" disabled={busy} onClick={triggerCloudSync}>☁️ Sync Local Outbox to Cloud Now</button>
     </div>
     <p style={{margin:"6px 0 0",fontSize:14,color:"var(--mut)"}}>
-     Offline-First Local MongoDB (`127.0.0.1:27017`) automatically queues Incidents, RFID attendance scans, and Sensor hazards into `SyncOutbox` with cryptographic idempotency keys (`entityType:entityId:versionTag`) and exponential backoff retry (`min(300s, 2^retry * 5s)`).
+     Offline-First Local JSON Store (`backend/data/store.json`) automatically queues Incidents, RFID attendance scans, and Sensor hazards into `SyncOutbox` with cryptographic idempotency keys (`entityType:entityId:versionTag`) and exponential backoff retry (`min(300s, 2^retry * 5s)`).
     </p>
     {msg&&<div className="bd g" style={{marginTop:8,padding:"6px 10px"}}>{msg}</div>}
    </div>
@@ -1511,7 +1511,7 @@ function CloudConsole(){
    </div>
   </div>
   <div className="card tw">
-   <div className="row" style={{marginBottom:10}}><h3>Cloud SyncOutbox Queue (`syncoutboxes` MongoDB Collection)</h3><button className="btn" onClick={createBackup}>Re-verify Batch Idempotency</button></div>
+   <div className="row" style={{marginBottom:10}}><h3>Cloud SyncOutbox Queue (`syncoutboxes` Local JSON Collection)</h3><button className="btn" onClick={createBackup}>Re-verify Batch Idempotency</button></div>
    <table><thead><tr><th>Outbox ID</th><th>Entity Type</th><th>Entity ID</th><th>Idempotency Key</th><th>Retries</th><th>Sync Status</th><th>Timestamp</th></tr></thead>
    <tbody>
     {outbox.map(item=><tr key={item.outboxId||item.idempotencyKey}>
@@ -1571,7 +1571,7 @@ function SettingsPage({curUser,setCurUser,dark,setDark,roleLabel,onLogout,zones=
     setCurUser(j.data.user);
     try{localStorage.setItem("we-user",JSON.stringify(j.data.user))}catch(_e){}
     setNewPass("");
-    setMsg("✓ Account profile & password updated in MongoDB Atlas!");
+    setMsg("✓ Account profile & password updated in Local JSON Store!");
    }else{setErr(j.message||"Failed to update profile")}
   }catch(_e){setErr("Network error updating profile")}
  };
@@ -1583,7 +1583,7 @@ function SettingsPage({curUser,setCurUser,dark,setDark,roleLabel,onLogout,zones=
  return <div className="grid" style={{gap:16}}>
   <div className="grid g2">
    <form className="card" onSubmit={saveProfile} style={{display:"grid",gap:12,borderLeft:"4px solid var(--red)"}}>
-    <div className="row"><h3>Account Profile &amp; Security (MongoDB Atlas)</h3><span className="bd g">{roleLabel}</span></div>
+    <div className="row"><h3>Account Profile &amp; Security (Local JSON Store)</h3><span className="bd g">{roleLabel}</span></div>
     {msg&&<div className="bd g" style={{padding:"8px 10px"}}>{msg}</div>}
     {err&&<div className="bd r" style={{padding:"8px 10px"}}>{err}</div>}
     <label>Login ID / Email<input className="in" value={curUser?.email||""} disabled/></label>
@@ -1786,7 +1786,7 @@ function Shell({page,dark,setDark,curUser,setCurUser,onLogout}){
   <div className="top" style={{position:"sticky",top:0}}>
    <button className="btn burger" aria-label="Toggle navigation" onClick={()=>innerWidth<=700?setOpen(!open):setPin(!pin)}><Ic n="menu"/></button>
    <h1>{title}</h1>
-   <span className="pill live" style={{margin:0,cursor:"pointer"}} onClick={()=>go("cloud")} title="Click to open Cloud Integration Console"><span className={"dot "+(dbOnline?"":"r")}/>{dbOnline?(isAtlas?`MongoDB Atlas Cloud (${cloudSync?.syncedCount??0} synced)`:`Local MongoDB (${cloudSync?.syncedCount??0} synced)`):"System online"}</span>
+   <span className="pill live" style={{margin:0,cursor:"pointer"}} onClick={()=>go("cloud")} title="Click to open Cloud Integration Console"><span className={"dot "+(dbOnline?"":"r")}/>{dbOnline?(isAtlas?`Local JSON Store (${cloudSync?.syncedCount??0} synced)`:`Local JSON Store (${cloudSync?.syncedCount??0} synced)`):"System online"}</span>
    <div style={{position:"relative"}}>
     <button className="btn" style={{position:"relative",padding:"7px 11px"}} aria-label="Notifications" onClick={()=>setBellOpen(!bellOpen)}>
      <Ic n="bell"/>

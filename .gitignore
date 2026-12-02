@@ -35,6 +35,7 @@ ENV/
 uploads/
 evidence/
 storage/evidence/
+backend/data/
 .cache/
 backend/.cache/
 *.sqlite

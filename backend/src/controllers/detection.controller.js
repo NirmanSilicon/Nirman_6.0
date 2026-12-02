@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { getEnv } = require('../config/env');
 const { Camera } = require('../models/Camera.model');
 const { PpeDetection } = require('../models/PpeDetection.model');

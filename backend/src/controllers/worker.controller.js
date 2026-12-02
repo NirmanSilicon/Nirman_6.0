@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { Worker } = require('../models/Worker.model');
 const { Zone } = require('../models/Zone.model');
 const { User } = require('../models/User.model');

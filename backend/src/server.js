@@ -11,6 +11,8 @@ const {
   stopCloudSyncWorker,
 } = require('./services/cloudSync.service');
 const { initSocketServer } = require('./socket/socket.server');
+const { User } = require('./models/User.model');
+const { seedDemoData } = require('./scripts/seed-demo');
 
 let server;
 
@@ -19,7 +21,12 @@ const startServer = async () => {
     const { port, nodeEnv } = getEnv();
     await connectDB();
 
-    // Recover 120-second grace timers persisted in MongoDB, then keep sweeping every 2 seconds
+    // Auto-seed presentation data into the standalone JSON store on first boot
+    if (nodeEnv !== 'test' && (await User.countDocuments()) === 0) {
+      await seedDemoData({ standalone: false });
+    }
+
+    // Recover 120-second grace timers persisted in local JSON store, then keep sweeping every 2 seconds
     const recovery = await recoverPendingGraceTimers();
     console.log(
       `[GraceTimer] Boot recovery: ${recovery.escalated} expired warning(s) escalated, ${recovery.stillPending} still counting down`

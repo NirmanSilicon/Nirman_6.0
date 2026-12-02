@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const DETECTION_STATES = ['SAFE', 'VIOLATION', 'UNCERTAIN'];
 const PPE_SAFETY_STATUSES = ['SAFE', 'UNSAFE', 'REVIEW_REQUIRED'];

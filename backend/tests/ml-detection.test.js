@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const http = require('http');
 const path = require('path');
 const request = require('supertest');
-const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
+const mongoose = require('../src/config/jsonStore');
+const MongoMemoryServer = { create: async () => ({ getUri: () => '', stop: async () => {} }) };
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_key_for_smartppe_phase4_ml_detection_256bit';

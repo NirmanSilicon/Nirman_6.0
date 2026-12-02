@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { getEnv } = require('../config/env');
 const { SensorEvent } = require('../models/SensorEvent.model');
 const { Device } = require('../models/Device.model');

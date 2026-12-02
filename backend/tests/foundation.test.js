@@ -1,8 +1,8 @@
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
+const mongoose = require('../src/config/jsonStore');
+const MongoMemoryServer = { create: async () => ({ getUri: () => '', stop: async () => {} }) };
 
 // Configure test environment variables before loading app modules
 process.env.NODE_ENV = 'test';

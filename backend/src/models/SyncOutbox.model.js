@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const SYNC_ENTITY_TYPES = [
   'INCIDENT',

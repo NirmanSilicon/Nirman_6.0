@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 const { getEnv } = require('../config/env');
 const { Worker } = require('../models/Worker.model');
 const { RfidLog } = require('../models/RfidLog.model');

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../config/jsonStore');
 
 const ACTOR_ROLES = ['WORKER', 'SUPERVISOR', 'ADMINISTRATOR', 'DEVICE', 'ML_SERVICE', 'SYSTEM'];
 
