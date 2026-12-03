@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e11d48">
+<title>Warden's Eye — Live Phone Alert & Fire Siren</title>
+<style>
+  :root {
+    --bg: #0f1318;
+    --card: #181e26;
+    --line: #2a3441;
+    --tx: #f3f5f8;
+    --mut: #94a3b8;
+    --red: #e11d48;
+    --grn: #16a34a;
+    --amb: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--tx);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 16px;
+    min-height: 100vh;
+    transition: background 0.25s;
+  }
+  body.fire-active {
+    animation: flashRed 0.55s infinite alternate;
+  }
+  @keyframes flashRed {
+    from { background: #7f1d1d; }
+    to { background: #ef4444; }
+  }
+  .wrap { max-width: 480px; margin: 0 auto; display: grid; gap: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+  }
+  .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .shield {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--red);
+    display: grid; place-items: center; font-size: 18px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    background: rgba(22, 163, 74, 0.18); color: #4ade80;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+  .arm-btn {
+    width: 100%; border: 0; border-radius: 14px; padding: 18px 16px;
+    font-size: 17px; font-weight: 800; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    box-shadow: 0 8px 24px rgba(22, 163, 74, 0.4);
+  }
+  .arm-btn.armed {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
+  }
+  .silence-btn {
+    width: 100%; border: 3px solid #fff; border-radius: 14px; padding: 18px;
+    font-size: 18px; font-weight: 900; background: #fff; color: #b91c1c;
+    cursor: pointer; display: none;
+  }
+  body.fire-active .silence-btn { display: block; }
+  .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    border: 1px solid var(--line); background: #212936; color: var(--tx);
+    padding: 11px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .btn.red { background: #be123c; border-color: #e11d48; color: #fff; }
+  .feed { display: grid; gap: 10px; }
+  .item {
+    background: #12171f; border: 1px solid var(--line); border-left: 5px solid var(--amb);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .item.fire { border-left-color: #ef4444; background: #2c1014; }
+  .item h4 { margin: 0 0 4px; font-size: 15px; }
+  .item p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+  .item small { display: block; margin-top: 6px; font-size: 11px; color: var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="hdr">
+      <div class="logo"><div class="shield">🛡️</div>Warden's Eye Mobile</div>
+      <span class="pill"><span class="dot" id="connDot"></span><span id="connTxt">Connecting…</span></span>
+    </div>
+    <p style="margin:10px 0 14px;font-size:13px;color:var(--mut);line-height:1.45">
+      Direct Real-Time Safety Link (Zero Rate Limits). Tap the green button below once to arm your phone's <b>Loud Fire Siren, Voice Announcer &amp; Vibration</b>.
+    </p>
+    <button class="arm-btn" id="armBtn" onclick="armPhone()">
+      🔔 TAP HERE TO ACTIVATE PHONE ALERTS &amp; SIREN
+    </button>
+    <button class="silence-btn" id="silenceBtn" onclick="stopFireAlarm()" style="margin-top:10px">
+      🔇 SILENCE FIRE SIREN
+    </button>
+    <div id="armHint" style="margin-top:10px;font-size:12px;color:#4ade80;display:none;text-align:center;font-weight:700">
+      ✓ Phone Audio Siren, Voice Evacuation &amp; Vibration ARMED!
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Test Your Phone Speaker Right Now:</div>
+    <div class="row-btns">
+      <button class="btn" onclick="localTest('VIOLATION')">⚠️ Test Violation Tone</button>
+      <button class="btn red" onclick="localTest('FIRE')">🔥 Test Loud Fire Siren</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hdr" style="margin-bottom:8px">
+      <b style="font-size:14px">📷 Stream Phone Camera → CAM_002 AI</b>
+      <span class="pill" id="camPill" style="display:none">LIVE AI</span>
+    </div>
+    <p style="margin:0 0 10px;font-size:12px;color:var(--mut)">
+      Stream your phone's camera directly into <b>CAM_002 (YOLOv11 PPE &amp; Fire Detection)</b> on the laptop dashboard.
+    </p>
+    <div class="row-btns">
+      <button class="btn" id="camBtn" onclick="togglePhoneCam()" style="background:#15803d;border-color:#16a34a;color:#fff">📷 Start Phone AI Camera</button>
+      <button class="btn" onclick="flipPhoneCam()">🔄 Flip Front/Back</button>
+    </div>
+    <video id="phoneVid" autoplay playsinline muted style="width:100%;border-radius:10px;margin-top:10px;display:none;background:#000;max-height:210px;object-fit:cover"></video>
+    <canvas id="phoneCanvas" width="480" height="270" style="display:none"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="hdr" style="margin-bottom:10px">
+      <b style="font-size:14px">Live Incoming Safety Alerts</b>
+      <small style="color:var(--mut)" id="countLbl">0 received</small>
+    </div>
+    <div class="feed" id="alertFeed">
+      <div style="font-size:13px;color:var(--mut);text-align:center;padding:12px 0">
+        Connected directly to Warden's Eye server — waiting for Camera / Sensor alerts…
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let audioCtx = null;
+  let sirenTimer = null;
+  let alertCount = 0;
+  const seenIds = new Set();
+  let lastUnix = Math.floor(Date.now() / 1000) - 2;
+  let evtSource = null;
+  let sseHealthy = false;
+
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (_e) {}
+    }
+    return audioCtx;
+  }
+
+  function speak(txt) {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.rate = 1.02; u.pitch = 1.05; u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (_e) {}
+  }
+
+  function playViolationChime(voiceText) {
+    try {
+      if (navigator.vibrate) navigator.vibrate([320, 120, 320, 120, 400]);
+      const ctx = ensureAudio();
+      if (ctx) {
+        const tone = (freq, start, dur, vol) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, ctx.currentTime + start);
+          g.gain.setValueAtTime(vol, ctx.currentTime + start);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur);
+        };
+        tone(780, 0.0, 0.20, 0.50);
+        tone(980, 0.22, 0.25, 0.50);
+        tone(780, 0.50, 0.20, 0.50);
+        tone(1060, 0.72, 0.32, 0.55);
+      }
+      if (voiceText) setTimeout(() => speak(voiceText), 450);
+    } catch (_e) {}
+  }
+
+  function startFireAlarm(voiceText) {
+    stopFireAlarm();
+    document.body.classList.add('fire-active');
+    const pulse = () => {
+      try {
+        if (navigator.vibrate) navigator.vibrate([600, 140, 600, 140, 850]);
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const sweep = (f1, f2, start, dur) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f1, ctx.currentTime + start);
+          o.frequency.linearRampToValueAtTime(f2, ctx.currentTime + start + dur);
+          g.gain.setValueAtTime(0.60, ctx.currentTime + start);
+          g.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + start + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur);
+        };
+        sweep(880, 1400, 0.0, 0.42);
+        sweep(1400, 880, 0.43, 0.42);
+      } catch (_e) {}
+    };
+    pulse();
+    sirenTimer = setInterval(pulse, 900);
+    if (voiceText) speak(voiceText);
+    setTimeout(() => stopFireAlarm(), 35000);
+  }
+
+  function stopFireAlarm() {
+    document.body.classList.remove('fire-active');
+    if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (_e) {}
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_e) {}
+  }
+
+  async function armPhone() {
+    ensureAudio();
+    const btn = document.getElementById('armBtn');
+    btn.className = 'arm-btn armed';
+    btn.textContent = '✅ PHONE ARMED — READY FOR LIVE ALERTS';
+    document.getElementById('armHint').style.display = 'block';
+    playViolationChime("Warden's Eye phone alerts and fire siren activated.");
+    try {
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    } catch (_e) {}
+    try {
+      if ('wakeLock' in navigator) {
+        await navigator.wakeLock.request('screen');
+      }
+    } catch (_e) {}
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function handleIncomingMessage(data) {
+    if (!data || data.event !== 'message') return;
+    if (data.id && seenIds.has(data.id)) return;
+    if (data.id) seenIds.add(data.id);
+    if (data.time && data.time > lastUnix) lastUnix = data.time;
+
+    const priority = Number(data.priority || 4);
+    const tags = Array.isArray(data.tags) ? data.tags : [];
+    const title = data.title || "Warden's Eye Safety Alert";
+    const message = data.message || 'Safety alert triggered';
+    const isFire = Boolean(data.isEmergency) || priority >= 5 || tags.includes('fire') || /fire|flame|evacuate/i.test(title + ' ' + message);
+
+    alertCount += 1;
+    document.getElementById('countLbl').textContent = alertCount + ' received';
+
+    const feed = document.getElementById('alertFeed');
+    if (alertCount === 1) feed.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'item' + (isFire ? ' fire' : '');
+    const ts = new Date((data.time ? data.time * 1000 : Date.now())).toLocaleTimeString('en-GB');
+    div.innerHTML =
+      '<h4>' + (isFire ? '🚨🔥 ' : '⚠️ ') + escapeHtml(title) + '</h4>' +
+      '<p>' + escapeHtml(message) + '</p>' +
+      '<small>' + ts + ' · Priority ' + (isFire ? 'MAX (FIRE SIREN)' : 'HIGH (VIOLATION)') + '</small>';
+    feed.prepend(div);
+
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body: message });
+      }
+    } catch (_e) {}
+
+    if (isFire) {
+      startFireAlarm('Critical Fire Emergency! ' + title + '. ' + message);
+    } else {
+      playViolationChime('Safety Violation Alert! ' + title);
+    }
+  }
+
+  function localTest(mode) {
+    ensureAudio();
+    if (mode === 'FIRE') {
+      handleIncomingMessage({
+        id: 'local-' + Date.now(),
+        event: 'message',
+        priority: 5,
+        isEmergency: true,
+        tags: ['fire'],
+        title: 'FIRE EMERGENCY — TEST SIREN',
+        message: 'Loud dual-tone fire siren & vibration verified on this phone!'
+      });
+    } else {
+      handleIncomingMessage({
+        id: 'local-' + Date.now(),
+        event: 'message',
+        priority: 4,
+        tags: ['warning'],
+        title: 'PPE Violation — No Helmet Detected',
+        message: 'Phone violation notification tone & voice alert verified!'
+      });
+    }
+  }
+
+  function setStatus(ok, text) {
+    document.getElementById('connTxt').textContent = text;
+    document.getElementById('connDot').style.background = ok ? '#4ade80' : '#f59e0b';
+  }
+
+  // Connect directly to our own Warden's Eye Backend SSE Stream (ZERO external rate limits!)
+  function connectDirectSse() {
+    if (evtSource) { try { evtSource.close(); } catch (_e) {} }
+    setStatus(false, 'Connecting…');
+    try {
+      evtSource = new EventSource('/api/mobile-stream/sse?since=' + lastUnix);
+      evtSource.addEventListener('open', () => {
+        sseHealthy = true;
+        setStatus(true, 'Live Connected');
+      });
+      evtSource.onmessage = (ev) => {
+        sseHealthy = true;
+        setStatus(true, 'Live Connected');
+        try { handleIncomingMessage(JSON.parse(ev.data)); } catch (_e) {}
+      };
+      evtSource.onerror = () => {
+        sseHealthy = false;
+        setStatus(true, 'Reconnecting…');
+      };
+    } catch (_e) {
+      sseHealthy = false;
+    }
+  }
+
+  // Lightweight fallback poll ONLY if SSE stream temporarily disconnects
+  async function fallbackPoll() {
+    if (sseHealthy) return;
+    try {
+      const res = await fetch('/api/mobile-stream/poll?since=' + lastUnix, { cache: 'no-store' });
+      if (res.ok) {
+        setStatus(true, 'Live Connected');
+        const j = await res.json();
+        (j.alerts || []).forEach(handleIncomingMessage);
+      }
+    } catch (_e) {}
+  }
+
+  connectDirectSse();
+  setInterval(fallbackPoll, 4000);
+
+  let camStream = null;
+  let camTimer = null;
+  let facing = 'environment';
+  let sendingFrame = false;
+
+  async function togglePhoneCam() {
+    if (camStream) {
+      stopPhoneCam();
+      return;
+    }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 360 } },
+        audio: false
+      });
+      const vid = document.getElementById('phoneVid');
+      vid.srcObject = camStream;
+      vid.style.display = 'block';
+      document.getElementById('camPill').style.display = 'inline-flex';
+      document.getElementById('camBtn').textContent = '⏹ Stop Phone Camera';
+      document.getElementById('camBtn').style.background = '#be123c';
+
+      const canvas = document.getElementById('phoneCanvas');
+      const ctx = canvas.getContext('2d');
+      camTimer = setInterval(() => {
+        if (sendingFrame || vid.readyState < 2) return;
+        sendingFrame = true;
+        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(async (blob) => {
+          if (!blob) { sendingFrame = false; return; }
+          try {
+            await fetch('/api/mobile-cam/frame', {
+              method: 'POST',
+              headers: { 'Content-Type': 'image/jpeg' },
+              body: blob
+            });
+          } catch (_e) {}
+          sendingFrame = false;
+        }, 'image/jpeg', 0.72);
+      }, 180);
+    } catch (err) {
+      alert('Camera access requires HTTPS or permission: ' + err.message);
+    }
+  }
+
+  function stopPhoneCam() {
+    if (camTimer) { clearInterval(camTimer); camTimer = null; }
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    document.getElementById('phoneVid').style.display = 'none';
+    document.getElementById('camPill').style.display = 'none';
+    document.getElementById('camBtn').textContent = '📷 Start Phone AI Camera';
+    document.getElementById('camBtn').style.background = '#15803d';
+  }
+
+  async function flipPhoneCam() {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    if (camStream) {
+      stopPhoneCam();
+      await togglePhoneCam();
+    }
+  }
+</script>
+</body>
+</html>
